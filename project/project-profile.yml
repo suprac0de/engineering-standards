@@ -1,0 +1,43 @@
+project:
+  name: "REPLACE_ME"
+  business_criticality: "medium" # low | medium | high | critical
+  data_classification: "internal" # public | internal | confidential | restricted
+  internet_exposed: true
+  multi_tenant: false
+  regulated_or_contractual_requirements: []
+stack:
+  backend:
+    language: "Java"
+    java_version: "REPLACE_ME"
+    spring_boot_version: "REPLACE_ME"
+    build_tool: "Maven" # Maven | Gradle
+    persistence: "REPLACE_ME"
+    database: "REPLACE_ME"
+    auth_model: "REPLACE_ME"
+  frontend:
+    framework: "Angular"
+    angular_version: "REPLACE_ME"
+    typescript_version: "REPLACE_ME"
+    package_manager: "npm" # npm | pnpm | yarn
+  deployment:
+    runtime: "REPLACE_ME"
+    containerized: false
+    ci: "REPLACE_ME"
+architecture:
+  style: "modular-monolith" # modular-monolith | microservices | layered | hexagonal | hybrid
+  services: []
+  modules: []
+security:
+  identity_provider: "REPLACE_ME"
+  token_or_session_strategy: "REPLACE_ME"
+  secrets_manager: "REPLACE_ME"
+  sensitive_data: []
+  trust_boundaries: []
+quality:
+  required_checks: []
+  coverage_policy: "risk-based; define per module"
+  performance_slo: "Define measurable latency/throughput targets"
+ownership:
+  technical_owner: "REPLACE_ME"
+  security_approver: "REPLACE_ME"
+  release_approver: "REPLACE_ME"
