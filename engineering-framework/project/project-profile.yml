@@ -1,98 +1,100 @@
-# Where to find each value: see the inline comment on each field below.
-# Fields left as "REPLACE_ME" by the install script are the ones that cannot
-# be inferred from code — they are human decisions about risk, data and
-# ownership, and must be filled in deliberately before trusting the skills.
+# Où trouver chaque valeur : voir le commentaire en ligne sur chaque champ ci-dessous.
+# Les champs laissés à "REPLACE_ME" par le script d'installation sont ceux qui ne
+# peuvent pas être déduits du code — ce sont des décisions humaines sur le risque,
+# les données et la responsabilité, et ils doivent être remplis délibérément avant
+# de faire confiance aux skills.
 
 project:
-  name: "REPLACE_ME" # The project/repo name as known internally (ticket system, CI, README title).
-  # Ask the product owner or engineering manager: what happens if this breaks or goes down?
-  # critical = regulatory/financial/safety impact or company-wide outage; high = major business
-  # function unavailable; medium = a team/feature degraded; low = internal tool, low blast radius.
+  name: "REPLACE_ME" # Le nom du projet/dépôt tel que connu en interne (système de ticket, CI, titre du README).
+  # Demandez au product owner ou à l'engineering manager : que se passe-t-il si cela tombe en panne ?
+  # critical = impact réglementaire/financier/sécurité ou panne à l'échelle de l'entreprise ; high = fonction
+  # métier majeure indisponible ; medium = une équipe/fonctionnalité dégradée ; low = outil interne, impact faible.
   business_criticality: "medium" # low | medium | high | critical
-  # Ask the data owner / DPO / compliance contact, or check your org's data classification policy.
-  # Look for PII, financial records, health data, credentials or trade secrets in the data model.
+  # Demandez au data owner / DPO / contact conformité, ou consultez la politique de classification des
+  # données de votre organisation. Cherchez des PII, données financières, données de santé, identifiants
+  # ou secrets commerciaux dans le modèle de données.
   data_classification: "internal" # public | internal | confidential | restricted
-  # Check infra: is there a public DNS record, public load balancer/ingress, or public API gateway
-  # route for this service? Ask DevOps/infra if unsure.
+  # Vérifiez l'infra : y a-t-il un enregistrement DNS public, un load balancer/ingress public, ou une
+  # route de passerelle API publique pour ce service ? Demandez à DevOps/infra en cas de doute.
   internet_exposed: true
-  # Check the data model: is there a tenant_id/organization_id column or an equivalent isolation
-  # key? Ask the architecture owner if the project serves more than one customer/organization.
+  # Vérifiez le modèle de données : y a-t-il une colonne tenant_id/organization_id ou une clé d'isolation
+  # équivalente ? Demandez au responsable architecture si le projet sert plusieurs clients/organisations.
   multi_tenant: false
-  # Ask legal/compliance: GDPR, PCI-DSS, HIPAA, SOC 2, a banking/financial regulator instruction
-  # (e.g. local central bank rules), sector-specific law. List the actual reference(s), e.g.
-  # ["GDPR", "BCRG instruction I/2022/099"].
+  # Demandez au service juridique/conformité : RGPD, PCI-DSS, HIPAA, SOC 2, une instruction d'un régulateur
+  # bancaire/financier (ex. règles de la banque centrale locale), une loi sectorielle. Listez les références
+  # réelles, ex. ["RGPD", "Instruction BCRG I/2022/099"].
   regulated_or_contractual_requirements: []
-  # Language the skills must write reports, findings and completion summaries in (ISO 639-1 code,
-  # e.g. "fr", "en"). Leave as REPLACE_ME to default to the language of each request instead.
+  # Langue dans laquelle les skills doivent rédiger leurs rapports, findings et comptes rendus (code ISO
+  # 639-1, ex. "fr", "en"). Laisser à REPLACE_ME pour utiliser par défaut la langue de chaque demande.
   reporting_language: "REPLACE_ME"
 
 stack:
   backend:
     language: "Java"
-    java_version: "REPLACE_ME" # Auto-detected by the install script from pom.xml/build.gradle when present.
-    spring_boot_version: "REPLACE_ME" # Auto-detected from pom.xml's spring-boot-starter-parent version when present.
-    build_tool: "Maven" # Maven | Gradle — auto-detected by the install script (pom.xml vs build.gradle*).
-    # Check pom.xml/build.gradle dependencies: spring-data-jpa, MyBatis, jOOQ, plain JDBC, etc.
+    java_version: "REPLACE_ME" # Auto-détecté par le script d'installation depuis pom.xml/build.gradle si présent.
+    spring_boot_version: "REPLACE_ME" # Auto-détecté depuis la version de spring-boot-starter-parent dans pom.xml si présent.
+    build_tool: "Maven" # Maven | Gradle — auto-détecté par le script d'installation (pom.xml vs build.gradle*).
+    # Vérifiez les dépendances de pom.xml/build.gradle : spring-data-jpa, MyBatis, jOOQ, JDBC brut, etc.
     persistence: "REPLACE_ME"
-    # Check application.yml/application.properties datasource URL, or infra/docker-compose.yml.
+    # Vérifiez l'URL de datasource dans application.yml/application.properties, ou infra/docker-compose.yml.
     database: "REPLACE_ME"
-    # Check the SecurityFilterChain/SecurityConfig class: JWT bearer, session cookie, OAuth2
-    # resource server, API key, mutual TLS, or a combination.
+    # Vérifiez la classe SecurityFilterChain/SecurityConfig : JWT bearer, cookie de session, OAuth2
+    # resource server, clé API, TLS mutuel, ou une combinaison.
     auth_model: "REPLACE_ME"
   frontend:
     framework: "Angular"
-    angular_version: "REPLACE_ME" # Auto-detected from package.json's @angular/core version when present.
-    typescript_version: "REPLACE_ME" # Auto-detected from package.json's typescript devDependency when present.
-    package_manager: "npm" # npm | pnpm | yarn — auto-detected from the lockfile present (package-lock.json / pnpm-lock.yaml / yarn.lock).
+    angular_version: "REPLACE_ME" # Auto-détecté depuis la version de @angular/core dans package.json si présent.
+    typescript_version: "REPLACE_ME" # Auto-détecté depuis la devDependency typescript dans package.json si présent.
+    package_manager: "npm" # npm | pnpm | yarn — auto-détecté depuis le lockfile présent (package-lock.json / pnpm-lock.yaml / yarn.lock).
   deployment:
-    # Check the Dockerfile base image, infra manifests (docker-compose.yml, k8s), or ask DevOps:
-    # e.g. "JVM on Linux container", "AWS ECS Fargate", "on-prem VM", "single-station Windows install".
+    # Vérifiez l'image de base du Dockerfile, les manifestes infra (docker-compose.yml, k8s), ou demandez à DevOps :
+    # ex. "JVM sur conteneur Linux", "AWS ECS Fargate", "VM on-prem", "installation Windows mono-poste".
     runtime: "REPLACE_ME"
-    # Check for a Dockerfile / docker-compose.yml / Kubernetes manifests at the repo root or infra/.
+    # Vérifiez la présence d'un Dockerfile / docker-compose.yml / manifestes Kubernetes à la racine du dépôt ou dans infra/.
     containerized: false
-    # Check .github/workflows/*.yml, .gitlab-ci.yml, Jenkinsfile, azure-pipelines.yml, or ask the
-    # team which CI system actually runs on this repo.
+    # Vérifiez .github/workflows/*.yml, .gitlab-ci.yml, Jenkinsfile, azure-pipelines.yml, ou demandez à
+    # l'équipe quel système de CI s'exécute réellement sur ce dépôt.
     ci: "REPLACE_ME"
 
 architecture:
-  # Look at the package/module structure and any existing ADR (engineering-framework/templates/adr.md
-  # lists what one looks like) or architecture doc. If there's a Spring Modulith / ArchUnit test
-  # enforcing module boundaries, that confirms "modular-monolith".
+  # Regardez la structure des packages/modules et toute ADR existante (engineering-framework/templates/adr.md
+  # montre à quoi ça ressemble) ou un document d'architecture. S'il y a un test Spring Modulith / ArchUnit
+  # qui impose des limites de modules, cela confirme "modular-monolith".
   style: "modular-monolith" # modular-monolith | microservices | layered | hexagonal | hybrid
-  # List actual deployable services if microservices/hybrid, e.g. ["orders-service", "billing-service"].
+  # Listez les services déployables réels si microservices/hybrid, ex. ["orders-service", "billing-service"].
   services: []
-  # List the actual top-level business modules/bounded contexts, e.g. ["accounts", "billing", "audit"].
+  # Listez les modules métier/bounded contexts réels de premier niveau, ex. ["accounts", "billing", "audit"].
   modules: []
 
 security:
-  # Check the SecurityConfig/OIDC config, or ask the identity team: Keycloak, Auth0, Okta, Azure AD,
-  # a homegrown identity service, etc.
+  # Vérifiez la config SecurityConfig/OIDC, ou demandez à l'équipe identité : Keycloak, Auth0, Okta, Azure AD,
+  # un service d'identité interne, etc.
   identity_provider: "REPLACE_ME"
-  # Check the SecurityFilterChain: stateless JWT bearer tokens, server-side session + cookie, or both.
+  # Vérifiez le SecurityFilterChain : jetons JWT bearer sans état, session côté serveur + cookie, ou les deux.
   token_or_session_strategy: "REPLACE_ME"
-  # Check infra/.env.example, CI secret configuration, or ask DevOps: Vault, AWS/Azure/GCP secrets
-  # manager, Kubernetes secrets, or an env-var-only approach with secrets injected by the platform.
+  # Vérifiez infra/.env.example, la configuration des secrets CI, ou demandez à DevOps : Vault, gestionnaire
+  # de secrets AWS/Azure/GCP, secrets Kubernetes, ou une approche variables d'environnement injectées par la plateforme.
   secrets_manager: "REPLACE_ME"
-  # Ask the data owner, or scan entity/DTO classes for PII, financial amounts, credentials, health
-  # data. List concrete categories, e.g. ["customer PII", "account balances", "credit decisions"].
+  # Demandez au data owner, ou scannez les classes entity/DTO pour trouver des PII, montants financiers,
+  # identifiants, données de santé. Listez des catégories concrètes, ex. ["PII client", "soldes de compte", "décisions de crédit"].
   sensitive_data: []
-  # Identify where untrusted input enters (public API, file upload, webhook/callback, third-party
-  # integration) and where privilege changes (admin console, service-to-service calls).
+  # Identifiez où entrent les données non fiables (API publique, upload de fichier, webhook/callback,
+  # intégration tierce) et où les privilèges changent (console admin, appels service-à-service).
   trust_boundaries: []
 
 quality:
-  # Check branch protection rules / CI pipeline config for what is actually required to merge.
+  # Vérifiez les règles de protection de branche / la config du pipeline CI pour savoir ce qui est réellement requis pour merger.
   required_checks: []
   coverage_policy: "risk-based; define per module"
   performance_slo: "Define measurable latency/throughput targets"
 
 ownership:
-  # Check CODEOWNERS, the team wiki, or ask the engineering manager who is accountable for this
-  # codebase day to day.
+  # Vérifiez CODEOWNERS, le wiki de l'équipe, ou demandez à l'engineering manager qui est responsable
+  # de ce code au quotidien.
   technical_owner: "REPLACE_ME"
-  # Who reviews/approves security-sensitive changes for this project — a security champion, AppSec
-  # team contact, or CISO delegate.
+  # Qui relit/approuve les changements sensibles pour la sécurité sur ce projet — un security champion,
+  # un contact AppSec, ou un délégué du CISO.
   security_approver: "REPLACE_ME"
-  # Who has authority to approve a production release — often a tech lead, release manager, or
-  # product owner, depending on your org's process.
+  # Qui a l'autorité pour approuver une mise en production — souvent un tech lead, un release manager,
+  # ou un product owner, selon le processus de votre organisation.
   release_approver: "REPLACE_ME"
