@@ -69,6 +69,7 @@ Relancez le même script : il récupère la dernière version du dépôt et remp
 | `code-review` | Revue indépendante d'une diff ou d'une feature | Avant de merger une PR |
 | `security-audit` | Audit de sécurité indépendant (ASVS, matrice d'autorisation) | Avant de merger du code sensible, avant une release |
 | `architecture-review` | Challenger un choix d'architecture (monolithe, microservices, hexagonal…) | Avant une décision structurante, pour produire une ADR |
+| `full-audit` | Audit complet de l'état actuel du projet (backend et/ou frontend, selon ce qui existe), rapport consolidé unique | Après installation sur un projet, ou périodiquement, pas pour une diff précise |
 | `release-readiness` | Verdict GO / GO WITH CONDITIONS / NO-GO sur un commit précis | Avant une mise en production |
 | `remediate-findings` | Corriger un finding d'audit identifié, avec test de non-régression | Après un audit, sur un finding explicitement choisi |
 
@@ -83,7 +84,8 @@ Les deux premières **écrivent du code** ; les cinq suivantes **challengent** d
 5. **Ne jamais sauter la revue humaine** : ces skills challengent le travail d'un agent, elles ne remplacent pas une approbation humaine sur les décisions de sécurité, de risque ou de mise en production (cf. Principes non négociables).
 6. **Exemple de parcours** pour une nouvelle feature :
    `spring-boot-baseline`/`angular-baseline` (implémenter) → `code-review` (revue indépendante) → `security-audit` si le changement touche l'authentification/autorisation/données sensibles → corriger les findings choisis avec `remediate-findings` → `release-readiness` avant la mise en production.
-7. **Adapter avant de faire confiance** : ces skills s'appuient sur `project/project-profile.yml` et les baselines backend/frontend — si ces fichiers ne sont pas à jour avec les vraies versions et le vrai contexte du projet, les recommandations seront génériques. Les remplir est la première chose à faire, pas une option.
+7. **Juste après l'installation sur un projet**, ou pour faire un état des lieux périodique (pas lié à une PR précise) : invoquez `full-audit`. Elle détecte seule ce qui existe (backend et/ou frontend), applique les checklists correspondantes, et produit un seul rapport consolidé dans `audits/<date>-full-audit.md` du projet audité.
+8. **Adapter avant de faire confiance** : ces skills s'appuient sur `project/project-profile.yml` et les baselines backend/frontend — si ces fichiers ne sont pas à jour avec les vraies versions et le vrai contexte du projet, les recommandations seront génériques. Les remplir est la première chose à faire, pas une option.
 
 ## Cycle recommandé
 Planifier → concevoir → implémenter → vérifier automatiquement → revue indépendante → corriger → re-vérifier → accepter les risques résiduels → livrer → surveiller.
