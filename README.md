@@ -44,6 +44,9 @@ Remove-Item install.ps1
 ### Ce qui reste manuel, par nature
 Les champs métier/sécurité de `engineering-framework/project/project-profile.yml` (`business_criticality`, `data_classification`, `regulated_or_contractual_requirements`, `auth_model`, `sensitive_data`, `trust_boundaries`, `ownership.*`) ne peuvent pas être déduits du code : ce sont des décisions humaines sur le risque et la responsabilité. Ils restent `REPLACE_ME` après installation et doivent être remplis délibérément avant de faire confiance aux skills.
 
+### Langue des rapports
+Par défaut, chaque skill rédige son rapport/sa sortie dans la langue de la demande (si vous invoquez `/full-audit` en français, le rapport sort en français). Pour fixer une langue systématique, indépendamment de la langue utilisée pour invoquer la skill, renseignez `project.reporting_language` dans `engineering-framework/project/project-profile.yml` (code ISO 639-1, ex. `"fr"`) — toutes les skills de revue et d'implémentation le respectent.
+
 ### Mettre à jour une installation existante
 Relancez le même script : il récupère la dernière version du dépôt, remplace `.claude/skills/` et tout le contenu de `engineering-framework/` — sauf `engineering-framework/project/project-profile.yml`, jamais écrasé une fois créé, et sans jamais toucher au reste du `CLAUDE.md` du projet.
 

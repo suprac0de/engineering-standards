@@ -22,6 +22,9 @@ project:
   # (e.g. local central bank rules), sector-specific law. List the actual reference(s), e.g.
   # ["GDPR", "BCRG instruction I/2022/099"].
   regulated_or_contractual_requirements: []
+  # Language the skills must write reports, findings and completion summaries in (ISO 639-1 code,
+  # e.g. "fr", "en"). Leave as REPLACE_ME to default to the language of each request instead.
+  reporting_language: "REPLACE_ME"
 
 stack:
   backend:
