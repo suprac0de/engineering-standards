@@ -50,7 +50,7 @@ Use `engineering-framework/templates/audit-report.md` as the structure. Fill in:
 - Residual risks, required actions before release, and explicit limitations.
 
 ## 5. Save and report back
-Save the report at `audits/<YYYY-MM-DD-HHmm>-full-audit.md` (local time, 24h clock, e.g. `2026-12-03-1437-full-audit.md`) in the project being audited (create `audits/` if missing). The time in the filename is there so a second run on the same day never overwrites an earlier report — never overwrite an existing report file. Summarize the verdict and the highest-severity findings back to the user; do not require them to open the file to learn the outcome. Write the saved report and the summary in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise match the language of the request.
+Save the report at `audits/<YYYY-MM-DD-HHmm>-full-audit.md` (local time, 24h clock, e.g. `2026-12-03-1437-full-audit.md`) in the project being audited (create `audits/` if missing). The time in the filename is there so a second run on the same day never overwrites an earlier report — never overwrite an existing report file. Summarize the verdict and the highest-severity findings back to the user; do not require them to open the file to learn the outcome. Write the saved report and the summary in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise write in French.
 
 ## 6. Never self-approve
 This skill produces findings and a verdict, not an approval to ship. Security-sensitive findings still require independent human review before being accepted as resolved, per this framework's Authority rule.

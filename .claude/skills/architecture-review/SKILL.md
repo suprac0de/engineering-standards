@@ -14,4 +14,4 @@ description: Challenge a proposed or existing architecture, including modular mo
 7. Challenge complexity: explain why the selected style is justified versus simpler alternatives.
 8. Produce an ADR draft for consequential decisions; do not make irreversible changes without approval.
 
-Write the ADR and the review in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise match the language of the request.
+Write the ADR and the review in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise write in French.

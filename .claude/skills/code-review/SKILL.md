@@ -17,4 +17,4 @@ description: Review a diff or feature independently for correctness, maintainabi
 10. Separate defects from style preferences.
 11. Do not silently fix findings. Ask or wait for explicit remediation instruction.
 
-Output: summary, findings, tests run, checks not run, recommendation. Write it in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise match the language of the request.
+Output: summary, findings, tests run, checks not run, recommendation. Write it in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise write in French.

@@ -15,4 +15,4 @@ description: Evaluate whether a specific commit/build is ready for production us
 8. Return GO / GO WITH CONDITIONS / NO-GO with blockers and evidence.
 9. Do not deploy or change production unless explicitly authorized.
 
-Write the verdict and evidence summary in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise match the language of the request.
+Write the verdict and evidence summary in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise write in French.

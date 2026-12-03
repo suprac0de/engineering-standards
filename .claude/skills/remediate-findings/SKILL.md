@@ -15,4 +15,4 @@ description: Fix explicitly selected audit findings while preserving scope, addi
 8. Update the finding with evidence, commands and residual risk.
 9. Mark as fixed only after successful verification; otherwise state what remains.
 
-Write the finding update and summary in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise match the language of the request.
+Write the finding update and summary in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise write in French.

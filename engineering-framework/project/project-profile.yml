@@ -25,7 +25,7 @@ project:
   # réelles, ex. ["RGPD", "Instruction BCRG I/2022/099"].
   regulated_or_contractual_requirements: []
   # Langue dans laquelle les skills doivent rédiger leurs rapports, findings et comptes rendus (code ISO
-  # 639-1, ex. "fr", "en"). Laisser à REPLACE_ME pour utiliser par défaut la langue de chaque demande.
+  # 639-1, ex. "fr", "en"). Laisser à REPLACE_ME pour utiliser le français par défaut.
   reporting_language: "REPLACE_ME"
 
 stack:

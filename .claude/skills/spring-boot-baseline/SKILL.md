@@ -21,4 +21,4 @@ You are implementing, not auditing. Use `code-review` or `security-audit` to cha
 12. If a change would weaken an existing security control (disable CSRF, widen CORS, loosen an authorization check), stop and ask for explicit approval — do not infer it from the ticket description alone.
 
 ## Output
-Report what changed, which layer(s) it touched, why the authorization/ownership check is correct for this case, and the exact verification commands run with their results. Write it in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise match the language of the request.
+Report what changed, which layer(s) it touched, why the authorization/ownership check is correct for this case, and the exact verification commands run with their results. Write it in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise write in French.
