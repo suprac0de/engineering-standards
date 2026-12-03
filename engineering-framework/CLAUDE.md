@@ -3,20 +3,26 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## What this repository is
-This is a **governance framework**, not an application. There is no source code, no `package.json`/`pom.xml`/`build.gradle`, and no tests to run here — `backend-spring/` and `frontend-angular/` each contain only a baseline-standards `README.md`, not implementation. The target stack is Java/Spring Boot/Spring Security on the backend and Angular/TypeScript on the frontend, with the architecture style left adaptable (modular monolith, microservices, layered/hexagonal, or hybrid) per `project/project-profile.yml`.
+This is a **governance framework**, not an application. When read from its own source repo (`engineering-standards`), there is no source code, no `package.json`/`pom.xml`/`build.gradle`, and no tests to run — `backend-spring/` and `frontend-angular/` each contain only a baseline-standards `README.md`, not implementation. The target stack is Java/Spring Boot/Spring Security on the backend and Angular/TypeScript on the frontend, with the architecture style left adaptable (modular monolith, microservices, layered/hexagonal, or hybrid) per `project/project-profile.yml`.
 
-The framework is meant to be copied into a real project repository. Once that happens, `project/project-profile.yml` should be filled in (it currently has `REPLACE_ME` placeholders for versions, data classification, auth model, ownership, etc.) and the example commands in `quality-gates/commands.example.md` should be adapted to that project's actual Maven/Gradle and npm/pnpm/yarn tooling and CI. Until that happens, there are no real build/lint/test commands to run — do not invent any.
+When this file is reached via a pointer from a real project's own `CLAUDE.md` (`engineering-framework/CLAUDE.md`), you are in that real project, one level up from this folder: real source code, real build tooling and real `project/project-profile.yml` values live there — every relative path in this file (`policies/...`, `checklists/...`, etc.) resolves from inside this `engineering-framework/` folder, not from the project's own root.
+
+Once installed into a project, `project/project-profile.yml` (i.e. `engineering-framework/project/project-profile.yml` from the project root) should have its business/security fields filled in — the install script auto-fills version fields, but `business_criticality`, `data_classification`, `auth_model`, `ownership.*` etc. stay `REPLACE_ME` until a human fills them in. The example commands in `quality-gates/commands.example.md` should be adapted to the project's actual Maven/Gradle and npm/pnpm/yarn tooling and CI.
 
 ## Repository map
-- `policies/quality-policy.md`, `policies/security-policy.md` — the binding engineering/security requirements (mandatory controls, authorization test matrix, risk-exception format).
+All paths below are relative to this `engineering-framework/` folder.
+- `policies/quality-policy.md`, `policies/security-policy.md` — the binding engineering/security requirements (mandatory controls, authorization test matrix, risk-exception format, SOLID/OOP design expectations).
 - `backend-spring/README.md`, `frontend-angular/README.md` — stack-specific baselines (security review points, persistence rules, TypeScript strictness, etc.) to apply once real code exists.
 - `architecture/decision-guide.md` — how to choose and audit an architecture style; requires an ADR (`templates/adr.md`) for consequential decisions.
 - `checklists/backend.md`, `checklists/frontend.md`, `checklists/production.md` — exit criteria checklists for changes and releases.
 - `quality-gates/pipeline-policy.md`, `quality-gates/commands.example.md` — CI gate stages and example (not literal) commands per toolchain.
 - `standards/source-register.md`, `standards/README.md` — pinned external references (OWASP ASVS 5.0.0, API Security Top 10, NIST SSDF, ISO/IEC 25010, Spring/Angular docs); versions here take priority over generic knowledge.
 - `audits/`, `templates/finding.md`, `templates/audit-report.md` — audit procedure notes and report/finding templates used by the skills below.
-- `.claude/skills/` — reusable Claude Code skills: `security-audit`, `code-review`, `architecture-review`, `release-readiness`, `remediate-findings`. Invoke these (e.g. `/security-audit`) for the corresponding review work instead of improvising an ad-hoc review.
 - `project/project-profile.yml` — the single source of truth for the adopting project's real versions, data classification, trust boundaries and ownership; always read it before acting, and treat its `REPLACE_ME` fields as "not yet defined," not as real values.
+
+## Skills (`.claude/skills/` at the project root, not under this folder)
+Implementation: `spring-boot-baseline`, `angular-baseline` — write code following this framework's baselines; they still require real verification commands to be run, not just their own judgment.
+Independent review (never self-approved, do not fix without explicit instruction): `code-review`, `security-audit`, `architecture-review`, `full-audit` (whole-project audit covering whichever of backend/frontend exist, one consolidated report), `release-readiness`, `remediate-findings` (fixes an explicitly chosen finding only). Invoke these (e.g. `/security-audit`) instead of improvising an ad-hoc review.
 
 ## Mission
 Act as a careful implementation engineer. Follow the project's architecture and this repository's policies. Do not claim that code is secure, production-ready, tested or compliant without evidence.

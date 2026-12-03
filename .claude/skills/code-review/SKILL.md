@@ -10,10 +10,11 @@ description: Review a diff or feature independently for correctness, maintainabi
 3. Check business invariants, backward compatibility and error handling.
 4. Check backend authorization, ownership and tenant isolation.
 5. Check data validation, transactions, concurrency, idempotency and resource limits.
-6. Inspect tests for meaningful assertions and negative cases.
-7. Run relevant available checks; record exact commands and outcomes.
-8. Report actionable findings with file/line and severity.
-9. Separate defects from style preferences.
-10. Do not silently fix findings. Ask or wait for explicit remediation instruction.
+6. Check object-oriented design where the change touches it: single-responsibility violations (a class/service doing orchestration, business rules and I/O at once), inheritance used for code sharing rather than a genuine is-a relationship, missing dependency inversion (domain/application code instantiating infrastructure directly instead of depending on an abstraction), and interfaces forcing a caller to depend on methods it does not use. Flag only real instances with a concrete consequence (harder to test, harder to change safely) — not missing abstractions nobody needs yet.
+7. Inspect tests for meaningful assertions and negative cases.
+8. Run relevant available checks; record exact commands and outcomes.
+9. Report actionable findings with file/line and severity.
+10. Separate defects from style preferences.
+11. Do not silently fix findings. Ask or wait for explicit remediation instruction.
 
 Output: summary, findings, tests run, checks not run, recommendation.

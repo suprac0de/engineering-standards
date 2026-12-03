@@ -6,6 +6,14 @@
 - Avoid circular dependencies and hidden cross-module database access.
 - Use ADRs for consequential choices: auth, data ownership, persistence, messaging, caching, API versioning, deployment and architecture style.
 - Prefer simple, observable designs over speculative abstraction.
+- Apply SOLID and object-oriented design deliberately, not as ritual:
+  - Single Responsibility: a class/service changes for one reason; split a class that mixes orchestration, business rules and I/O.
+  - Open/Closed: prefer adding a new implementation (strategy, new class) over branching on type/enum inside existing logic.
+  - Liskov Substitution: a subtype must honor its supertype's contract (preconditions, invariants, exceptions) — if substituting it changes correct caller behavior, the hierarchy is wrong.
+  - Interface Segregation: keep interfaces/ports focused on what a given caller actually needs; do not force a client to depend on methods it never uses.
+  - Dependency Inversion: depend on abstractions at architectural boundaries (ports between layers/modules), inject concrete implementations (Spring DI, Angular DI) — do not let domain/application code instantiate infrastructure directly.
+  - Prefer composition over inheritance; use inheritance only for genuine is-a relationships with a stable contract, not to share code.
+  - These are tools for the specific problem at hand, not a mandate to add interfaces/abstractions nobody needs yet (see "prefer simple designs" above).
 
 ## Maintainability
 - Small cohesive classes/functions; clear names; explicit contracts.
