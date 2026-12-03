@@ -1,43 +1,95 @@
+# Where to find each value: see the inline comment on each field below.
+# Fields left as "REPLACE_ME" by the install script are the ones that cannot
+# be inferred from code — they are human decisions about risk, data and
+# ownership, and must be filled in deliberately before trusting the skills.
+
 project:
-  name: "REPLACE_ME"
+  name: "REPLACE_ME" # The project/repo name as known internally (ticket system, CI, README title).
+  # Ask the product owner or engineering manager: what happens if this breaks or goes down?
+  # critical = regulatory/financial/safety impact or company-wide outage; high = major business
+  # function unavailable; medium = a team/feature degraded; low = internal tool, low blast radius.
   business_criticality: "medium" # low | medium | high | critical
+  # Ask the data owner / DPO / compliance contact, or check your org's data classification policy.
+  # Look for PII, financial records, health data, credentials or trade secrets in the data model.
   data_classification: "internal" # public | internal | confidential | restricted
+  # Check infra: is there a public DNS record, public load balancer/ingress, or public API gateway
+  # route for this service? Ask DevOps/infra if unsure.
   internet_exposed: true
+  # Check the data model: is there a tenant_id/organization_id column or an equivalent isolation
+  # key? Ask the architecture owner if the project serves more than one customer/organization.
   multi_tenant: false
+  # Ask legal/compliance: GDPR, PCI-DSS, HIPAA, SOC 2, a banking/financial regulator instruction
+  # (e.g. local central bank rules), sector-specific law. List the actual reference(s), e.g.
+  # ["GDPR", "BCRG instruction I/2022/099"].
   regulated_or_contractual_requirements: []
+
 stack:
   backend:
     language: "Java"
-    java_version: "REPLACE_ME"
-    spring_boot_version: "REPLACE_ME"
-    build_tool: "Maven" # Maven | Gradle
+    java_version: "REPLACE_ME" # Auto-detected by the install script from pom.xml/build.gradle when present.
+    spring_boot_version: "REPLACE_ME" # Auto-detected from pom.xml's spring-boot-starter-parent version when present.
+    build_tool: "Maven" # Maven | Gradle — auto-detected by the install script (pom.xml vs build.gradle*).
+    # Check pom.xml/build.gradle dependencies: spring-data-jpa, MyBatis, jOOQ, plain JDBC, etc.
     persistence: "REPLACE_ME"
+    # Check application.yml/application.properties datasource URL, or infra/docker-compose.yml.
     database: "REPLACE_ME"
+    # Check the SecurityFilterChain/SecurityConfig class: JWT bearer, session cookie, OAuth2
+    # resource server, API key, mutual TLS, or a combination.
     auth_model: "REPLACE_ME"
   frontend:
     framework: "Angular"
-    angular_version: "REPLACE_ME"
-    typescript_version: "REPLACE_ME"
-    package_manager: "npm" # npm | pnpm | yarn
+    angular_version: "REPLACE_ME" # Auto-detected from package.json's @angular/core version when present.
+    typescript_version: "REPLACE_ME" # Auto-detected from package.json's typescript devDependency when present.
+    package_manager: "npm" # npm | pnpm | yarn — auto-detected from the lockfile present (package-lock.json / pnpm-lock.yaml / yarn.lock).
   deployment:
+    # Check the Dockerfile base image, infra manifests (docker-compose.yml, k8s), or ask DevOps:
+    # e.g. "JVM on Linux container", "AWS ECS Fargate", "on-prem VM", "single-station Windows install".
     runtime: "REPLACE_ME"
+    # Check for a Dockerfile / docker-compose.yml / Kubernetes manifests at the repo root or infra/.
     containerized: false
+    # Check .github/workflows/*.yml, .gitlab-ci.yml, Jenkinsfile, azure-pipelines.yml, or ask the
+    # team which CI system actually runs on this repo.
     ci: "REPLACE_ME"
+
 architecture:
+  # Look at the package/module structure and any existing ADR (engineering-framework/templates/adr.md
+  # lists what one looks like) or architecture doc. If there's a Spring Modulith / ArchUnit test
+  # enforcing module boundaries, that confirms "modular-monolith".
   style: "modular-monolith" # modular-monolith | microservices | layered | hexagonal | hybrid
+  # List actual deployable services if microservices/hybrid, e.g. ["orders-service", "billing-service"].
   services: []
+  # List the actual top-level business modules/bounded contexts, e.g. ["accounts", "billing", "audit"].
   modules: []
+
 security:
+  # Check the SecurityConfig/OIDC config, or ask the identity team: Keycloak, Auth0, Okta, Azure AD,
+  # a homegrown identity service, etc.
   identity_provider: "REPLACE_ME"
+  # Check the SecurityFilterChain: stateless JWT bearer tokens, server-side session + cookie, or both.
   token_or_session_strategy: "REPLACE_ME"
+  # Check infra/.env.example, CI secret configuration, or ask DevOps: Vault, AWS/Azure/GCP secrets
+  # manager, Kubernetes secrets, or an env-var-only approach with secrets injected by the platform.
   secrets_manager: "REPLACE_ME"
+  # Ask the data owner, or scan entity/DTO classes for PII, financial amounts, credentials, health
+  # data. List concrete categories, e.g. ["customer PII", "account balances", "credit decisions"].
   sensitive_data: []
+  # Identify where untrusted input enters (public API, file upload, webhook/callback, third-party
+  # integration) and where privilege changes (admin console, service-to-service calls).
   trust_boundaries: []
+
 quality:
+  # Check branch protection rules / CI pipeline config for what is actually required to merge.
   required_checks: []
   coverage_policy: "risk-based; define per module"
   performance_slo: "Define measurable latency/throughput targets"
+
 ownership:
+  # Check CODEOWNERS, the team wiki, or ask the engineering manager who is accountable for this
+  # codebase day to day.
   technical_owner: "REPLACE_ME"
+  # Who reviews/approves security-sensitive changes for this project — a security champion, AppSec
+  # team contact, or CISO delegate.
   security_approver: "REPLACE_ME"
+  # Who has authority to approve a production release — often a tech lead, release manager, or
+  # product owner, depending on your org's process.
   release_approver: "REPLACE_ME"
