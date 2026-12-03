@@ -8,14 +8,18 @@ Ce dépôt fournit un cadre indépendant pour cadrer le développement assisté 
 
 ## Démarrage rapide
 1. Installer le framework sur le projet cible (voir ci-dessous) — versions et pointeur `CLAUDE.md` sont pris en charge automatiquement.
-2. Compléter dans `project/project-profile.yml` les champs métier/sécurité que le script n'a pas pu deviner (criticité, classification des données, modèle d'auth, propriétaires).
-3. Adapter les commandes de `quality-gates/commands.example.md` à Maven ou Gradle, npm/pnpm/yarn et à la CI existante.
+2. Compléter dans `engineering-framework/project/project-profile.yml` les champs métier/sécurité que le script n'a pas pu deviner (criticité, classification des données, modèle d'auth, propriétaires).
+3. Adapter les commandes de `engineering-framework/quality-gates/commands.example.md` à Maven ou Gradle, npm/pnpm/yarn et à la CI existante.
 4. Exécuter d'abord les contrôles sur une branche et examiner les faux positifs avant de les rendre bloquants.
 5. Définir un responsable humain pour accepter les risques et autoriser la production.
 
 ## Installation détaillée
 
-Le framework s'installe dans le dépôt du projet cible : `.claude/skills/` à sa racine, aux côtés des documents de référence (policies, checklists, standards, templates, architecture, baselines backend/frontend). Un script prêt à l'emploi fait tout cela en une commande, dans `scripts/`.
+L'installation n'ajoute que **deux choses** à la racine du projet cible, pour ne pas polluer son arborescence :
+- `.claude/skills/` — emplacement imposé par Claude Code pour que les skills soient détectées.
+- `engineering-framework/` — un seul dossier qui contient tout le reste (policies, checklists, standards, templates, architecture, quality-gates, baselines backend/frontend, `project/project-profile.yml`, et le `CLAUDE.md` propre au framework).
+
+Un script prêt à l'emploi fait tout cela en une commande, dans `scripts/`.
 
 **Bash / Git Bash / Linux / macOS :**
 ```bash
@@ -31,15 +35,17 @@ Invoke-WebRequest -Uri "https://raw.githubusercontent.com/suprac0de/engineering-
 Remove-Item install.ps1
 ```
 
+> `raw.githubusercontent.com` met en cache les fichiers quelques minutes côté GitHub. Si vous venez de pousser une modification du framework et que l'installation semble servir une ancienne version, ajoutez un paramètre anti-cache : `...install.ps1?nocache=$(Get-Random)`.
+
 ### Ce qui est automatique
-- **`project/project-profile.yml`** : créé uniquement s'il n'existe pas déjà. À sa création, le script détecte et remplit seul, quand les fichiers existent dans le projet cible : `java_version`/`spring_boot_version` et `build_tool` (depuis `pom.xml`/`build.gradle`), `angular_version`/`typescript_version` et `package_manager` (depuis `package.json`, `pnpm-lock.yaml`/`yarn.lock`). Le script affiche ce qu'il a détecté.
-- **`CLAUDE.md`** : le contenu du framework est toujours copié dans `ENGINEERING-FRAMEWORK.md` (fichier du framework, rafraîchi à chaque réinstallation). Si le projet n'a pas de `CLAUDE.md`, le script en crée un minimal qui pointe vers `ENGINEERING-FRAMEWORK.md`. S'il en a déjà un, le script y insère (ou met à jour) un seul bloc balisé (`<!-- engineering-framework:start/end -->`) pointant vers `ENGINEERING-FRAMEWORK.md`, sans toucher au reste du fichier.
+- **`engineering-framework/project/project-profile.yml`** : créé uniquement s'il n'existe pas déjà. À sa création, le script détecte et remplit seul, quand les fichiers existent dans le projet cible : `java_version`/`spring_boot_version` et `build_tool` (depuis `pom.xml`/`build.gradle`), `angular_version`/`typescript_version` et `package_manager` (depuis `package.json`, `pnpm-lock.yaml`/`yarn.lock`). Le script affiche ce qu'il a détecté.
+- **`CLAUDE.md` du projet** : jamais remplacé. Si le projet n'en a pas, le script en crée un minimal qui pointe vers `engineering-framework/CLAUDE.md` (où vit le contenu réel du framework). S'il en a déjà un, le script y insère (ou met à jour) un seul bloc balisé (`<!-- engineering-framework:start/end -->`) pointant vers `engineering-framework/CLAUDE.md`, sans toucher au reste du fichier.
 
 ### Ce qui reste manuel, par nature
-Les champs métier/sécurité de `project/project-profile.yml` (`business_criticality`, `data_classification`, `regulated_or_contractual_requirements`, `auth_model`, `sensitive_data`, `trust_boundaries`, `ownership.*`) ne peuvent pas être déduits du code : ce sont des décisions humaines sur le risque et la responsabilité. Ils restent `REPLACE_ME` après installation et doivent être remplis délibérément avant de faire confiance aux skills.
+Les champs métier/sécurité de `engineering-framework/project/project-profile.yml` (`business_criticality`, `data_classification`, `regulated_or_contractual_requirements`, `auth_model`, `sensitive_data`, `trust_boundaries`, `ownership.*`) ne peuvent pas être déduits du code : ce sont des décisions humaines sur le risque et la responsabilité. Ils restent `REPLACE_ME` après installation et doivent être remplis délibérément avant de faire confiance aux skills.
 
 ### Mettre à jour une installation existante
-Relancez le même script : il récupère la dernière version du dépôt, remplace les skills et documents de référence, rafraîchit `ENGINEERING-FRAMEWORK.md` et le bloc pointeur dans `CLAUDE.md` — sans jamais toucher à `project/project-profile.yml` une fois créé, ni au reste de `CLAUDE.md`.
+Relancez le même script : il récupère la dernière version du dépôt, remplace `.claude/skills/` et tout le contenu de `engineering-framework/` — sauf `engineering-framework/project/project-profile.yml`, jamais écrasé une fois créé, et sans jamais toucher au reste du `CLAUDE.md` du projet.
 
 ## Principes non négociables
 - Le développeur/agent qui implémente une fonctionnalité ne s'auto-approuve pas.
@@ -51,16 +57,21 @@ Relancez le même script : il récupère la dernière version du dépôt, rempla
 - Les exigences de sécurité sont proportionnées au risque et à la sensibilité des données.
 - Les versions et la configuration réelles du projet priment sur les exemples génériques.
 
-## Structure
-- `standards/` : référentiels externes et règles de lecture.
-- `policies/` : exigences internes applicables.
-- `backend-spring/`, `frontend-angular/` : contrôles spécifiques aux technologies.
-- `architecture/` : profils et critères selon l'architecture.
-- `audits/` : procédures opératoires.
-- `checklists/` : listes de contrôle et critères de sortie.
-- `templates/` : rapports et décisions de risque.
-- `.claude/` : skills Claude Code réutilisables.
-- `quality-gates/` : commandes et modèle de pipeline.
+## Structure du dépôt (et de ce qui est installé)
+- `.claude/skills/` : skills Claude Code réutilisables — installé à la racine du projet cible (emplacement imposé).
+- `engineering-framework/` : tout le reste, installé en un seul dossier dans le projet cible.
+  - `standards/` : référentiels externes et règles de lecture.
+  - `policies/` : exigences internes applicables.
+  - `backend-spring/`, `frontend-angular/` : contrôles spécifiques aux technologies.
+  - `architecture/` : profils et critères selon l'architecture.
+  - `checklists/` : listes de contrôle et critères de sortie.
+  - `templates/` : rapports et décisions de risque.
+  - `quality-gates/` : commandes et modèle de pipeline.
+  - `project/project-profile.yml` : profil du projet (versions, données, risques, ownership).
+  - `CLAUDE.md` : les règles d'ingénierie du framework.
+- `audits/` : procédures opératoires (ce dossier reste dans le dépôt du framework ; `full-audit` écrit ses rapports datés dans `audits/` du projet audité, pas ici).
+- `scripts/` : scripts d'installation (`install.sh`, `install.ps1`).
+- `README.md`, `LICENSE` : documentation et licence du framework lui-même — non installés dans le projet cible.
 
 ## Skills disponibles (`.claude/skills/`)
 
@@ -87,7 +98,7 @@ Les deux premières **écrivent du code** ; les cinq suivantes **challengent** d
 6. **Exemple de parcours** pour une nouvelle feature :
    `spring-boot-baseline`/`angular-baseline` (implémenter) → `code-review` (revue indépendante) → `security-audit` si le changement touche l'authentification/autorisation/données sensibles → corriger les findings choisis avec `remediate-findings` → `release-readiness` avant la mise en production.
 7. **Juste après l'installation sur un projet**, ou pour faire un état des lieux périodique (pas lié à une PR précise) : invoquez `full-audit`. Elle détecte seule ce qui existe (backend et/ou frontend), applique les checklists correspondantes, et produit un seul rapport consolidé dans `audits/<date>-full-audit.md` du projet audité.
-8. **Compléter avant de faire confiance** : l'installation détecte seule les versions techniques, mais les champs métier/sécurité de `project/project-profile.yml` restent `REPLACE_ME` — les remplir est la première chose à faire, pas une option, car les skills s'appuient dessus pour calibrer leurs exigences.
+8. **Compléter avant de faire confiance** : l'installation détecte seule les versions techniques, mais les champs métier/sécurité de `engineering-framework/project/project-profile.yml` restent `REPLACE_ME` — les remplir est la première chose à faire, pas une option, car les skills s'appuient dessus pour calibrer leurs exigences.
 
 ## Cycle recommandé
 Planifier → concevoir → implémenter → vérifier automatiquement → revue indépendante → corriger → re-vérifier → accepter les risques résiduels → livrer → surveiller.

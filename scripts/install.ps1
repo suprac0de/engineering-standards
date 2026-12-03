@@ -6,12 +6,17 @@
   ./install.ps1 -TargetPath C:\workspace\MyProject
 
 .NOTES
-  Copies everything (policies, checklists, standards, templates, architecture,
-  quality-gates, backend-spring, frontend-angular, .claude/skills) into the
-  target project. Safe to re-run to update: skills and reference docs are
-  always refreshed.
+  Adds exactly two things to the target project's root, to keep its own tree
+  clean:
+    - .claude\skills\*   (required location for Claude Code to find skills)
+    - engineering-framework\   (everything else: policies, checklists,
+      standards, templates, architecture, quality-gates, backend-spring,
+      frontend-angular, project\project-profile.yml, CLAUDE.md)
+  Safe to re-run to update: both are always refreshed, except
+  engineering-framework\project\project-profile.yml, which is created only if
+  missing and never overwritten afterward.
 
-  project\project-profile.yml:
+  project-profile.yml:
     - Created only if missing.
     - On creation, version fields (java_version, spring_boot_version,
       angular_version, typescript_version) and build_tool/package_manager are
@@ -20,15 +25,13 @@
     - Business/security fields (business_criticality, data_classification,
       auth_model, sensitive_data, ownership...) can NOT be inferred from code
       and are left as REPLACE_ME for a human to fill in deliberately.
-    - Never overwritten on re-run, whether auto-filled or hand-edited.
 
   CLAUDE.md:
-    - ENGINEERING-FRAMEWORK.md (the framework's own CLAUDE.md content) is
-      always (re)written in the target project - it is framework-owned.
     - The target project's own CLAUDE.md is created with a short pointer block
       if missing, or gets that same block inserted/updated (between
       <!-- engineering-framework:start/end --> markers) if it already exists -
-      the rest of an existing CLAUDE.md is never touched.
+      the rest of an existing CLAUDE.md is never touched. The pointer links to
+      engineering-framework\CLAUDE.md, which holds the framework's own rules.
 #>
 param(
     [Parameter(Mandatory = $true)]
@@ -43,7 +46,7 @@ function Set-ProfileField {
     param([string]$ProfilePath, [string]$Field, [string]$Value)
     if ([string]::IsNullOrWhiteSpace($Value)) { return }
     $content = Get-Content $ProfilePath -Raw
-    $content = $content -replace "$Field`: `"REPLACE_ME`"", "$Field`: `"$Value`""
+    $content = $content -replace "$Field\: `"REPLACE_ME`"", "$Field`: `"$Value`""
     Set-Content -Path $ProfilePath -Value $content -NoNewline
 }
 
@@ -57,19 +60,23 @@ try {
     New-Item -ItemType Directory -Force -Path (Join-Path $TargetPath ".claude\skills") | Out-Null
     Copy-Item -Path (Join-Path $Tmp ".claude\skills\*") -Destination (Join-Path $TargetPath ".claude\skills") -Recurse -Force
 
+    $fwRoot = Join-Path $TargetPath "engineering-framework"
+    New-Item -ItemType Directory -Force -Path $fwRoot | Out-Null
+
     $dirs = @("policies", "checklists", "standards", "templates", "architecture", "quality-gates", "backend-spring", "frontend-angular")
     foreach ($d in $dirs) {
-        New-Item -ItemType Directory -Force -Path (Join-Path $TargetPath $d) | Out-Null
-        Copy-Item -Path (Join-Path $Tmp "$d\*") -Destination (Join-Path $TargetPath $d) -Recurse -Force
+        New-Item -ItemType Directory -Force -Path (Join-Path $fwRoot $d) | Out-Null
+        Copy-Item -Path (Join-Path $Tmp "engineering-framework\$d\*") -Destination (Join-Path $fwRoot $d) -Recurse -Force
     }
+    Copy-Item -Path (Join-Path $Tmp "engineering-framework\CLAUDE.md") -Destination (Join-Path $fwRoot "CLAUDE.md") -Force
 
-    # --- project\project-profile.yml -----------------------------------
-    New-Item -ItemType Directory -Force -Path (Join-Path $TargetPath "project") | Out-Null
-    $profileDest = Join-Path $TargetPath "project\project-profile.yml"
+    # --- engineering-framework\project\project-profile.yml -------------
+    New-Item -ItemType Directory -Force -Path (Join-Path $fwRoot "project") | Out-Null
+    $profileDest = Join-Path $fwRoot "project\project-profile.yml"
 
     if (-not (Test-Path $profileDest)) {
-        Copy-Item -Path (Join-Path $Tmp "project\project-profile.yml") -Destination $profileDest
-        Write-Host "Created project\project-profile.yml."
+        Copy-Item -Path (Join-Path $Tmp "engineering-framework\project\project-profile.yml") -Destination $profileDest
+        Write-Host "Created engineering-framework\project\project-profile.yml."
 
         $pom = @((Join-Path $TargetPath "pom.xml"), (Join-Path $TargetPath "backend\pom.xml")) | Where-Object { Test-Path $_ } | Select-Object -First 1
         $gradle = @((Join-Path $TargetPath "build.gradle"), (Join-Path $TargetPath "build.gradle.kts"), (Join-Path $TargetPath "backend\build.gradle"), (Join-Path $TargetPath "backend\build.gradle.kts")) | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -121,23 +128,21 @@ try {
 
         Write-Host "Business/security fields (business_criticality, data_classification, auth_model, ownership...) cannot be inferred from code - fill them in by hand before relying on the skills."
     } else {
-        Write-Host "project\project-profile.yml already exists - left untouched."
+        Write-Host "engineering-framework\project\project-profile.yml already exists - left untouched."
     }
 
-    # --- CLAUDE.md -------------------------------------------------------
-    Copy-Item -Path (Join-Path $Tmp "CLAUDE.md") -Destination (Join-Path $TargetPath "ENGINEERING-FRAMEWORK.md") -Force
-
+    # --- CLAUDE.md pointer in the target project's own CLAUDE.md -------
     $claudeMdDest = Join-Path $TargetPath "CLAUDE.md"
     $block = @"
 <!-- engineering-framework:start -->
 ## Engineering Quality & Security Framework
-This project uses the shared engineering framework. Read ``ENGINEERING-FRAMEWORK.md`` for the governance rules (mission, verification, completion report, authority) before non-trivial backend/frontend work. Skills are under ``.claude/skills/``: ``spring-boot-baseline``, ``angular-baseline`` (implementation), ``code-review``, ``security-audit``, ``architecture-review``, ``full-audit``, ``release-readiness``, ``remediate-findings`` (independent review - never self-approved).
+This project uses the shared engineering framework, nested under ``engineering-framework/`` to keep this tree clean. Read ``engineering-framework/CLAUDE.md`` for the governance rules (mission, verification, completion report, authority) before non-trivial backend/frontend work. Skills are under ``.claude/skills/``: ``spring-boot-baseline``, ``angular-baseline`` (implementation), ``code-review``, ``security-audit``, ``architecture-review``, ``full-audit``, ``release-readiness``, ``remediate-findings`` (independent review - never self-approved).
 <!-- engineering-framework:end -->
 "@
 
     if (-not (Test-Path $claudeMdDest)) {
         Set-Content -Path $claudeMdDest -Value $block
-        Write-Host "Created CLAUDE.md with a pointer to ENGINEERING-FRAMEWORK.md."
+        Write-Host "Created CLAUDE.md with a pointer to engineering-framework/CLAUDE.md."
     } else {
         $existing = Get-Content $claudeMdDest -Raw
         if ($existing -match '(?s)<!-- engineering-framework:start -->.*?<!-- engineering-framework:end -->') {
@@ -151,6 +156,7 @@ This project uses the shared engineering framework. Read ``ENGINEERING-FRAMEWORK
     }
 
     Write-Host "Done. Installed into: $TargetPath"
+    Write-Host "Added: .claude\skills\, engineering-framework\, and a pointer block in CLAUDE.md."
 }
 finally {
     if (Test-Path $Tmp) {
