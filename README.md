@@ -7,37 +7,39 @@
 Ce dépôt fournit un cadre indépendant pour cadrer le développement assisté par IA, auditer les changements, automatiser les contrôles et décider si une livraison est acceptable. Il ne constitue ni une certification ni une garantie d'absence de vulnérabilité.
 
 ## Démarrage rapide
-1. Installer le framework sur le projet cible (voir ci-dessous).
-2. Adapter `project/project-profile.yml` aux versions, composants, données et risques réels.
-3. Fusionner `CLAUDE.md` avec les instructions déjà présentes. Ne pas écraser les décisions projet.
-4. Adapter les commandes de `quality-gates/commands.example.md` à Maven ou Gradle, npm/pnpm/yarn et à la CI existante.
-5. Exécuter d'abord les contrôles sur une branche et examiner les faux positifs avant de les rendre bloquants.
-6. Définir un responsable humain pour accepter les risques et autoriser la production.
+1. Installer le framework sur le projet cible (voir ci-dessous) — versions et pointeur `CLAUDE.md` sont pris en charge automatiquement.
+2. Compléter dans `project/project-profile.yml` les champs métier/sécurité que le script n'a pas pu deviner (criticité, classification des données, modèle d'auth, propriétaires).
+3. Adapter les commandes de `quality-gates/commands.example.md` à Maven ou Gradle, npm/pnpm/yarn et à la CI existante.
+4. Exécuter d'abord les contrôles sur une branche et examiner les faux positifs avant de les rendre bloquants.
+5. Définir un responsable humain pour accepter les risques et autoriser la production.
 
 ## Installation détaillée
 
 Le framework s'installe dans le dépôt du projet cible : `.claude/skills/` à sa racine, aux côtés des documents de référence (policies, checklists, standards, templates, architecture, baselines backend/frontend). Un script prêt à l'emploi fait tout cela en une commande, dans `scripts/`.
 
-`project/project-profile.yml` et `CLAUDE.md` ne sont créés que s'ils n'existent pas déjà dans le projet cible — vos décisions existantes ne sont jamais écrasées.
-
 **Bash / Git Bash / Linux / macOS :**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/suprac0de/engineering-standards/main/scripts/install.sh -o install.sh
-bash install.sh project /chemin/vers/votre/projet
+bash install.sh /chemin/vers/votre/projet
 rm install.sh
 ```
 
 **PowerShell (Windows) :**
 ```powershell
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/suprac0de/engineering-standards/main/scripts/install.ps1" -OutFile install.ps1
-.\install.ps1 -Mode project -TargetPath "C:\chemin\vers\votre\projet"
+.\install.ps1 -TargetPath "C:\chemin\vers\votre\projet"
 Remove-Item install.ps1
 ```
 
-Après installation : remplir `project/project-profile.yml`, fusionner `CLAUDE.md` si un fichier existait déjà, puis committer les fichiers ajoutés dans le dépôt du projet.
+### Ce qui est automatique
+- **`project/project-profile.yml`** : créé uniquement s'il n'existe pas déjà. À sa création, le script détecte et remplit seul, quand les fichiers existent dans le projet cible : `java_version`/`spring_boot_version` et `build_tool` (depuis `pom.xml`/`build.gradle`), `angular_version`/`typescript_version` et `package_manager` (depuis `package.json`, `pnpm-lock.yaml`/`yarn.lock`). Le script affiche ce qu'il a détecté.
+- **`CLAUDE.md`** : le contenu du framework est toujours copié dans `ENGINEERING-FRAMEWORK.md` (fichier du framework, rafraîchi à chaque réinstallation). Si le projet n'a pas de `CLAUDE.md`, le script en crée un minimal qui pointe vers `ENGINEERING-FRAMEWORK.md`. S'il en a déjà un, le script y insère (ou met à jour) un seul bloc balisé (`<!-- engineering-framework:start/end -->`) pointant vers `ENGINEERING-FRAMEWORK.md`, sans toucher au reste du fichier.
+
+### Ce qui reste manuel, par nature
+Les champs métier/sécurité de `project/project-profile.yml` (`business_criticality`, `data_classification`, `regulated_or_contractual_requirements`, `auth_model`, `sensitive_data`, `trust_boundaries`, `ownership.*`) ne peuvent pas être déduits du code : ce sont des décisions humaines sur le risque et la responsabilité. Ils restent `REPLACE_ME` après installation et doivent être remplis délibérément avant de faire confiance aux skills.
 
 ### Mettre à jour une installation existante
-Relancez le même script : il récupère la dernière version du dépôt et remplace les skills et documents de référence, sans jamais toucher à `project/project-profile.yml` ni à `CLAUDE.md` s'ils existent déjà.
+Relancez le même script : il récupère la dernière version du dépôt, remplace les skills et documents de référence, rafraîchit `ENGINEERING-FRAMEWORK.md` et le bloc pointeur dans `CLAUDE.md` — sans jamais toucher à `project/project-profile.yml` une fois créé, ni au reste de `CLAUDE.md`.
 
 ## Principes non négociables
 - Le développeur/agent qui implémente une fonctionnalité ne s'auto-approuve pas.
@@ -85,7 +87,7 @@ Les deux premières **écrivent du code** ; les cinq suivantes **challengent** d
 6. **Exemple de parcours** pour une nouvelle feature :
    `spring-boot-baseline`/`angular-baseline` (implémenter) → `code-review` (revue indépendante) → `security-audit` si le changement touche l'authentification/autorisation/données sensibles → corriger les findings choisis avec `remediate-findings` → `release-readiness` avant la mise en production.
 7. **Juste après l'installation sur un projet**, ou pour faire un état des lieux périodique (pas lié à une PR précise) : invoquez `full-audit`. Elle détecte seule ce qui existe (backend et/ou frontend), applique les checklists correspondantes, et produit un seul rapport consolidé dans `audits/<date>-full-audit.md` du projet audité.
-8. **Adapter avant de faire confiance** : ces skills s'appuient sur `project/project-profile.yml` et les baselines backend/frontend — si ces fichiers ne sont pas à jour avec les vraies versions et le vrai contexte du projet, les recommandations seront génériques. Les remplir est la première chose à faire, pas une option.
+8. **Compléter avant de faire confiance** : l'installation détecte seule les versions techniques, mais les champs métier/sécurité de `project/project-profile.yml` restent `REPLACE_ME` — les remplir est la première chose à faire, pas une option, car les skills s'appuient dessus pour calibrer leurs exigences.
 
 ## Cycle recommandé
 Planifier → concevoir → implémenter → vérifier automatiquement → revue indépendante → corriger → re-vérifier → accepter les risques résiduels → livrer → surveiller.
