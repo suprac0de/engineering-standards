@@ -69,7 +69,7 @@ Relancez le même script : il récupère la dernière version du dépôt, rempla
   - `quality-gates/` : commandes et modèle de pipeline.
   - `project/project-profile.yml` : profil du projet (versions, données, risques, ownership).
   - `CLAUDE.md` : les règles d'ingénierie du framework.
-- `audits/` : procédures opératoires (ce dossier reste dans le dépôt du framework ; `full-audit` écrit ses rapports datés dans `audits/` du projet audité, pas ici).
+  - `audits/` : procédures opératoires (matériel de référence du framework — à ne pas confondre avec `audits/<date>-full-audit.md` à la racine du projet audité, où `full-audit` écrit ses rapports).
 - `scripts/` : scripts d'installation (`install.sh`, `install.ps1`).
 - `README.md`, `LICENSE` : documentation et licence du framework lui-même — non installés dans le projet cible.
 

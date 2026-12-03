@@ -52,7 +52,7 @@ mkdir -p "$TARGET/.claude/skills"
 cp -r "$TMP/fw/.claude/skills/." "$TARGET/.claude/skills/"
 
 mkdir -p "$TARGET/engineering-framework"
-for dir in policies checklists standards templates architecture quality-gates backend-spring frontend-angular; do
+for dir in policies checklists standards templates architecture quality-gates backend-spring frontend-angular audits; do
   mkdir -p "$TARGET/engineering-framework/$dir"
   cp -r "$TMP/fw/engineering-framework/$dir/." "$TARGET/engineering-framework/$dir/"
 done

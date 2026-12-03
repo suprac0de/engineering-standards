@@ -63,7 +63,7 @@ try {
     $fwRoot = Join-Path $TargetPath "engineering-framework"
     New-Item -ItemType Directory -Force -Path $fwRoot | Out-Null
 
-    $dirs = @("policies", "checklists", "standards", "templates", "architecture", "quality-gates", "backend-spring", "frontend-angular")
+    $dirs = @("policies", "checklists", "standards", "templates", "architecture", "quality-gates", "backend-spring", "frontend-angular", "audits")
     foreach ($d in $dirs) {
         New-Item -ItemType Directory -Force -Path (Join-Path $fwRoot $d) | Out-Null
         Copy-Item -Path (Join-Path $Tmp "engineering-framework\$d\*") -Destination (Join-Path $fwRoot $d) -Recurse -Force
