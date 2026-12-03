@@ -7,9 +7,9 @@
 Ce dépôt fournit un cadre indépendant pour cadrer le développement assisté par IA, auditer les changements, automatiser les contrôles et décider si une livraison est acceptable. Il ne constitue ni une certification ni une garantie d'absence de vulnérabilité.
 
 ## Démarrage rapide
-1. Installer le framework sur le projet cible (voir ci-dessous) — versions et pointeur `CLAUDE.md` sont pris en charge automatiquement.
+1. Installer le framework sur le projet cible (voir ci-dessous) — versions, commandes des quality gates et pointeur `CLAUDE.md` sont pris en charge automatiquement.
 2. Compléter dans `engineering-framework/project/project-profile.yml` les champs métier/sécurité que le script n'a pas pu deviner (criticité, classification des données, modèle d'auth, propriétaires).
-3. Adapter les commandes de `engineering-framework/quality-gates/commands.example.md` à Maven ou Gradle, npm/pnpm/yarn et à la CI existante.
+3. Relire `engineering-framework/quality-gates/commands.md` (généré automatiquement à partir de ce qui est réellement présent dans le projet) et combler les gates signalés comme non configurés (ex. plugin checkstyle absent, aucun script `lint`, aucune CI détectée).
 4. Exécuter d'abord les contrôles sur une branche et examiner les faux positifs avant de les rendre bloquants.
 5. Définir un responsable humain pour accepter les risques et autoriser la production.
 
@@ -43,9 +43,10 @@ Remove-Item install.ps1
 - **`engineering-framework/project/project-profile.yml`** : créé uniquement s'il n'existe pas déjà. À sa création, le script détecte et remplit seul, quand les fichiers existent dans le projet cible : `java_version`/`spring_boot_version` et `build_tool` (depuis `pom.xml`/`build.gradle`), `angular_version`/`typescript_version` et `package_manager` (depuis `package.json`, `pnpm-lock.yaml`/`yarn.lock`). Le script affiche ce qu'il a détecté.
 - **`CLAUDE.md` du projet** : jamais remplacé. Si le projet n'en a pas, le script en crée un minimal qui pointe vers `engineering-framework/CLAUDE.md` (où vit le contenu réel du framework). S'il en a déjà un, le script y insère (ou met à jour) un seul bloc balisé (`<!-- engineering-framework:start/end -->`) pointant vers `engineering-framework/CLAUDE.md`, sans toucher au reste du fichier.
 - **`.gitignore` du projet** : le script y insère (ou met à jour) un bloc balisé (`# engineering-framework:start/end`) qui exclut les skills du framework sous `.claude/skills/`, tout `engineering-framework/`, et `audits/` (où `full-audit` écrit ses rapports) — sans toucher au reste du fichier. Ce bloc est systématiquement rafraîchi à chaque réinstallation, contrairement à `project-profile.yml`.
+- **`engineering-framework/quality-gates/commands.md`** : régénéré intégralement à chaque exécution (ne pas l'éditer à la main) à partir de ce qui est réellement détecté dans le dépôt cible — Maven ou Gradle (et si checkstyle/spotbugs/jacoco/spotless y sont configurés), npm/pnpm/yarn (et quels scripts `lint`/`test`/`build` existent dans `package.json`), et quel système de CI a un fichier de configuration présent (GitHub Actions, GitLab CI, Jenkins, Azure Pipelines, CircleCI, Bitbucket Pipelines). Ce qui n'est pas détecté est signalé explicitement (ex. « aucune CI détectée », « script lint absent ») plutôt que deviné. `commands.example.md` reste le modèle générique, inchangé, pour vos propres notes.
 
 ### Ce qui reste manuel, par nature
-Les champs métier/sécurité de `engineering-framework/project/project-profile.yml` (`business_criticality`, `data_classification`, `regulated_or_contractual_requirements`, `auth_model`, `sensitive_data`, `trust_boundaries`, `ownership.*`) ne peuvent pas être déduits du code : ce sont des décisions humaines sur le risque et la responsabilité. Ils restent `REPLACE_ME` après installation et doivent être remplis délibérément avant de faire confiance aux skills.
+Les champs métier/sécurité de `engineering-framework/project/project-profile.yml` (`business_criticality`, `data_classification`, `regulated_or_contractual_requirements`, `auth_model`, `sensitive_data`, `trust_boundaries`, `ownership.*`) ne peuvent pas être déduits du code : ce sont des décisions humaines sur le risque et la responsabilité. Ils restent `REPLACE_ME` après installation et doivent être remplis délibérément avant de faire confiance aux skills. De même, les gates que `commands.md` signale comme non configurés (plugin absent, script manquant, CI absente) nécessitent une décision humaine pour les ajouter ou les ignorer délibérément.
 
 ### Langue des rapports
 Par défaut, chaque skill rédige son rapport/sa sortie dans la langue de la demande (si vous invoquez `/full-audit` en français, le rapport sort en français). Pour fixer une langue systématique, indépendamment de la langue utilisée pour invoquer la skill, renseignez `project.reporting_language` dans `engineering-framework/project/project-profile.yml` (code ISO 639-1, ex. `"fr"`) — toutes les skills de revue et d'implémentation le respectent.
@@ -72,7 +73,7 @@ Relancez le même script : il récupère la dernière version du dépôt, rempla
   - `architecture/` : profils et critères selon l'architecture.
   - `checklists/` : listes de contrôle et critères de sortie.
   - `templates/` : rapports et décisions de risque.
-  - `quality-gates/` : commandes et modèle de pipeline.
+  - `quality-gates/` : `commands.example.md` (modèle générique) + `commands.md` (généré automatiquement pour ce projet) et modèle de pipeline.
   - `project/project-profile.yml` : profil du projet (versions, données, risques, ownership).
   - `CLAUDE.md` : les règles d'ingénierie du framework.
   - `audits/` : procédures opératoires (matériel de référence du framework — à ne pas confondre avec `audits/<date>-full-audit.md` à la racine du projet audité, où `full-audit` écrit ses rapports).
