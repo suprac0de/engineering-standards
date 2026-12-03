@@ -7,13 +7,59 @@
 Ce dépôt fournit un cadre indépendant pour cadrer le développement assisté par IA, auditer les changements, automatiser les contrôles et décider si une livraison est acceptable. Il ne constitue ni une certification ni une garantie d'absence de vulnérabilité.
 
 ## Démarrage rapide
-1. Copier ce dossier à la racine du dépôt (ou reprendre ses fichiers).
+1. Installer le framework (voir ci-dessous : sur un projet précis, ou globalement pour tous vos projets).
 2. Adapter `project/project-profile.yml` aux versions, composants, données et risques réels.
 3. Fusionner `CLAUDE.md` avec les instructions déjà présentes. Ne pas écraser les décisions projet.
-4. Copier `.claude/` dans le dépôt pour activer les skills listées ci-dessous.
-5. Adapter les commandes de `quality-gates/commands.example.md` à Maven ou Gradle, npm/pnpm/yarn et à la CI existante.
-6. Exécuter d'abord les contrôles sur une branche et examiner les faux positifs avant de les rendre bloquants.
-7. Définir un responsable humain pour accepter les risques et autoriser la production.
+4. Adapter les commandes de `quality-gates/commands.example.md` à Maven ou Gradle, npm/pnpm/yarn et à la CI existante.
+5. Exécuter d'abord les contrôles sur une branche et examiner les faux positifs avant de les rendre bloquants.
+6. Définir un responsable humain pour accepter les risques et autoriser la production.
+
+## Installation détaillée
+
+Deux niveaux d'installation existent dans Claude Code : **projet** (`.claude/skills/` à la racine d'un dépôt, utilisable seulement dans ce dépôt) et **global** (`~/.claude/skills/`, utilisable dans tous les projets ouverts sur cette machine, pour ce compte utilisateur). Un script prêt à l'emploi existe pour chaque cas, dans `scripts/`.
+
+### Option A — sur un projet spécifique (recommandé par défaut)
+
+Installe les skills **et** les documents de référence (policies, checklists, standards, templates, architecture, baselines backend/frontend) directement dans le dépôt du projet. `project/project-profile.yml` et `CLAUDE.md` ne sont créés que s'ils n'existent pas déjà — vos décisions existantes ne sont jamais écrasées.
+
+**Bash / Git Bash / Linux / macOS :**
+```bash
+curl -fsSL https://raw.githubusercontent.com/suprac0de/engineering-standards/main/scripts/install.sh -o install.sh
+bash install.sh project /chemin/vers/votre/projet
+rm install.sh
+```
+
+**PowerShell (Windows) :**
+```powershell
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/suprac0de/engineering-standards/main/scripts/install.ps1" -OutFile install.ps1
+.\install.ps1 -Mode project -TargetPath "C:\chemin\vers\votre\projet"
+Remove-Item install.ps1
+```
+
+Après installation : remplir `project/project-profile.yml`, fusionner `CLAUDE.md` si un fichier existait déjà, puis committer les fichiers ajoutés dans le dépôt du projet.
+
+### Option B — globalement, pour tous vos projets
+
+Installe uniquement les skills (`.claude/skills/*`) dans votre dossier utilisateur Claude Code (`~/.claude/skills` ou `%USERPROFILE%\.claude\skills`), donc disponibles immédiatement dans n'importe quel projet que vous ouvrez — sans avoir à relancer l'installation à chaque fois.
+
+**Bash / Git Bash / Linux / macOS :**
+```bash
+curl -fsSL https://raw.githubusercontent.com/suprac0de/engineering-standards/main/scripts/install.sh -o install.sh
+bash install.sh global
+rm install.sh
+```
+
+**PowerShell (Windows) :**
+```powershell
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/suprac0de/engineering-standards/main/scripts/install.ps1" -OutFile install.ps1
+.\install.ps1 -Mode global
+Remove-Item install.ps1
+```
+
+**Limite importante de l'installation globale** : les skills elles-mêmes lisent des fichiers de référence au chemin relatif du projet ouvert (`project/project-profile.yml`, `policies/security-policy.md`, etc.). Installer les skills globalement les rend *invocables* partout, mais chaque projet doit quand même posséder ses propres `policies/`, `checklists/`, `standards/`, `project/project-profile.yml` pour que les skills aient quelque chose à lire — sans cela, les recommandations restent génériques. Pour un projet donné, lancez donc aussi l'option A (au moins pour `project/project-profile.yml`), ou copiez ces dossiers manuellement.
+
+### Mettre à jour une installation existante
+Relancez le même script (option A ou B) : il récupère la dernière version du dépôt et remplace les skills et documents de référence, sans jamais toucher à `project/project-profile.yml` ni à `CLAUDE.md` s'ils existent déjà.
 
 ## Principes non négociables
 - Le développeur/agent qui implémente une fonctionnalité ne s'auto-approuve pas.
