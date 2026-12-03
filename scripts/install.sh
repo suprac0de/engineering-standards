@@ -30,6 +30,13 @@
 #     <!-- engineering-framework:start/end --> markers) if it already exists —
 #     the rest of an existing CLAUDE.md is never touched. The pointer links to
 #     engineering-framework/CLAUDE.md, which holds the framework's own rules.
+#
+# .gitignore:
+#   - The target project's own .gitignore gets a block inserted/updated
+#     (between # engineering-framework:start/end markers) so the framework's
+#     skills, engineering-framework/, and the audits/ folder where full-audit
+#     writes its reports never end up on the project's remote repo. The rest
+#     of an existing .gitignore is never touched.
 
 set -euo pipefail
 
@@ -151,5 +158,42 @@ else
   echo "Appended a pointer block to the existing CLAUDE.md (nothing else changed)."
 fi
 
+# --- .gitignore: keep the framework and audit reports out of the remote -----
+GITIGNORE="$TARGET/.gitignore"
+GIT_BLOCK=$(cat <<'EOF'
+# engineering-framework:start
+# Engineering Quality & Security Framework: local tooling and generated
+# reports, not project source - kept out of the remote.
+.claude/skills/spring-boot-baseline/
+.claude/skills/angular-baseline/
+.claude/skills/code-review/
+.claude/skills/security-audit/
+.claude/skills/architecture-review/
+.claude/skills/full-audit/
+.claude/skills/release-readiness/
+.claude/skills/remediate-findings/
+engineering-framework/
+audits/
+# engineering-framework:end
+EOF
+)
+
+if [ ! -f "$GITIGNORE" ]; then
+  printf '%s\n' "$GIT_BLOCK" > "$GITIGNORE"
+  echo "Created .gitignore to keep the framework and audits/ out of the remote repo."
+elif grep -q '# engineering-framework:start' "$GITIGNORE"; then
+  awk -v block="$GIT_BLOCK" '
+    BEGIN{inblock=0}
+    /# engineering-framework:start/{print block; inblock=1; next}
+    /# engineering-framework:end/{inblock=0; next}
+    inblock{next}
+    {print}
+  ' "$GITIGNORE" > "$GITIGNORE.tmp" && mv "$GITIGNORE.tmp" "$GITIGNORE"
+  echo "Updated the framework block in the existing .gitignore (rest left untouched)."
+else
+  printf '\n%s\n' "$GIT_BLOCK" >> "$GITIGNORE"
+  echo "Appended a block to the existing .gitignore (nothing else changed)."
+fi
+
 echo "Done. Installed into: $TARGET"
-echo "Added: .claude/skills/, engineering-framework/, and a pointer block in CLAUDE.md."
+echo "Added: .claude/skills/, engineering-framework/, a pointer block in CLAUDE.md, and a .gitignore block so none of this reaches the remote."

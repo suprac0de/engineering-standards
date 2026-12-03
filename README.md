@@ -19,6 +19,8 @@ L'installation n'ajoute que **deux choses** à la racine du projet cible, pour n
 - `.claude/skills/` — emplacement imposé par Claude Code pour que les skills soient détectées.
 - `engineering-framework/` — un seul dossier qui contient tout le reste (policies, checklists, standards, templates, architecture, quality-gates, baselines backend/frontend, `project/project-profile.yml`, et le `CLAUDE.md` propre au framework).
 
+Le script gère aussi le `.gitignore` du projet cible, pour qu'aucun des deux (ni le dossier `audits/` où `full-audit` écrit ses rapports) ne se retrouve sur le dépôt distant du projet.
+
 Un script prêt à l'emploi fait tout cela en une commande, dans `scripts/`.
 
 **Bash / Git Bash / Linux / macOS :**
@@ -40,6 +42,7 @@ Remove-Item install.ps1
 ### Ce qui est automatique
 - **`engineering-framework/project/project-profile.yml`** : créé uniquement s'il n'existe pas déjà. À sa création, le script détecte et remplit seul, quand les fichiers existent dans le projet cible : `java_version`/`spring_boot_version` et `build_tool` (depuis `pom.xml`/`build.gradle`), `angular_version`/`typescript_version` et `package_manager` (depuis `package.json`, `pnpm-lock.yaml`/`yarn.lock`). Le script affiche ce qu'il a détecté.
 - **`CLAUDE.md` du projet** : jamais remplacé. Si le projet n'en a pas, le script en crée un minimal qui pointe vers `engineering-framework/CLAUDE.md` (où vit le contenu réel du framework). S'il en a déjà un, le script y insère (ou met à jour) un seul bloc balisé (`<!-- engineering-framework:start/end -->`) pointant vers `engineering-framework/CLAUDE.md`, sans toucher au reste du fichier.
+- **`.gitignore` du projet** : le script y insère (ou met à jour) un bloc balisé (`# engineering-framework:start/end`) qui exclut les skills du framework sous `.claude/skills/`, tout `engineering-framework/`, et `audits/` (où `full-audit` écrit ses rapports) — sans toucher au reste du fichier. Ce bloc est systématiquement rafraîchi à chaque réinstallation, contrairement à `project-profile.yml`.
 
 ### Ce qui reste manuel, par nature
 Les champs métier/sécurité de `engineering-framework/project/project-profile.yml` (`business_criticality`, `data_classification`, `regulated_or_contractual_requirements`, `auth_model`, `sensitive_data`, `trust_boundaries`, `ownership.*`) ne peuvent pas être déduits du code : ce sont des décisions humaines sur le risque et la responsabilité. Ils restent `REPLACE_ME` après installation et doivent être remplis délibérément avant de faire confiance aux skills.
@@ -48,7 +51,7 @@ Les champs métier/sécurité de `engineering-framework/project/project-profile.
 Par défaut, chaque skill rédige son rapport/sa sortie dans la langue de la demande (si vous invoquez `/full-audit` en français, le rapport sort en français). Pour fixer une langue systématique, indépendamment de la langue utilisée pour invoquer la skill, renseignez `project.reporting_language` dans `engineering-framework/project/project-profile.yml` (code ISO 639-1, ex. `"fr"`) — toutes les skills de revue et d'implémentation le respectent.
 
 ### Mettre à jour une installation existante
-Relancez le même script : il récupère la dernière version du dépôt, remplace `.claude/skills/` et tout le contenu de `engineering-framework/` — sauf `engineering-framework/project/project-profile.yml`, jamais écrasé une fois créé, et sans jamais toucher au reste du `CLAUDE.md` du projet.
+Relancez le même script : il récupère la dernière version du dépôt, remplace `.claude/skills/` et tout le contenu de `engineering-framework/` — sauf `engineering-framework/project/project-profile.yml`, jamais écrasé une fois créé — et rafraîchit les blocs balisés dans `CLAUDE.md` et `.gitignore`, sans jamais toucher au reste de ces deux fichiers.
 
 ## Principes non négociables
 - Le développeur/agent qui implémente une fonctionnalité ne s'auto-approuve pas.

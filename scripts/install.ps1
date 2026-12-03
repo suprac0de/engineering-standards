@@ -32,6 +32,13 @@
       <!-- engineering-framework:start/end --> markers) if it already exists -
       the rest of an existing CLAUDE.md is never touched. The pointer links to
       engineering-framework\CLAUDE.md, which holds the framework's own rules.
+
+  .gitignore:
+    - The target project's own .gitignore gets a block inserted/updated
+      (between # engineering-framework:start/end markers) so the framework's
+      skills, engineering-framework\, and the audits\ folder where full-audit
+      writes its reports never end up on the project's remote repo. The rest
+      of an existing .gitignore is never touched.
 #>
 param(
     [Parameter(Mandatory = $true)]
@@ -155,8 +162,42 @@ This project uses the shared engineering framework, nested under ``engineering-f
         }
     }
 
+    # --- .gitignore: keep the framework and audit reports out of the remote
+    $gitignoreDest = Join-Path $TargetPath ".gitignore"
+    $gitBlock = @"
+# engineering-framework:start
+# Engineering Quality & Security Framework: local tooling and generated
+# reports, not project source - kept out of the remote.
+.claude/skills/spring-boot-baseline/
+.claude/skills/angular-baseline/
+.claude/skills/code-review/
+.claude/skills/security-audit/
+.claude/skills/architecture-review/
+.claude/skills/full-audit/
+.claude/skills/release-readiness/
+.claude/skills/remediate-findings/
+engineering-framework/
+audits/
+# engineering-framework:end
+"@
+
+    if (-not (Test-Path $gitignoreDest)) {
+        Set-Content -Path $gitignoreDest -Value $gitBlock
+        Write-Host "Created .gitignore to keep the framework and audits/ out of the remote repo."
+    } else {
+        $existingGitignore = Get-Content $gitignoreDest -Raw
+        if ($existingGitignore -match '(?s)# engineering-framework:start.*?# engineering-framework:end') {
+            $updatedGitignore = [regex]::Replace($existingGitignore, '(?s)# engineering-framework:start.*?# engineering-framework:end', { param($m) $gitBlock })
+            Set-Content -Path $gitignoreDest -Value $updatedGitignore -NoNewline
+            Write-Host "Updated the framework block in the existing .gitignore (rest left untouched)."
+        } else {
+            Add-Content -Path $gitignoreDest -Value "`n$gitBlock"
+            Write-Host "Appended a block to the existing .gitignore (nothing else changed)."
+        }
+    }
+
     Write-Host "Done. Installed into: $TargetPath"
-    Write-Host "Added: .claude\skills\, engineering-framework\, and a pointer block in CLAUDE.md."
+    Write-Host "Added: .claude\skills\, engineering-framework\, a pointer block in CLAUDE.md, and a .gitignore block so none of this reaches the remote."
 }
 finally {
     if (Test-Path $Tmp) {
