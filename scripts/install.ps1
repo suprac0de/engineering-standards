@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Install the Engineering Quality & Security Framework into one project.
 
@@ -24,10 +24,10 @@
 
   CLAUDE.md:
     - ENGINEERING-FRAMEWORK.md (the framework's own CLAUDE.md content) is
-      always (re)written in the target project — it is framework-owned.
+      always (re)written in the target project - it is framework-owned.
     - The target project's own CLAUDE.md is created with a short pointer block
       if missing, or gets that same block inserted/updated (between
-      <!-- engineering-framework:start/end --> markers) if it already exists —
+      <!-- engineering-framework:start/end --> markers) if it already exists -
       the rest of an existing CLAUDE.md is never touched.
 #>
 param(
@@ -93,7 +93,7 @@ try {
             $content = Get-Content $profileDest -Raw
             $content = $content -replace 'build_tool: "Maven"', 'build_tool: "Gradle"'
             Set-Content -Path $profileDest -Value $content -NoNewline
-            Write-Host "  Detected Gradle build at $gradle — set build_tool to Gradle. Java/Spring Boot versions were not auto-parsed for Gradle; fill them manually."
+            Write-Host "  Detected Gradle build at $gradle - set build_tool to Gradle. Java/Spring Boot versions were not auto-parsed for Gradle; fill them manually."
         }
 
         if ($pkg) {
@@ -119,9 +119,9 @@ try {
             if ($tsVersion) { Write-Host "  Detected TypeScript $tsVersion from $pkg" }
         }
 
-        Write-Host "Business/security fields (business_criticality, data_classification, auth_model, ownership...) cannot be inferred from code — fill them in by hand before relying on the skills."
+        Write-Host "Business/security fields (business_criticality, data_classification, auth_model, ownership...) cannot be inferred from code - fill them in by hand before relying on the skills."
     } else {
-        Write-Host "project\project-profile.yml already exists — left untouched."
+        Write-Host "project\project-profile.yml already exists - left untouched."
     }
 
     # --- CLAUDE.md -------------------------------------------------------
@@ -131,7 +131,7 @@ try {
     $block = @"
 <!-- engineering-framework:start -->
 ## Engineering Quality & Security Framework
-This project uses the shared engineering framework. Read ``ENGINEERING-FRAMEWORK.md`` for the governance rules (mission, verification, completion report, authority) before non-trivial backend/frontend work. Skills are under ``.claude/skills/``: ``spring-boot-baseline``, ``angular-baseline`` (implementation), ``code-review``, ``security-audit``, ``architecture-review``, ``full-audit``, ``release-readiness``, ``remediate-findings`` (independent review — never self-approved).
+This project uses the shared engineering framework. Read ``ENGINEERING-FRAMEWORK.md`` for the governance rules (mission, verification, completion report, authority) before non-trivial backend/frontend work. Skills are under ``.claude/skills/``: ``spring-boot-baseline``, ``angular-baseline`` (implementation), ``code-review``, ``security-audit``, ``architecture-review``, ``full-audit``, ``release-readiness``, ``remediate-findings`` (independent review - never self-approved).
 <!-- engineering-framework:end -->
 "@
 
