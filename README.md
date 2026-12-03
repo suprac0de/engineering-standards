@@ -76,7 +76,7 @@ Relancez le même script : il récupère la dernière version du dépôt, rempla
   - `quality-gates/` : `commands.example.md` (modèle générique) + `commands.md` (généré automatiquement pour ce projet) et modèle de pipeline.
   - `project/project-profile.yml` : profil du projet (versions, données, risques, ownership).
   - `CLAUDE.md` : les règles d'ingénierie du framework.
-  - `audits/` : procédures opératoires (matériel de référence du framework — à ne pas confondre avec `audits/<date>-full-audit.md` à la racine du projet audité, où `full-audit` écrit ses rapports).
+  - `audits/` : procédures opératoires (matériel de référence du framework — à ne pas confondre avec `audits/<date-heure>-full-audit.md` à la racine du projet audité, où `full-audit` écrit ses rapports).
 - `scripts/` : scripts d'installation (`install.sh`, `install.ps1`).
 - `README.md`, `LICENSE` : documentation et licence du framework lui-même — non installés dans le projet cible.
 
@@ -104,7 +104,7 @@ Les deux premières **écrivent du code** ; les cinq suivantes **challengent** d
 5. **Ne jamais sauter la revue humaine** : ces skills challengent le travail d'un agent, elles ne remplacent pas une approbation humaine sur les décisions de sécurité, de risque ou de mise en production (cf. Principes non négociables).
 6. **Exemple de parcours** pour une nouvelle feature :
    `spring-boot-baseline`/`angular-baseline` (implémenter) → `code-review` (revue indépendante) → `security-audit` si le changement touche l'authentification/autorisation/données sensibles → corriger les findings choisis avec `remediate-findings` → `release-readiness` avant la mise en production.
-7. **Juste après l'installation sur un projet**, ou pour faire un état des lieux périodique (pas lié à une PR précise) : invoquez `full-audit`. Elle détecte seule ce qui existe (backend et/ou frontend), applique les checklists correspondantes, et produit un seul rapport consolidé dans `audits/<date>-full-audit.md` du projet audité.
+7. **Juste après l'installation sur un projet**, ou pour faire un état des lieux périodique (pas lié à une PR précise) : invoquez `full-audit`. Elle détecte seule ce qui existe (backend et/ou frontend), applique les checklists correspondantes, et produit un seul rapport consolidé dans `audits/<date-heure>-full-audit.md` du projet audité (l'heure dans le nom évite qu'une seconde exécution le même jour écrase le rapport précédent).
 8. **Compléter avant de faire confiance** : l'installation détecte seule les versions techniques, mais les champs métier/sécurité de `engineering-framework/project/project-profile.yml` restent `REPLACE_ME` — les remplir est la première chose à faire, pas une option, car les skills s'appuient dessus pour calibrer leurs exigences.
 
 ## Cycle recommandé
