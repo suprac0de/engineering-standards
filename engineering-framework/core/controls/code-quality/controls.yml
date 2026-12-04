@@ -1,0 +1,159 @@
+schema_version: 1
+controls:
+  - id: CQ-BUILD-001
+    title: Compilation et vérification de types sans erreur
+    description: Le projet compile (ou passe la vérification de types) de manière reproductible avec l'outillage déclaré.
+    domain: code-quality
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: Le build complet du composant réussit depuis un état propre avec le wrapper ou le gestionnaire de paquets du projet et les dépendances verrouillées.
+    verification:
+      mode: automated
+      method: Exécuter le build du composant (vérifications des Technology Packs) et conserver le code retour et le journal.
+      expected_evidence: [build_log]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.6}
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Corriger les erreurs de compilation et de types ; verrouiller les versions d'outillage (wrapper, lockfile).
+    status: implemented
+    since: 2.0.0
+
+  - id: CQ-LINT-001
+    title: Analyse statique et lint sans violation bloquante
+    description: Les règles de lint et d'analyse statique configurées dans le projet passent sans violation bloquante.
+    domain: code-quality
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Un outil de lint ou d'analyse statique est configuré pour chaque composant et s'exécute en CI ; les violations existantes sont référencées (baseline) et aucune nouvelle n'est introduite.
+    verification:
+      mode: automated
+      method: Exécuter le lint ou l'analyse statique configurés (Checkstyle, SpotBugs, ESLint…) et relever les violations.
+      expected_evidence: [lint_report]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.7}
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Configurer l'outil standard de la technologie, créer une baseline des violations existantes et bloquer les nouvelles.
+    status: implemented
+    since: 2.0.0
+
+  - id: CQ-FMT-001
+    title: Formatage automatique et vérifié
+    description: Le formatage est assuré par un outil et vérifié automatiquement, pas par la revue.
+    domain: code-quality
+    severity: low
+    applicability: {level: baseline, components: [any]}
+    requirement: Un formateur est configuré et sa vérification (`check`) s'exécute en CI.
+    verification:
+      mode: automated
+      method: Exécuter la vérification de formatage configurée (Spotless, Prettier…).
+      expected_evidence: [format_check_log]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Ajouter le formateur standard de la technologie et un contrôle en CI.
+    status: implemented
+    since: 2.0.0
+
+  - id: CQ-TYPE-001
+    title: Typage strict aux frontières de confiance
+    description: Les types génériques non vérifiés (`any`, `Object`, transtypages non vérifiés) ne servent pas à contourner le système de types aux frontières.
+    domain: code-quality
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Mode strict du compilateur activé lorsque la technologie le permet ; données externes typées `unknown` (ou équivalent) puis validées ; exceptions documentées.
+    verification:
+      mode: automated_and_manual
+      method: Vérifier la configuration stricte du compilateur et rechercher les contournements de types aux frontières.
+      expected_evidence: [compiler_configuration, code_review_trace]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+      - {source: OWASP-ASVS-5.0.0, id: V15.3.5}
+    remediation: Activer le mode strict progressivement, remplacer les contournements par une validation à l'exécution.
+    status: implemented
+    since: 2.0.0
+
+  - id: CQ-ERR-001
+    title: Gestion cohérente des erreurs, sans erreur silencieuse
+    description: Aucune exception n'est capturée puis ignorée ; les erreurs suivent un modèle unique.
+    domain: code-quality
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Pas de bloc `catch` vide ou qui masque l'erreur ; traduction des erreurs à une frontière définie ; échec sûr en cas d'erreur de validation.
+    verification:
+      mode: manual
+      method: Revue des gestionnaires d'erreurs ; l'analyse statique configurée peut compléter (règles de capture vide).
+      expected_evidence: [lint_report, code_review_trace]
+    references:
+      - {source: CWE, id: CWE-390}
+      - {source: OWASP-ASVS-5.0.0, id: V16.5.3}
+    remediation: Remplacer les captures silencieuses par une journalisation et une propagation ou traduction explicites.
+    status: implemented
+    since: 2.0.0
+
+  - id: CQ-DUP-001
+    title: Pas de duplication des règles métier
+    description: Une règle métier est implémentée à un seul endroit ; l'interface ne duplique pas l'autorité du serveur.
+    domain: code-quality
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Les règles métier (éligibilité, limites, calculs) ont une seule implémentation faisant autorité ; les copies côté client ne font que refléter le résultat serveur.
+    verification:
+      mode: manual
+      method: Revue ciblée des règles métier et détection de duplication de code si un outil est configuré.
+      expected_evidence: [code_review_trace]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Factoriser la règle dans le domaine et exposer le résultat au client.
+    status: implemented
+    since: 2.0.0
+
+  - id: CQ-SIZE-001
+    title: Unités de code petites, cohésives et nommées clairement
+    description: Classes et fonctions ont une responsabilité claire, une taille et une complexité maîtrisées, et des noms explicites.
+    domain: code-quality
+    severity: low
+    applicability: {level: baseline, components: [any]}
+    requirement: Pas de classe ou fonction qui mêle orchestration, règles métier et entrées/sorties ; complexité cyclomatique suivie lorsque l'outillage le permet.
+    verification:
+      mode: manual
+      method: Revue des unités modifiées ; mesures de complexité si un outil est configuré.
+      expected_evidence: [code_review_trace]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Découper selon les responsabilités et renommer pour exprimer l'intention.
+    status: implemented
+    since: 2.0.0
+
+  - id: CQ-DEAD-001
+    title: Pas de code mort ni de TODO non suivi
+    description: Le code inutilisé est supprimé et chaque TODO est relié à un ticket.
+    domain: code-quality
+    severity: low
+    applicability: {level: baseline, components: [any]}
+    requirement: Pas de code commenté conservé, pas de branche inatteignable ; chaque TODO/FIXME référence un ticket.
+    verification:
+      mode: manual
+      method: Recherche des TODO/FIXME sans référence et du code commenté dans le périmètre revu.
+      expected_evidence: [code_review_trace]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Supprimer le code mort et relier les TODO restants à des tickets.
+    status: implemented
+    since: 2.0.0
+
+  - id: CQ-MONEY-001
+    title: Représentation exacte des montants
+    description: Les montants financiers ne sont jamais manipulés en virgule flottante binaire.
+    domain: code-quality
+    severity: high
+    applicability: {level: conditional, components: [any], features_any: [payments]}
+    requirement: Type décimal exact (ou entiers en plus petite unité) de bout en bout, règles d'arrondi explicites, aucune conversion vers un flottant binaire pour un calcul.
+    verification:
+      mode: manual
+      method: Tracer les montants de l'API à la persistance et dans l'interface ; rechercher les conversions vers des flottants.
+      expected_evidence: [code_review_trace, unit_tests]
+    references:
+      - {source: CWE, id: CWE-1339}
+      - {source: CWE, id: CWE-681}
+    remediation: Utiliser le type décimal exact du projet et l'utilitaire existant ; ajouter des tests sur les grands montants et les arrondis.
+    status: implemented
+    since: 2.0.0

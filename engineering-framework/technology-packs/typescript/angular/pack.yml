@@ -1,0 +1,37 @@
+schema_version: 1
+id: typescript/angular
+title: TypeScript / Angular
+version: 2.0.0
+status: implemented
+component: frontend
+control_prefix: NG
+description: >-
+  Raffinements Angular des contrôles du Core (sanitizer, XSRF, typage strict, budgets) et vérifications
+  npm/pnpm/yarn (lint, types, tests, build, audit, formatage, règles d'architecture).
+technologies:
+  - {name: angular, supported: ">=16", note: "Composants standalone et signals supposés possibles ; NgModules acceptés."}
+  - {name: typescript, supported: ">=5.0"}
+depends_on: []
+detection:
+  markers:
+    - {file: angular.json}
+    - {file: package.json, contains_any: ['"@angular/core"']}
+  versions:
+    - {name: angular, file: package.json, regex: '"@angular/core"\s*:\s*"[^0-9"]*([0-9]+\.[0-9]+\.[0-9]+)'}
+    - {name: typescript, file: package.json, regex: '"typescript"\s*:\s*"[^0-9"]*([0-9]+\.[0-9]+\.[0-9]+)'}
+controls_files: [controls/controls.yml]
+checks_files: [quality-gates/checks.yml]
+tools:
+  - {name: Angular CLI, purpose: "Build, tests, lint", url: "https://angular.dev/tools/cli"}
+  - {name: TypeScript (tsc), purpose: "Vérification de types", url: "https://www.typescriptlang.org/tsconfig/"}
+  - {name: ESLint (angular-eslint), purpose: "Lint", url: "https://github.com/angular-eslint/angular-eslint"}
+  - {name: Prettier, purpose: "Formatage vérifié", url: "https://prettier.io/"}
+  - {name: npm audit, purpose: "Dépendances vulnérables (npm uniquement)", url: "https://docs.npmjs.com/cli/commands/npm-audit"}
+  - {name: dependency-cruiser, purpose: "Règles d'architecture des imports", url: "https://github.com/sverweij/dependency-cruiser"}
+documents: [README.md, checklists/frontend.md, audits/review-guide.md]
+limitations:
+  - "Les checks exigent des dépendances installées (`node_modules`) : le moteur n'exécute jamais `npm install` ; sans elles, les checks sont NOT_RUN."
+  - "`angular.test` lance `<pm> run test -- --watch=false` ; selon le lanceur (Karma, Jest) et le gestionnaire (pnpm, yarn), adapter la commande via `overrides`."
+  - "Les tests Karma exigent un navigateur disponible ; sinon le check est ERROR, jamais PASS."
+  - "`angular.npm-audit` ne s'exécute qu'avec npm et `package-lock.json` ; pour pnpm/yarn, utiliser `core.deps.trivy`."
+  - "La vérification de types (`tsc`) ne couvre pas les gabarits HTML ; le build Angular les couvre."

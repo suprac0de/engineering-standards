@@ -1,0 +1,161 @@
+schema_version: 1
+controls:
+  - id: TST-UNIT-001
+    title: Tests unitaires exécutés et réussis
+    description: Les règles métier et la logique sont couvertes par des tests unitaires exécutés à chaque changement.
+    domain: testing
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: La suite de tests unitaires du composant s'exécute en CI et réussit ; aucun test désactivé sans ticket, propriétaire et échéance.
+    verification:
+      mode: automated
+      method: Exécuter la suite de tests (vérifications des Technology Packs) et conserver le rapport.
+      expected_evidence: [test_report]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.8}
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Corriger les échecs ; ne jamais supprimer ou affaiblir un test pour obtenir un build vert.
+    status: implemented
+    since: 2.0.0
+
+  - id: TST-INT-001
+    title: Tests d'intégration de la persistance, de la sécurité et de la configuration
+    description: Les interactions avec la base, la configuration de sécurité et les intégrations sont testées sur des composants réels ou fidèles.
+    domain: testing
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: Tests d'intégration couvrant les requêtes, la configuration de sécurité effective et les adaptateurs externes (conteneurs de test ou doublures fidèles).
+    verification:
+      mode: automated_and_manual
+      method: Exécuter la suite d'intégration et vérifier qu'elle couvre persistance, sécurité et intégrations.
+      expected_evidence: [test_report, code_review_trace]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.8}
+    remediation: Ajouter des tests d'intégration sur une base réelle (conteneur) et sur la chaîne de sécurité.
+    status: implemented
+    since: 2.0.0
+
+  - id: TST-AUTHZ-001
+    title: Matrice de tests d'autorisation négatifs
+    description: Chaque ressource protégée est testée contre les principaux cas de refus d'accès.
+    domain: testing
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [authentication]}
+    requirement: >-
+      Pour chaque ressource et opération : anonyme, authentifié sans permission, bon rôle mais mauvais propriétaire,
+      bon rôle mais mauvais tenant (si multi-tenant), ressource inexistante, identifiant manipulé, flux privilégié
+      autorisé, credentials révoqués ou expirés.
+    verification:
+      mode: manual
+      method: Confronter la liste des endpoints protégés aux tests d'autorisation existants et relever les cas manquants.
+      expected_evidence: [authorization_tests, endpoint_inventory]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V8.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V8.2.2}
+      - {source: OWASP-API-TOP10-2023, id: "API1:2023"}
+      - {source: OWASP-API-TOP10-2023, id: "API5:2023"}
+    remediation: Ajouter les tests manquants, de préférence paramétrés par la matrice d'autorisation (SEC-AUTHZ-005).
+    status: implemented
+    since: 2.0.0
+
+  - id: TST-NEG-001
+    title: Cas négatifs, limites et erreurs testés
+    description: Les tests ne couvrent pas seulement le chemin nominal.
+    domain: testing
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: Entrées invalides, valeurs limites, erreurs des dépendances et états vides ou d'erreur de l'interface sont testés pour la logique modifiée.
+    verification:
+      mode: manual
+      method: Revue des tests associés au changement ou au module.
+      expected_evidence: [test_code_review]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.8}
+    remediation: Compléter avec des tests de rejet, de bornes et de défaillance.
+    status: implemented
+    since: 2.0.0
+
+  - id: TST-REG-001
+    title: Test de non-régression pour chaque correction
+    description: Chaque défaut corrigé est accompagné d'un test qui échouait avant la correction.
+    domain: testing
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: Toute correction de défaut ou de finding inclut un test reproduisant le scénario d'échec, vérifié en échec avant et en succès après.
+    verification:
+      mode: manual
+      method: Vérifier dans le changement la présence du test et, si possible, son échec sur la version précédente.
+      expected_evidence: [regression_test, test_report]
+    references:
+      - {source: NIST-SSDF-1.1, id: RV.2}
+    remediation: Ajouter le test manquant avant de marquer la correction comme terminée.
+    status: implemented
+    since: 2.0.0
+
+  - id: TST-QUAL-001
+    title: Tests déterministes, isolés et porteurs d'assertions
+    description: Les tests vérifient des résultats observables, sont reproductibles et indépendants de l'ordre d'exécution.
+    domain: testing
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Pas de test sans assertion significative, pas de dépendance à l'horloge ou au réseau non maîtrisée, pas de test instable toléré sans ticket.
+    verification:
+      mode: manual
+      method: Revue d'un échantillon de tests ; historique des tests instables en CI.
+      expected_evidence: [test_code_review]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Ajouter des assertions, isoler les dépendances, corriger ou mettre en quarantaine (avec ticket) les tests instables.
+    status: implemented
+    since: 2.0.0
+
+  - id: TST-COV-001
+    title: Couverture mesurée, seuils proportionnés au risque
+    description: La couverture est mesurée et sert de signal ; les chemins critiques sont testés quelle que soit la couverture globale.
+    domain: testing
+    severity: low
+    applicability: {level: baseline, components: [any]}
+    requirement: Rapport de couverture produit en CI ; seuils définis par module selon le risque ; nouvelles lignes critiques couvertes.
+    verification:
+      mode: manual
+      method: Vérifier la production du rapport de couverture (JaCoCo, Istanbul…) et les seuils configurés.
+      expected_evidence: [coverage_report]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Configurer l'outil de couverture de la technologie et des seuils par module.
+    status: implemented
+    since: 2.0.0
+
+  - id: TST-E2E-001
+    title: Parcours utilisateurs critiques testés de bout en bout
+    description: Les parcours critiques sont vérifiés par des tests de bout en bout sur un environnement intégré.
+    domain: testing
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [frontend]}
+    requirement: Liste des parcours critiques et tests E2E correspondants exécutés avant release.
+    verification:
+      mode: manual
+      method: Confronter la liste des parcours critiques aux tests E2E et à leurs derniers résultats.
+      expected_evidence: [e2e_test_report]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.8}
+    remediation: Automatiser les parcours critiques manquants.
+    status: implemented
+    since: 2.0.0
+
+  - id: TST-MIG-001
+    title: Migrations de schéma testées
+    description: Les migrations sont traitées comme du code de production et testées sur des données représentatives.
+    domain: testing
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [database]}
+    requirement: Migrations versionnées, testées en avant sur une copie représentative ; stratégie de retour arrière ou de restauration documentée.
+    verification:
+      mode: manual
+      method: Vérifier l'outil de migration, les tests de migration et la stratégie de retour arrière.
+      expected_evidence: [migration_test_report, rollback_plan]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.8}
+    remediation: Ajouter un test de migration en CI sur une base réelle et documenter la restauration.
+    status: implemented
+    since: 2.0.0

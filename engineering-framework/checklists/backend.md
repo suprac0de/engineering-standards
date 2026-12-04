@@ -1,19 +1,7 @@
-# Backend Spring Boot checklist
+# Checklist backend Spring Boot — déplacé en V2
 
-- [ ] Spring Boot/Security versions and support status recorded.
-- [ ] SecurityFilterChain reviewed; deny-by-default; matcher order understood.
-- [ ] Sensitive methods/use cases protected with appropriate authorization.
-- [ ] Object ownership and tenant isolation enforced server-side.
-- [ ] Authentication/token validation and key rotation reviewed.
-- [ ] CSRF decision documented for actual credential transport.
-- [ ] CORS allowlist minimal; credentials policy safe.
-- [ ] Request DTO validation and domain invariants enforced.
-- [ ] SQL/JPQL parameterized; no unsafe dynamic query construction.
-- [ ] File upload, SSRF, redirects, deserialization and path traversal considered.
-- [ ] Actuator/management endpoints minimized and protected.
-- [ ] Error responses do not leak internals.
-- [ ] Logs redact secrets and sensitive data.
-- [ ] Timeouts, bounded retries, pool limits and graceful shutdown configured.
-- [ ] DB indexes/query plans/N+1/pagination reviewed.
-- [ ] Migrations tested; recovery/rollback approach documented.
-- [ ] Unit/integration/security/API tests pass.
+> **Fichier de redirection conservé pour compatibilité avec les installations 1.x.**
+> Le contenu se trouve désormais dans [`engineering-framework/technology-packs/java/spring-boot/checklists/backend.md`](../technology-packs/java/spring-boot/checklists/backend.md).
+> Les exigences normatives sont définies une seule fois dans le catalogue de contrôles
+> [`engineering-framework/core/controls/`](../core/controls/catalog.yml).
+> Ce fichier pourra être retiré au plus tôt en version 3.0 (voir `CHANGELOG.md`).

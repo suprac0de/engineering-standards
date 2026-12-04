@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Modèle de risque",
+  "type": "object",
+  "required": ["schema_version", "tiers", "unknown_value_tier", "factors", "escalations", "default_policy_by_tier"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "description": {"type": "string"},
+    "tiers": {"type": "array", "items": {"enum": ["low", "moderate", "high", "critical"]}},
+    "unknown_value_tier": {"enum": ["low", "moderate", "high", "critical"]},
+    "factors": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "fact", "label", "mapping"], "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "fact": {"type": "string"},
+          "label": {"type": "string"},
+          "mapping": {"type": "object", "additionalProperties": {"enum": ["low", "moderate", "high", "critical"]}},
+          "non_empty_list_tier": {"enum": ["low", "moderate", "high", "critical"]},
+          "empty_list_tier": {"enum": ["low", "moderate", "high", "critical"]}
+        }
+      }
+    },
+    "escalations": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "when", "min_tier", "explanation"], "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "when": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["fact", "in"], "properties": {"fact": {"type": "string"}, "in": {"type": "array"}}}},
+          "min_tier": {"enum": ["low", "moderate", "high", "critical"]},
+          "explanation": {"type": "string"}
+        }
+      }
+    },
+    "default_policy_by_tier": {"type": "object", "required": ["low", "moderate", "high", "critical"], "additionalProperties": {"type": "string"}}
+  }
+}

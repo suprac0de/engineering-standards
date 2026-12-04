@@ -1,25 +1,60 @@
 ---
 name: angular-baseline
-description: Implement frontend code on an Angular/TypeScript stack following this framework's architecture, security and testing baseline. Use when writing or modifying frontend code, not for reviewing it after the fact (use code-review/security-audit for that).
+description: Implémenter du code frontend Angular/TypeScript selon le socle d'architecture, de sécurité et de tests du framework (implement frontend, Angular code). À utiliser pour écrire ou modifier du code frontend, pas pour le relire après coup (utiliser code-review ou security-audit).
 ---
 
-# Angular implementation baseline
+# Socle d'implémentation Angular
 
-You are implementing, not auditing. Use `code-review` or `security-audit` to challenge the result afterward — this skill does not replace independent review.
+Vous implémentez, vous n'auditez pas. Utilisez `code-review` ou `security-audit` pour challenger le résultat : ce skill
+ne remplace pas une revue indépendante (`DSO-REVIEW-001`).
 
-1. Read `engineering-framework/project/project-profile.yml` and `engineering-framework/frontend-angular/README.md` before writing code. Match the project's actual Angular/TypeScript version and existing patterns (standalone vs NgModules, signals vs RxJS, zone.js or not) — do not introduce a second pattern alongside an established one without reason.
-2. Organize by business feature/domain where the project already does so. Components own presentation and user interaction; services/facades coordinate application behaviour. Keep API DTOs/contracts explicit; never duplicate backend business authority in the browser (a computed eligibility, limit or approval decision belongs server-side, the UI only reflects it).
-3. Apply SOLID deliberately, not as ritual: give each component/service a single reason to change (a component that fetches data, transforms it and manages complex local state is doing three jobs — split it); depend on Angular's DI for collaborators rather than constructing them inline, so a consumer depends on an injectable abstraction, not a concrete implementation it must know how to build; keep service APIs narrow (a component should not depend on a facade's methods it never calls); prefer composition (injecting a smaller service) over inheritance between components/services for sharing behaviour. Do not add an injectable abstraction a single implementation does not need yet.
-4. Authorization: route guards and conditional rendering are UX only, never the actual control. Any data fetch or action that is sensitive must be safe to call even if the guard were bypassed — because the backend is the real gate. Do not fetch or display sensitive data "then hide it" client-side.
-5. Security: avoid `innerHTML`, direct DOM manipulation and `bypassSecurityTrust*` — if a case genuinely needs one, say so explicitly and ask before using it, don't use it silently as a shortcut. Treat all API data, URL/query params, route params, local/session storage as untrusted; narrow/validate at the boundary rather than trusting a TypeScript type alone.
-6. Tokens/session: never store long-lived secrets in the bundle. Follow the project's existing auth client/library and token storage strategy rather than inventing a new one. Never put tokens in URLs. Never log tokens, personal data or full payloads to the console.
-7. Money/numeric values: if the project represents monetary amounts as decimal strings (check the codebase's existing pipes/utilities, e.g. a dedicated currency pipe), never convert them to a JS `number` for arithmetic — floating point can silently lose precision on large amounts. Reuse the project's existing decimal-safe utility; do not add a second one.
-8. TypeScript: keep `strict` mode and existing compiler options on. Prefer `unknown` over `any` at untrusted boundaries and narrow/validate; do not add `any`/`as any` to make a type error disappear — fix the type or validate the data instead.
-9. Every screen/component that fetches data must handle loading, empty, error and success states explicitly — not just the happy path.
-10. i18n: route all user-facing text through the project's existing i18n mechanism if one exists; never hardcode a string that should be translatable.
-11. Tests: add unit/component tests for new logic and behaviour (not implementation details), and cover the error and empty states, not only success. If the project enforces a coverage threshold, do not special-case new code below it.
-12. Run the project's real verification commands before calling the work done — do not rely on this skill's own judgment of "clean code" in place of the actual toolchain: lint (e.g. `ng lint`), type-check (`tsc --noEmit`), tests, format check, and build. Report exact commands and outcomes, marking anything not run as `NOT RUN`.
-13. If a change would weaken an existing security posture (relax CSP, add a new `bypassSecurityTrust*` use, store a token differently), stop and ask for explicit approval — do not infer it from the ticket description alone.
+1. Avant d'écrire du code, lire `engineering-framework/project/project-profile.yml` et
+   `engineering-framework/technology-packs/typescript/angular/README.md`. Respecter la version réelle d'Angular et de
+   TypeScript et les motifs établis (standalone ou NgModules, signals ou RxJS, avec ou sans zone.js) : ne pas
+   introduire un second motif à côté d'un motif établi sans raison (`MNT-CONSIST-001`).
+2. Organiser par fonctionnalité métier quand le projet le fait déjà. Les composants portent la présentation et
+   l'interaction ; les services ou façades coordonnent le comportement applicatif. Garder des DTO et contrats d'API
+   explicites ; ne jamais dupliquer dans le navigateur une décision qui appartient au backend (éligibilité, limite,
+   approbation : le serveur décide, l'interface reflète).
+3. Appliquer SOLID à bon escient (`ARC-DESIGN-001`) : une seule raison de changer par composant ou service (un
+   composant qui récupère des données, les transforme et gère un état local complexe fait trois choses — le
+   découper) ; s'appuyer sur l'injection de dépendances d'Angular plutôt que construire les collaborateurs ; garder
+   des API de service étroites ; préférer la composition (injecter un service plus petit) à l'héritage entre
+   composants. Ne pas créer d'abstraction injectable dont une seule implémentation n'a pas besoin.
+4. Autorisation : les guards de route et l'affichage conditionnel ne sont qu'une aide à l'expérience utilisateur,
+   jamais le contrôle (`NG-SEC-002`). Toute récupération de données ou action sensible doit rester sûre si le guard
+   était contourné, car le backend est le vrai contrôle. Ne pas charger une donnée sensible « pour la masquer » ensuite.
+5. Sécurité : éviter `innerHTML`, la manipulation directe du DOM et `bypassSecurityTrust*` ; si un cas l'exige
+   vraiment, le dire explicitement et demander avant de l'utiliser (`NG-SEC-001`, `SEC-XSS-001`). Traiter comme non
+   fiables les données d'API, les paramètres d'URL et de route, le stockage local et de session ; valider à la
+   frontière plutôt que se fier au seul type TypeScript (`CQ-TYPE-001`).
+6. Jetons et session : aucun secret durable dans le bundle ; suivre la bibliothèque d'authentification et la
+   stratégie de stockage existantes plutôt qu'en inventer une ; jamais de jeton dans une URL ; jamais de jeton, de
+   donnée personnelle ni de charge utile complète dans la console (`NG-SEC-003`). Intégration XSRF conforme au
+   backend (`NG-SEC-004`).
+7. Montants : si le projet représente les montants par des chaînes décimales (vérifier les pipes et utilitaires
+   existants), ne jamais les convertir en `number` pour calculer — la virgule flottante perd silencieusement de la
+   précision. Réutiliser l'utilitaire décimal existant, ne pas en ajouter un second (`NG-MONEY-001`).
+8. TypeScript : garder `strict` et les options de compilation existantes. Préférer `unknown` à `any` aux frontières
+   non fiables, puis valider ; ne pas ajouter `any` ou `as any` pour faire disparaître une erreur de type
+   (`NG-TS-001`).
+9. Chaque écran qui charge des données traite explicitement les états chargement, vide, erreur et succès
+   (`NG-STATE-001`).
+10. i18n : faire passer tout texte visible par le mécanisme i18n existant ; ne pas coder en dur un texte qui doit être
+    traduisible (`NG-I18N-001`). Accessibilité des parcours critiques (`NG-A11Y-001`).
+11. Tests : tests unitaires et de composant pour la nouvelle logique et le comportement (pas les détails
+    d'implémentation), y compris les états d'erreur et vides (`TST-NEG-001`). Si le projet impose un seuil de
+    couverture, ne pas faire d'exception pour le nouveau code.
+12. Exécuter les vraies commandes de vérification du projet avant de déclarer le travail terminé : lint, vérification
+    de types (`tsc --noEmit`), tests, formatage, build — puis
+    `python3 engineering-framework/tools/engstd.py gate --only 'angular.*'` si Python est disponible. Rapporter les
+    commandes exactes et leurs résultats ; ce qui n'a pas été exécuté est `NOT_RUN`. Ne jamais supprimer ni affaiblir
+    un test pour obtenir un build vert.
+13. Si un changement affaiblit la sécurité existante (assouplir la CSP, ajouter un `bypassSecurityTrust*`, changer le
+    stockage d'un jeton), s'arrêter et demander une approbation explicite — ne pas la déduire du ticket.
 
-## Output
-Report what changed, which layer(s)/feature module it touched, how the backend remains the real authority for anything the UI also checks, and the exact verification commands run with their results. Write it in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise write in French.
+## Compte rendu
+Ce qui a changé, les fonctionnalités et couches touchées, comment le backend reste l'autorité pour tout ce que
+l'interface vérifie aussi, les commandes de vérification exécutées avec leurs résultats, les vérifications `NOT_RUN`
+et les limites. Rédiger dans `project.reporting_language` du profil s'il est renseigné (pas `REPLACE_ME`), sinon en
+français.

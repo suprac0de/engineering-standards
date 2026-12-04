@@ -1,24 +1,58 @@
 ---
 name: spring-boot-baseline
-description: Implement backend code on a Java/Spring Boot/Spring Security stack following this framework's architecture, security and testing baseline. Use when writing or modifying backend code, not for reviewing it after the fact (use code-review/security-audit for that).
+description: Implémenter du code backend Java/Spring Boot/Spring Security selon le socle d'architecture, de sécurité et de tests du framework (implement backend, Spring Boot code). À utiliser pour écrire ou modifier du code backend, pas pour le relire après coup (utiliser code-review ou security-audit).
 ---
 
-# Spring Boot implementation baseline
+# Socle d'implémentation Spring Boot
 
-You are implementing, not auditing. Use `code-review` or `security-audit` to challenge the result afterward — this skill does not replace independent review.
+Vous implémentez, vous n'auditez pas. Utilisez `code-review` ou `security-audit` pour challenger le résultat : ce skill
+ne remplace pas une revue indépendante (`DSO-REVIEW-001`).
 
-1. Read `engineering-framework/project/project-profile.yml`, `engineering-framework/backend-spring/README.md`, `engineering-framework/policies/quality-policy.md` and `engineering-framework/policies/security-policy.md` before writing code. Match the project's actual Spring Boot/Java version and architecture style (`engineering-framework/architecture/decision-guide.md`); do not assume defaults.
-2. Place the change in the right layer: API/web (HTTP mapping, validation, response mapping only) → application (use cases, transaction boundaries, orchestration) → domain (business rules, framework-independent where practical) → infrastructure (JPA/repositories, messaging, external APIs). Do not let business logic leak into controllers or JPA entities.
-3. Apply SOLID deliberately, not as ritual: give each new class/service a single reason to change (split orchestration from business rules from I/O); depend on an abstraction (interface/port) at a layer boundary and let Spring inject the concrete implementation, rather than `new`-ing infrastructure from domain/application code; prefer composition over inheritance; only use inheritance for a genuine is-a relationship whose subtypes can honor the supertype's contract (Liskov) without surprising callers; keep interfaces narrow enough that an implementer is not forced to support methods it does not need. Do not add an abstraction or interface a single implementation does not need yet.
-4. Authorization is never optional: add method-level checks for every sensitive use case (not only URL-level rules), and enforce object/tenant ownership in the service/use-case layer — a correct role is not sufficient, the resource must belong to the caller.
-5. Persistence: use parameter binding only, never string-concatenated SQL/JPQL. Keep transaction boundaries explicit at the application/use-case layer. For concurrent workflows (e.g. "only one X running at a time"), prefer a DB-level constraint (unique index, advisory lock) over an application-only check, and return a clear conflict response (409) to the loser.
-6. DTOs are not entities: keep API contracts separate from persistence models where the project already does so; do not take a shortcut that merges them under deadline pressure.
-7. Errors: never leak stack traces, SQL, internal class names or filesystem paths to the client. Map exceptions through the project's existing error model (e.g. RFC 9457 problem details if already in use) — do not invent a second error shape.
-8. Logging: structured, with correlation IDs if the project already has them; never log secrets, tokens or full personal/financial records.
-9. Money/financial values: use the type the codebase already uses for monetary amounts (typically `BigDecimal`, never `double`/`float`); never switch representation for a single new code path.
-10. Tests: add unit tests for the domain rule, integration tests for persistence/security/configuration, and explicit authorization-failure tests (wrong role, wrong owner, wrong tenant, anonymous) for every new protected endpoint — not just the happy path.
-11. Run the project's real verification commands before calling the work done — do not rely on this skill's own judgment of "clean code" in place of the actual toolchain: formatter/linter (e.g. `./mvnw spotless:apply`, `checkstyle:check` if configured), full build (`./mvnw verify` or the project's equivalent), and report exact commands and outcomes, marking anything not run as `NOT RUN`.
-12. If a change would weaken an existing security control (disable CSRF, widen CORS, loosen an authorization check), stop and ask for explicit approval — do not infer it from the ticket description alone.
+1. Avant d'écrire du code, lire `engineering-framework/project/project-profile.yml`,
+   `engineering-framework/technology-packs/java/spring-boot/README.md`,
+   `engineering-framework/core/policies/quality-policy.md` et `engineering-framework/core/policies/security-policy.md`.
+   Respecter la version réelle de Java et de Spring Boot et le style d'architecture du projet
+   (`engineering-framework/architecture-profiles/README.md`) ; ne pas supposer de valeurs par défaut. `REPLACE_ME`
+   signifie « non défini ». `python3 engineering-framework/tools/engstd.py controls --explain` liste les contrôles
+   applicables au projet.
+2. Placer le changement dans la bonne couche : API/web (mapping HTTP, validation, mapping de réponse uniquement) →
+   application (cas d'usage, frontières transactionnelles, orchestration) → domaine (règles métier, indépendantes du
+   framework quand c'est raisonnable) → infrastructure (JPA, dépôts, messagerie, API externes). Pas de logique métier
+   dans les contrôleurs ni dans les entités JPA (`ARC-LAYER-001`).
+3. Appliquer SOLID à bon escient, pas par rituel (`ARC-DESIGN-001`) : une seule raison de changer par classe (séparer
+   orchestration, règles métier et entrées-sorties) ; dépendre d'une abstraction (interface, port) à une frontière de
+   couche et laisser Spring injecter l'implémentation, plutôt qu'instancier l'infrastructure depuis le domaine ou
+   l'application ; préférer la composition à l'héritage, réservé à une vraie relation « est un » dont les sous-types
+   respectent le contrat (Liskov) ; garder des interfaces étroites. Ne pas créer d'abstraction dont une seule
+   implémentation n'a pas besoin.
+4. L'autorisation n'est jamais facultative : contrôle au niveau méthode pour chaque cas d'usage sensible, pas seulement
+   des règles d'URL (`SPRING-SEC-002`) ; vérification de la propriété de l'objet et du tenant dans le service ou le cas
+   d'usage — le bon rôle ne suffit pas, la ressource doit appartenir à l'appelant (`SEC-AUTHZ-002`, `SEC-AUTHZ-003`).
+5. Persistance : paramètres liés uniquement, jamais de SQL/JPQL concaténé (`SEC-INJ-001`, `SPRING-SEC-008`).
+   Frontières transactionnelles explicites dans la couche application (`SPRING-TX-001`). Pour les invariants concurrents
+   (« un seul X en cours »), préférer une contrainte en base (index unique, verrou consultatif) à une vérification
+   applicative seule, et renvoyer un conflit clair (409) au perdant (`REL-IDEMP-001`).
+6. Les DTO ne sont pas des entités : garder les contrats d'API séparés des modèles de persistance quand le projet le
+   fait déjà (`ARC-CONTRACT-001`) ; pas de raccourci qui les fusionne sous la pression du délai.
+7. Erreurs : jamais de trace de pile, de SQL, de nom de classe interne ni de chemin de fichier côté client. Passer par
+   le modèle d'erreur existant (par exemple RFC 9457 s'il est déjà utilisé) ; ne pas inventer un second format
+   (`SPRING-ERR-001`, `SEC-ERR-001`).
+8. Journaux : structurés, avec identifiants de corrélation si le projet en a ; jamais de secret, de jeton ni
+   d'enregistrement personnel ou financier complet (`SEC-LOG-001`, `OBS-LOG-001`).
+9. Montants : utiliser le type déjà employé par le code (en général `BigDecimal`, jamais `double`/`float`) ; ne jamais
+   changer de représentation pour un seul nouveau chemin de code (`SPRING-MONEY-001`).
+10. Tests : tests unitaires de la règle métier, tests d'intégration de la persistance, de la sécurité et de la
+    configuration, et tests de refus explicites (mauvais rôle, mauvais propriétaire, mauvais tenant, anonyme) pour
+    chaque nouvel endpoint protégé — pas seulement le cas nominal (`TST-AUTHZ-001`, `SPRING-TEST-001`, `TST-NEG-001`).
+11. Exécuter les vraies commandes de vérification du projet avant de déclarer le travail terminé, d'abord les plus
+    ciblées, puis plus larges : formateur et lint s'ils sont configurés, build complet (`./mvnw verify` ou équivalent
+    Gradle), puis `python3 engineering-framework/tools/engstd.py gate --only 'java.*'` si Python est disponible.
+    Rapporter les commandes exactes et leurs résultats ; ce qui n'a pas été exécuté est `NOT_RUN`. Ne jamais
+    supprimer, désactiver ni affaiblir un test pour obtenir un build vert.
+12. Si un changement affaiblit un contrôle de sécurité existant (désactiver CSRF, élargir CORS, relâcher une
+    autorisation), s'arrêter et demander une approbation explicite — ne pas la déduire de la description du ticket.
 
-## Output
-Report what changed, which layer(s) it touched, why the authorization/ownership check is correct for this case, and the exact verification commands run with their results. Write it in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise write in French.
+## Compte rendu
+Ce qui a changé, les couches touchées, pourquoi le contrôle d'autorisation et de propriété est correct dans ce cas, les
+commandes de vérification exécutées avec leurs résultats, les vérifications `NOT_RUN` et les limites. Rédiger dans
+`project.reporting_language` du profil s'il est renseigné (pas `REPLACE_ME`), sinon en français.

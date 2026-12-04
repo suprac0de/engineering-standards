@@ -1,0 +1,214 @@
+schema_version: 1
+controls:
+  - id: NG-SEC-001
+    title: Pas de contournement du sanitizer ni d'insertion HTML brute non revus
+    description: Les API qui désactivent la protection XSS d'Angular ne sont utilisées que dans des cas revus et étroitement délimités.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [frontend]}
+    requirement: >-
+      Aucun `bypassSecurityTrust*`, `[innerHTML]` alimenté par une donnée non fiable, `ElementRef.nativeElement.innerHTML`,
+      `document.write` ou `eval` sans exception approuvée ; le contenu riche est assaini par une bibliothèque reconnue.
+    verification:
+      mode: manual
+      method: Rechercher ces API dans `src/` et revoir l'origine des données pour chaque occurrence.
+      expected_evidence: [code_review_trace]
+    references:
+      - {source: ANGULAR-DOCS, id: best-practices/security}
+      - {source: OWASP-ASVS-5.0.0, id: V3.2.2}
+      - {source: CWE, id: CWE-79}
+    remediation: Remplacer par l'interpolation ou un binding sûr ; sinon assainir et enregistrer une exception approuvée.
+    refines: [SEC-XSS-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: NG-SEC-002
+    title: Les guards de route ne sont qu'une aide à l'expérience utilisateur
+    description: Toute donnée ou action sensible reste protégée côté serveur, même si le guard est contourné.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [frontend]}
+    requirement: Aucune donnée sensible n'est chargée « puis masquée » côté client ; chaque appel sensible est sûr même sans guard ni rendu conditionnel.
+    verification:
+      mode: manual
+      method: Pour chaque route protégée, vérifier que les appels API correspondants sont autorisés côté serveur (référence croisée avec SEC-AUTHZ-001).
+      expected_evidence: [code_review_trace, authorization_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V8.3.1}
+    remediation: Déplacer la décision au serveur et ne charger que les données autorisées.
+    refines: [SEC-AUTHZ-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: NG-SEC-003
+    title: Jetons et secrets hors du bundle, des URL et de la console
+    description: Aucun secret durable n'est embarqué dans le bundle, et les jetons ne transitent ni dans les URL ni dans les journaux.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [frontend]}
+    requirement: >-
+      Pas de clé ou de secret dans `environment*.ts` ni les source maps publiées ; jetons jamais dans les URL ni dans `console.*` ;
+      stockage des jetons conforme à la bibliothèque d'authentification du projet et au modèle de menace.
+    verification:
+      mode: manual
+      method: Revue des fichiers d'environnement, des intercepteurs HTTP et des journaux console ; l'analyse de secrets du Core (SEC-SECRET-001) complète.
+      expected_evidence: [secret_scan_report, code_review_trace]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V14.2.1}
+      - {source: CWE, id: CWE-522}
+    remediation: Retirer les secrets du frontend, passer les jetons par en-têtes et supprimer les journaux sensibles.
+    refines: [SEC-SECRET-001, SEC-DATA-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: NG-SEC-004
+    title: Intégration XSRF client et serveur vérifiée
+    description: Avec une authentification par cookie, le support XSRF de HttpClient est configuré et le serveur valide le jeton.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [frontend], features_any: [cookie-sessions]}
+    requirement: Noms de cookie et d'en-tête alignés avec le serveur ; requêtes modifiant l'état envoyées avec le jeton ; vérification serveur prouvée par un test.
+    verification:
+      mode: manual
+      method: Revoir la configuration XSRF de HttpClient et la configuration serveur correspondante.
+      expected_evidence: [code_review_trace, csrf_tests]
+    references:
+      - {source: ANGULAR-DOCS, id: best-practices/security}
+      - {source: OWASP-ASVS-5.0.0, id: V3.5.1}
+    remediation: Aligner noms de cookie et d'en-tête et ajouter un test serveur de rejet sans jeton.
+    refines: [SEC-CSRF-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: NG-SEC-005
+    title: CSP et Trusted Types envisagés pour l'hébergement réel
+    description: La politique de sécurité du contenu est définie pour l'hébergement du frontend, avec Trusted Types lorsque possible.
+    domain: security
+    severity: medium
+    applicability: {level: conditional, components: [frontend], features_any: [browser-clients]}
+    requirement: CSP servie par l'hébergement (compatible avec le mode de build, nonce si nécessaire) ; Trusted Types activés ou écart justifié.
+    verification:
+      mode: manual
+      method: Observer les en-têtes de l'environnement déployé et la configuration d'hébergement.
+      expected_evidence: [runtime_observation, hosting_configuration]
+    references:
+      - {source: ANGULAR-DOCS, id: best-practices/security}
+      - {source: OWASP-ASVS-5.0.0, id: V3.4.3}
+    remediation: Définir la CSP à l'hébergement, en mode rapport d'abord, puis l'appliquer.
+    refines: [SEC-HDR-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: NG-TS-001
+    title: Mode strict TypeScript et Angular, pas de `any` aux frontières
+    description: Les options strictes sont actives et les données d'API sont typées `unknown` puis validées.
+    domain: code-quality
+    severity: medium
+    applicability: {level: baseline, components: [frontend]}
+    requirement: >-
+      `strict: true` dans tsconfig et `strictTemplates` dans angularCompilerOptions ; options supplémentaires
+      (`noUncheckedIndexedAccess`, `noImplicitReturns`…) adoptées délibérément ; aucun `any`/`as any` ajouté pour masquer une erreur.
+    verification:
+      mode: automated_and_manual
+      method: Vérification de types (`angular.typecheck`), lecture du tsconfig et recherche des `any` aux frontières d'API.
+      expected_evidence: [compiler_configuration, build_log]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V15.3.5}
+    remediation: Activer le mode strict progressivement et valider les réponses d'API à l'exécution.
+    refines: [CQ-TYPE-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: NG-PERF-001
+    title: Budgets de build et chargement différé
+    description: Les budgets de taille sont configurés dans angular.json et les fonctionnalités lourdes chargées à la demande.
+    domain: performance
+    severity: medium
+    applicability: {level: baseline, components: [frontend]}
+    requirement: Budgets `initial` et `anyComponentStyle` configurés avec un seuil d'erreur ; routes lourdes en chargement différé ; grandes listes paginées ou virtualisées.
+    verification:
+      mode: automated_and_manual
+      method: Lire `budgets` dans angular.json ; vérifier le résultat de `angular.build` ; revoir les routes.
+      expected_evidence: [build_configuration, build_log]
+    references:
+      - {source: ANGULAR-DOCS, id: tools/cli/build}
+    remediation: Ajouter des budgets avec seuil d'erreur et découper les routes lourdes.
+    refines: [PERF-FE-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: NG-STATE-001
+    title: États chargement, vide, erreur et succès traités
+    description: Chaque écran qui charge des données gère explicitement les quatre états.
+    domain: reliability
+    severity: medium
+    applicability: {level: baseline, components: [frontend]}
+    requirement: Indicateur de chargement, état vide, message d'erreur exploitable (sans détail interne) et rendu nominal pour chaque chargement de données.
+    verification:
+      mode: manual
+      method: Revoir les composants qui consomment des données et leurs tests d'erreur et de liste vide.
+      expected_evidence: [code_review_trace, unit_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V16.5.3}
+    remediation: Modéliser l'état par une union discriminée et tester chaque branche.
+    refines: [REL-FAIL-001, TST-NEG-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: NG-A11Y-001
+    title: Accessibilité des parcours critiques
+    description: Les parcours critiques sont utilisables au clavier et par les technologies d'assistance.
+    domain: maintainability
+    severity: medium
+    applicability: {level: baseline, components: [frontend]}
+    requirement: Navigation clavier complète, focus visible, libellés de champs, contraste suffisant et rôles corrects sur les parcours critiques.
+    verification:
+      mode: manual
+      method: Tester au clavier et avec un outil d'audit d'accessibilité sur les parcours critiques.
+      expected_evidence: [accessibility_test_report]
+    references:
+      - {source: WCAG-2.2, id: 2.1.1}
+      - {source: WCAG-2.2, id: 2.4.7}
+      - {source: WCAG-2.2, id: 1.4.3}
+      - {source: WCAG-2.2, id: 4.1.2}
+      - {source: ANGULAR-DOCS, id: best-practices/a11y}
+    remediation: Corriger les écarts et ajouter un contrôle d'accessibilité automatisé aux tests de bout en bout.
+    refines: [MNT-CONSIST-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: NG-I18N-001
+    title: Textes utilisateur via le mécanisme i18n du projet
+    description: Lorsque le projet utilise un mécanisme d'internationalisation, aucun texte affiché n'est codé en dur.
+    domain: maintainability
+    severity: low
+    applicability: {level: baseline, components: [frontend]}
+    requirement: Tout texte visible passe par le mécanisme i18n existant (Angular i18n, ngx-translate, Transloco…) s'il existe.
+    verification:
+      mode: manual
+      method: Rechercher les textes codés en dur dans les gabarits modifiés.
+      expected_evidence: [code_review_trace]
+    references:
+      - {source: ANGULAR-DOCS, id: guide/i18n}
+    remediation: Extraire les textes vers le mécanisme existant.
+    refines: [MNT-CONSIST-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: NG-MONEY-001
+    title: Pas d'arithmétique `number` sur des montants transmis en chaînes décimales
+    description: Les montants restent en représentation décimale exacte dans le frontend.
+    domain: code-quality
+    severity: high
+    applicability: {level: conditional, components: [frontend], features_any: [payments]}
+    requirement: Pas de conversion d'un montant décimal en `number` pour un calcul ; réutilisation de l'utilitaire ou du pipe décimal existant.
+    verification:
+      mode: manual
+      method: Tracer les montants dans les services, pipes et composants ; rechercher `Number(`, `parseFloat`, `+montant`.
+      expected_evidence: [code_review_trace, unit_tests]
+    references:
+      - {source: CWE, id: CWE-1339}
+    remediation: Utiliser l'utilitaire décimal du projet et laisser les calculs faisant autorité au serveur.
+    refines: [CQ-MONEY-001]
+    status: implemented
+    since: 2.0.0

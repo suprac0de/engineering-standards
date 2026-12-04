@@ -1,35 +1,7 @@
-# Example commands — adapt to repository and versions
+# Exemples de commandes — déplacé en V2
 
-Do not copy blindly. Check package scripts, Maven/Gradle wrapper and CI environment first.
-
-## Java / Maven examples
-- `./mvnw -B -DskipTests=false test`
-- `./mvnw -B verify`
-- `./mvnw -B spotbugs:check` (only if plugin configured)
-- `./mvnw -B checkstyle:check` (only if plugin configured)
-
-## Java / Gradle examples
-- `./gradlew test`
-- `./gradlew check`
-- `./gradlew build`
-
-## Angular examples
-- `npm ci`
-- `npm run lint` (if configured)
-- `npm test -- --watch=false` (adapt to test runner)
-- `npm run build` (adapt to actual production build script)
-- `npx tsc --noEmit` (if project exposes a suitable tsconfig)
-
-## Security and supply chain examples
-- `trivy fs --scanners vuln,misconfig,secret .`
-- `trivy image <image:tag>`
-- `zap-baseline.py -t <authorized-staging-url>` (authorized target only)
-- SonarQube/SonarCloud scan through the configured CI integration.
-- Generate and archive an SBOM with the selected supported tool.
-
-## Rules
-- Pin tool versions in CI where feasible.
-- Preserve machine-readable reports as CI artifacts.
-- Fail builds on agreed thresholds, not every informational warning.
-- Baseline existing legacy findings; prevent new Critical/High findings first.
-- Never print secret values in CI logs.
+> **Fichier de redirection conservé pour compatibilité avec les installations 1.x.**
+> Le contenu se trouve désormais dans [`engineering-framework/core/quality-gates/commands.example.md`](../core/quality-gates/commands.example.md).
+> Les exigences normatives sont définies une seule fois dans le catalogue de contrôles
+> [`engineering-framework/core/controls/`](../core/controls/catalog.yml).
+> Ce fichier pourra être retiré au plus tôt en version 3.0 (voir `CHANGELOG.md`).

@@ -1,0 +1,28 @@
+# Exemple d'évaluations de contrôles produites par un audit (schéma : core/schemas/evaluations.schema.json).
+# Une entrée par contrôle examiné. Statut sans preuve → qualité « weak » ; NOT_APPLICABLE sans justification → NOT_RUN.
+# Les contrôles non listés restent NOT_RUN : ne jamais écrire PASS pour un contrôle non examiné.
+schema_version: 1
+evaluator: {type: agent, name: security-audit}
+scope: "Module orders, commit 3f2a1c9"
+evaluations:
+  - control_id: SEC-AUTHZ-001
+    status: PASS
+    evidence:
+      - {type: file, ref: "src/main/java/com/example/config/SecurityConfig.java:31", summary: "anyRequest().authenticated() en dernière règle"}
+      - {type: test, ref: "SecurityConfigTest.anonymousIsRejected", summary: "401 vérifié"}
+    evidence_quality: strong
+    justification: Règle finale de refus par défaut et test de refus anonyme présents.
+
+  - control_id: SEC-AUTHZ-002
+    status: FAIL
+    evidence: [{type: file, ref: "src/main/java/com/example/orders/OrderService.java:42"}]
+    evidence_quality: strong
+    finding_ids: [SEC-2026-001]
+
+  - control_id: SEC-FILE-001
+    status: NOT_APPLICABLE
+    justification: Aucun endpoint d'upload ni de téléchargement de fichier dans le périmètre (recherche MultipartFile et Resource).
+
+  - control_id: SEC-RATE-001
+    status: NOT_RUN
+    justification: Configuration de la passerelle non accessible pendant l'audit.

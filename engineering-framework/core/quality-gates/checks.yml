@@ -1,0 +1,226 @@
+# Vérifications automatisées universelles (Core).
+#
+# Chaque check est rattaché à des contrôles du catalogue (champ `controls`).
+# Statuts produits par le moteur `engstd gate` :
+#   - `when` non satisfait            -> NOT_APPLICABLE (rien à vérifier ici)
+#   - `requires` non satisfait        -> NOT_RUN (configuration absente : à décider par l'équipe)
+#   - outil absent ou trop ancien     -> NOT_RUN (jamais PASS)
+#   - délai dépassé, code inattendu   -> ERROR
+#   - codes de `pass_exit_codes`      -> PASS, sauf si le rapport analysé contient des résultats
+#   - codes de `fail_exit_codes`, ou tout code >= `fail_exit_code_min` -> FAIL (WARNING si `on_fail: warning`)
+#   - codes de `warn_exit_codes`      -> WARNING
+#   - résultats analysés (parser) : sévérité >= `fail_on_severity` -> FAIL, sinon WARNING
+# Placeholders des arguments : {exe} exécutable résolu, {workdir} répertoire du composant,
+# {out_dir} répertoire de sortie du check, {pm} gestionnaire de paquets JS détecté,
+# {param:nom} paramètre de project/quality-gates.yml, {first:a|b} premier fichier existant.
+# Les commandes sont exécutées sans shell, avec des arguments en liste.
+
+schema_version: 1
+checks:
+  - id: core.profile.complete
+    title: Profil projet renseigné
+    domain: documentation
+    controls: [DOC-PROFILE-001, SEC-REQ-001]
+    severity: medium
+    scope: repository
+    builtin: profile_complete
+
+  - id: core.exceptions.valid
+    title: Exceptions de risque valides et non expirées
+    domain: devsecops
+    controls: [DSO-EXC-001]
+    severity: medium
+    scope: repository
+    builtin: exceptions_valid
+
+  - id: core.docs.readme
+    title: README présent à la racine
+    domain: documentation
+    controls: [DOC-README-001]
+    severity: low
+    scope: repository
+    builtin: files_present
+    builtin_args: {any: [README.md, README.adoc, README.rst, README.txt, README]}
+
+  - id: core.ci.present
+    title: Configuration d'intégration continue présente
+    domain: devsecops
+    controls: [DSO-CI-001]
+    severity: medium
+    scope: repository
+    builtin: ci_config
+
+  - id: core.architecture.fitness
+    title: Règles d'architecture du projet (fitness functions)
+    domain: architecture
+    controls: [ARC-BOUND-001, ARC-DEP-001, ARC-LAYER-001, ARC-DATA-001, ARC-NAME-001]
+    severity: high
+    scope: repository
+    requires: {files_any: [engineering-framework/project/architecture-rules.yml]}
+    builtin: fitness
+
+  - id: core.secrets.gitleaks
+    title: Détection de secrets (gitleaks)
+    domain: security
+    controls: [SEC-SECRET-001]
+    severity: critical
+    scope: repository
+    tool:
+      name: gitleaks
+      executables: [gitleaks]
+      version_args: [version]
+      version_regex: '([0-9]+\.[0-9]+\.[0-9]+)'
+      min_version: "8.0.0"
+      install_hint: https://github.com/gitleaks/gitleaks#installing
+    run:
+      args: ["{exe}", "detect", "--source", ".", "--no-banner", "--redact", "--report-format", "json", "--report-path", "{out_dir}/gitleaks.json", "--exit-code", "1"]
+      timeout_seconds: 900
+    result:
+      pass_exit_codes: [0]
+      fail_exit_codes: [1]
+      parser: gitleaks-json
+      report_file: "{out_dir}/gitleaks.json"
+      fail_on_severity: high
+
+  - id: core.sast.semgrep
+    title: Analyse statique de sécurité (Semgrep)
+    domain: security
+    controls: [DSO-SAST-001, SEC-INJ-001, SEC-INJ-002, SEC-XSS-001, SEC-DESER-001, SEC-CRYPTO-001, SEC-AUTHN-001, SEC-LOG-001]
+    severity: high
+    scope: repository
+    description: >-
+      Utilise la configuration du projet (`.semgrep.yml`) si elle existe, sinon la configuration publique
+      `p/default` (téléchargée depuis le registre Semgrep : accès réseau requis). Métriques désactivées.
+    tool:
+      name: semgrep
+      executables: [semgrep]
+      version_args: ["--version"]
+      version_regex: '([0-9]+\.[0-9]+\.[0-9]+)'
+      min_version: "1.50.0"
+      install_hint: https://semgrep.dev/docs/getting-started/
+    run:
+      args: ["{exe}", "scan", "--config", "{first:.semgrep.yml|.semgrep.yaml|p/default}", "--metrics=off", "--json", "--output", "{out_dir}/semgrep.json", "--error", "."]
+      timeout_seconds: 1800
+    result:
+      pass_exit_codes: [0]
+      fail_exit_codes: [1]
+      parser: semgrep-json
+      report_file: "{out_dir}/semgrep.json"
+      fail_on_severity: high
+
+  - id: core.deps.trivy
+    title: Dépendances vulnérables (Trivy)
+    domain: devsecops
+    controls: [DSO-SCA-001]
+    severity: high
+    scope: repository
+    tool:
+      name: trivy
+      executables: [trivy]
+      version_args: ["--version"]
+      version_regex: '([0-9]+\.[0-9]+\.[0-9]+)'
+      min_version: "0.45.0"
+      install_hint: https://trivy.dev/latest/getting-started/installation/
+    run:
+      args: ["{exe}", "fs", "--scanners", "vuln", "--format", "json", "--output", "{out_dir}/trivy-vuln.json", "--exit-code", "0", "--quiet", "."]
+      timeout_seconds: 1800
+    result:
+      pass_exit_codes: [0]
+      parser: trivy-json
+      report_file: "{out_dir}/trivy-vuln.json"
+      fail_on_severity: high
+
+  - id: core.iac.trivy-config
+    title: Mauvaises configurations Dockerfile et IaC (Trivy config)
+    domain: devsecops
+    controls: [DSO-CONTAINER-001, DSO-IAC-001]
+    severity: high
+    scope: repository
+    when: {globs_any: ["Dockerfile", "*/Dockerfile", "*.tf", "*/*.tf", "*.Dockerfile", "k8s/*.yaml", "k8s/*.yml", "helm/*/Chart.yaml", "*/Containerfile", "Containerfile"]}
+    tool:
+      name: trivy
+      executables: [trivy]
+      version_args: ["--version"]
+      version_regex: '([0-9]+\.[0-9]+\.[0-9]+)'
+      min_version: "0.45.0"
+      install_hint: https://trivy.dev/latest/getting-started/installation/
+    run:
+      args: ["{exe}", "config", "--format", "json", "--output", "{out_dir}/trivy-config.json", "--exit-code", "0", "--quiet", "."]
+      timeout_seconds: 900
+    result:
+      pass_exit_codes: [0]
+      parser: trivy-json
+      report_file: "{out_dir}/trivy-config.json"
+      fail_on_severity: high
+
+  - id: core.sbom.trivy
+    title: Génération de SBOM CycloneDX (Trivy)
+    domain: devsecops
+    controls: [DSO-SBOM-001]
+    severity: medium
+    scope: repository
+    tool:
+      name: trivy
+      executables: [trivy]
+      version_args: ["--version"]
+      version_regex: '([0-9]+\.[0-9]+\.[0-9]+)'
+      min_version: "0.45.0"
+      install_hint: https://trivy.dev/latest/getting-started/installation/
+    run:
+      args: ["{exe}", "fs", "--format", "cyclonedx", "--output", "{out_dir}/sbom.cdx.json", "--quiet", "."]
+      timeout_seconds: 900
+    result:
+      pass_exit_codes: [0]
+      parser: none
+      report_file: "{out_dir}/sbom.cdx.json"
+      require_report_file: true
+
+  - id: core.sonarqube.scan
+    title: Analyse SonarQube avec attente du quality gate serveur
+    domain: devsecops
+    controls: [DSO-SAST-001, CQ-LINT-001]
+    severity: high
+    scope: repository
+    description: >-
+      Lance `sonar-scanner` avec `sonar.qualitygate.wait=true`. Requiert `sonar-project.properties` et les
+      variables d'environnement SONAR_HOST_URL et SONAR_TOKEN (jamais journalisées). Limite : le scanner
+      renvoie le même code (1) pour un quality gate échoué et pour une erreur technique ; les deux
+      sont donc rapportés FAIL (jamais PASS) et le journal permet de les distinguer.
+    requires:
+      files_any: [sonar-project.properties]
+      env_all: [SONAR_HOST_URL, SONAR_TOKEN]
+    tool:
+      name: sonar-scanner
+      executables: [sonar-scanner]
+      version_args: ["--version"]
+      version_regex: 'SonarScanner (?:CLI )?([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+      install_hint: https://docs.sonarsource.com/sonarqube-server/latest/analyzing-source-code/scanners/sonarscanner/
+    run:
+      args: ["{exe}", "-Dsonar.qualitygate.wait=true"]
+      timeout_seconds: 3600
+    result:
+      pass_exit_codes: [0]
+      fail_exit_codes: [1]
+
+  - id: core.dast.zap
+    title: Analyse dynamique de base (OWASP ZAP baseline) sur un environnement autorisé
+    domain: devsecops
+    controls: [DSO-DAST-001]
+    severity: medium
+    scope: repository
+    description: >-
+      Ne s'exécute que si `params.dast_target_url` est déclaré dans `engineering-framework/project/quality-gates.yml`.
+      Déclarer une URL vaut affirmation que la cible est autorisée pour un test dynamique.
+    requires: {params: [dast_target_url]}
+    tool:
+      name: zap-baseline
+      executables: [zap-baseline.py]
+      install_hint: https://www.zaproxy.org/docs/docker/baseline-scan/
+    run:
+      args: ["{exe}", "-t", "{param:dast_target_url}", "-J", "{out_dir}/zap.json"]
+      timeout_seconds: 3600
+    result:
+      pass_exit_codes: [0]
+      fail_exit_codes: [1]
+      warn_exit_codes: [2]
+    on_fail: fail

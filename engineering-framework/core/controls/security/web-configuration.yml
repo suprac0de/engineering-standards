@@ -1,0 +1,133 @@
+schema_version: 1
+controls:
+  - id: SEC-CSRF-001
+    title: Protection contre les requêtes intersites forgées
+    description: Les actions modifiant l'état ne peuvent pas être déclenchées depuis une autre origine lorsque les credentials sont transportés automatiquement par le navigateur.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [cookie-sessions]}
+    requirement: >-
+      Décision CSRF documentée selon le transport réel des credentials ; jeton anti-CSRF ou vérification
+      d'origine pour les requêtes non sûres ; méthodes HTTP sûres sans effet de bord ; attribut SameSite adapté.
+    verification:
+      mode: manual
+      method: Vérifier la configuration CSRF côté serveur, la propagation du jeton par le client et un test de requête intersite rejetée.
+      expected_evidence: [security_configuration, csrf_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V3.5.1}
+      - {source: OWASP-ASVS-5.0.0, id: V3.5.3}
+      - {source: OWASP-ASVS-5.0.0, id: V3.3.2}
+      - {source: CWE, id: CWE-352}
+      - {source: OWASP-CHEATSHEETS, id: Cross-Site_Request_Forgery_Prevention_Cheat_Sheet}
+    remediation: Réactiver la protection du framework, documenter les exceptions justifiées et ajouter un test de rejet.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-CORS-001
+    title: Politique CORS restrictive
+    description: Seules les origines connues peuvent appeler l'API depuis un navigateur ; jamais d'origine générique combinée aux credentials.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [browser-clients, public-api]}
+    requirement: Liste blanche d'origines, de méthodes et d'en-têtes ; pas de réflexion de l'en-tête Origin sans validation ; pas de `*` avec credentials.
+    verification:
+      mode: manual
+      method: Revoir la configuration CORS et l'observer sur l'environnement déployé avec une origine non autorisée.
+      expected_evidence: [security_configuration, runtime_observation]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V3.4.2}
+      - {source: CWE, id: CWE-942}
+      - {source: OWASP-CHEATSHEETS, id: HTTP_Headers_Cheat_Sheet}
+    remediation: Remplacer les origines génériques par une liste explicite par environnement et tester le rejet.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-HDR-001
+    title: En-têtes de sécurité HTTP
+    description: Les réponses servies aux navigateurs portent les en-têtes de sécurité adaptés (HSTS, CSP, protections de type et de cadrage).
+    domain: security
+    severity: medium
+    applicability: {level: conditional, components: [backend, frontend], features_any: [browser-clients]}
+    requirement: >-
+      HSTS d'au moins un an sur les réponses HTTPS ; Content-Security-Policy restrictive ;
+      `X-Content-Type-Options: nosniff` ; politique de cadrage.
+    verification:
+      mode: manual
+      method: Observer les en-têtes sur l'environnement déployé (hébergement du frontend et API) et revoir la CSP.
+      expected_evidence: [runtime_observation, hosting_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V3.4.1}
+      - {source: OWASP-ASVS-5.0.0, id: V3.4.3}
+      - {source: CWE, id: CWE-693}
+      - {source: OWASP-CHEATSHEETS, id: Content_Security_Policy_Cheat_Sheet}
+    remediation: Configurer les en-têtes à la couche d'hébergement ou dans l'application, en commençant la CSP en mode rapport.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-COOKIE-001
+    title: Attributs de sécurité des cookies
+    description: Les cookies de session ou d'authentification sont protégés contre le vol et l'envoi intersite.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [cookie-sessions]}
+    requirement: Attributs `Secure`, `HttpOnly` (si non lu par le script), `SameSite` adapté, préfixe `__Host-` lorsque possible.
+    verification:
+      mode: manual
+      method: Inspecter les en-têtes Set-Cookie sur l'environnement déployé et la configuration correspondante.
+      expected_evidence: [runtime_observation, security_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V3.3.1}
+      - {source: OWASP-ASVS-5.0.0, id: V3.3.2}
+      - {source: OWASP-ASVS-5.0.0, id: V3.3.4}
+      - {source: CWE, id: CWE-614}
+      - {source: CWE, id: CWE-1004}
+      - {source: OWASP-CHEATSHEETS, id: Session_Management_Cheat_Sheet}
+    remediation: Positionner les attributs dans la configuration du serveur ou du framework et vérifier en environnement déployé.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-CONF-001
+    title: Configuration de production durcie
+    description: Les fonctions de débogage, de développement, de documentation interne et de supervision ne sont pas exposées en production sans intention explicite.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      Modes debug désactivés ; endpoints de gestion et de documentation exposés au strict nécessaire et protégés ;
+      pas de métadonnées de gestion de version déployées ; pas d'identifiants par défaut.
+    verification:
+      mode: manual
+      method: Revoir la configuration par environnement et observer l'environnement déployé (endpoints de gestion, pages d'erreur, versions exposées).
+      expected_evidence: [deployment_configuration, runtime_observation]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V13.4.1}
+      - {source: OWASP-ASVS-5.0.0, id: V13.4.2}
+      - {source: OWASP-ASVS-5.0.0, id: V13.4.5}
+      - {source: OWASP-ASVS-5.0.0, id: V13.2.3}
+      - {source: OWASP-ASVS-5.0.0, id: V15.2.3}
+      - {source: OWASP-API-TOP10-2023, id: "API8:2023"}
+      - {source: CWE, id: CWE-489}
+    remediation: Séparer les profils de configuration, désactiver le débogage, restreindre et authentifier les endpoints de gestion.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-RATE-001
+    title: Limitation de débit et protection contre l'automatisation abusive
+    description: Les fonctions coûteuses ou sensibles sont protégées contre les appels excessifs.
+    domain: security
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [backend]}
+    requirement: Limites de débit, de taille et de pagination sur les fonctions coûteuses, l'authentification et les flux sensibles, avec réponse explicite (429).
+    verification:
+      mode: manual
+      method: Identifier les fonctions coûteuses ou sensibles et vérifier les limites configurées (application, passerelle, WAF).
+      expected_evidence: [rate_limit_configuration, security_documentation]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V2.4.1}
+      - {source: OWASP-API-TOP10-2023, id: "API4:2023"}
+      - {source: OWASP-API-TOP10-2023, id: "API6:2023"}
+      - {source: CWE, id: CWE-770}
+      - {source: OWASP-CHEATSHEETS, id: Denial_of_Service_Cheat_Sheet}
+    remediation: Ajouter des limites par identité et par origine au niveau passerelle ou application, et borner pagination et tailles de requête.
+    status: implemented
+    since: 2.0.0

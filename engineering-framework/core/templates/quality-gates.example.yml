@@ -1,0 +1,33 @@
+# Exemple de configuration des quality gates du projet (schéma : core/schemas/project-quality-gates.schema.json).
+# Emplacement lu par le moteur : engineering-framework/project/quality-gates.yml
+schema_version: 1
+
+# Paramètres utilisés par certains checks ({param:nom}). Une valeur ne commence jamais par « - ».
+params:
+  # Déclarer une URL vaut affirmation que la cible est autorisée pour une analyse dynamique (core.dast.zap).
+  dast_target_url: "https://recette.example.org"
+
+# Désactiver un check : il reste visible avec le statut NOT_RUN et cette justification. Désactiver ne vaut
+# jamais PASS : si le contrôle exige une preuve, fournir une autre preuve ou une exception.
+disabled:
+  - check: core.sbom.trivy
+    justification: SBOM produite et archivée par le pipeline de livraison central (voir DOC-OPS).
+
+# Adapter la commande ou le délai d'un check existant (la commande remplacée est signalée dans le rapport).
+overrides:
+  angular.test:
+    args: ["{exe}", "run", "test", "--", "--watch=false", "--browsers=ChromeHeadless"]
+    timeout_seconds: 1800
+
+# Ajouter des checks propres au projet (même format que core/quality-gates/checks.yml).
+checks:
+  - id: project.contract-tests
+    title: Tests de contrat consommateur
+    domain: testing
+    controls: [ARC-CONTRACT-001]
+    severity: high
+    scope: repository
+    requires: {files_any: [contracts/run.sh]}
+    tool: {name: sh, executables: [sh]}
+    run: {args: ["{exe}", "contracts/run.sh"], timeout_seconds: 900}
+    result: {pass_exit_codes: [0], fail_exit_codes: [1]}

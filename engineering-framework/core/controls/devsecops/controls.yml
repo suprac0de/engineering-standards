@@ -1,0 +1,207 @@
+schema_version: 1
+controls:
+  - id: DSO-SCA-001
+    title: Dépendances vulnérables détectées et remédiées dans des délais définis
+    description: Les dépendances (directes et transitives) sont analysées et les vulnérabilités traitées selon des délais fixés par sévérité.
+    domain: devsecops
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: Analyse de composition à chaque changement et périodiquement ; délais de remédiation documentés par sévérité ; aucune vulnérabilité critique ou élevée connue sans exception approuvée.
+    verification:
+      mode: automated
+      method: Exécuter l'analyse de dépendances (Trivy, OWASP Dependency-Check, npm audit…) et revoir les résultats.
+      expected_evidence: [dependency_scan_report]
+      checks: [core.deps.trivy]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V15.1.1}
+      - {source: OWASP-ASVS-5.0.0, id: V15.2.1}
+      - {source: CWE, id: CWE-1395}
+      - {source: NIST-SSDF-1.1, id: RV.1}
+      - {source: OWASP-CHEATSHEETS, id: Vulnerable_Dependency_Management_Cheat_Sheet}
+    remediation: Mettre à jour la dépendance, appliquer un contournement documenté ou enregistrer une exception datée.
+    status: implemented
+    since: 2.0.0
+
+  - id: DSO-SBOM-001
+    title: Nomenclature logicielle (SBOM) produite et archivée
+    description: Chaque release dispose d'un inventaire de ses composants tiers.
+    domain: devsecops
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [any]}
+    requirement: SBOM (CycloneDX ou SPDX) générée à chaque release et archivée avec l'artefact.
+    verification:
+      mode: automated
+      method: Générer la SBOM et vérifier son archivage avec l'artefact de release.
+      expected_evidence: [sbom]
+      checks: [core.sbom.trivy]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V15.1.2}
+      - {source: NIST-SSDF-1.1, id: PS.3}
+      - {source: OWASP-CHEATSHEETS, id: Dependency_Graph_SBOM_Cheat_Sheet}
+    remediation: Ajouter la génération de SBOM dans le pipeline de release.
+    status: implemented
+    since: 2.0.0
+
+  - id: DSO-SAST-001
+    title: Analyse statique de sécurité à chaque changement
+    description: Un outil d'analyse statique de sécurité s'exécute sur chaque changement et ses résultats sont triés.
+    domain: devsecops
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: SAST exécuté en CI ; nouveaux résultats critiques ou élevés bloquants ; faux positifs documentés.
+    verification:
+      mode: automated
+      method: Exécuter le SAST configuré (Semgrep, SonarQube, SpotBugs/Find Security Bugs…) et revoir les résultats.
+      expected_evidence: [sast_report]
+      checks: [core.sast.semgrep, core.sonarqube.scan]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.7}
+    remediation: Intégrer l'outil en CI, établir une baseline et bloquer les nouveaux résultats critiques ou élevés.
+    status: implemented
+    since: 2.0.0
+
+  - id: DSO-CONTAINER-001
+    title: Images de conteneur analysées et durcies
+    description: Les Dockerfiles et images sont analysés et suivent les bonnes pratiques de durcissement.
+    domain: devsecops
+    severity: high
+    applicability: {level: conditional, components: [any], features_any: [containers]}
+    requirement: Image de base minimale et maintenue ; utilisateur non root ; pas de secret dans les couches ; analyse de configuration et de vulnérabilités de l'image.
+    verification:
+      mode: automated_and_manual
+      method: Analyse de configuration des Dockerfiles ; analyse de l'image construite dans le pipeline.
+      expected_evidence: [config_scan_report, image_scan_report]
+      checks: [core.iac.trivy-config]
+    references:
+      - {source: OWASP-CHEATSHEETS, id: Docker_Security_Cheat_Sheet}
+      - {source: CWE, id: CWE-250}
+    remediation: Corriger la configuration (USER, image de base, secrets) et analyser l'image avant publication.
+    status: implemented
+    since: 2.0.0
+
+  - id: DSO-IAC-001
+    title: Infrastructure as Code analysée
+    description: Les descriptions d'infrastructure sont analysées pour détecter les mauvaises configurations.
+    domain: devsecops
+    severity: medium
+    applicability: {level: conditional, components: [any], features_any: [iac]}
+    requirement: Analyse de configuration IaC à chaque changement ; écarts critiques ou élevés bloquants.
+    verification:
+      mode: automated
+      method: Exécuter l'analyse de configuration (Trivy config ou équivalent) sur les fichiers IaC.
+      expected_evidence: [config_scan_report]
+      checks: [core.iac.trivy-config]
+    references:
+      - {source: OWASP-CHEATSHEETS, id: Infrastructure_as_Code_Security_Cheat_Sheet}
+    remediation: Corriger les mauvaises configurations ou enregistrer une exception justifiée.
+    status: implemented
+    since: 2.0.0
+
+  - id: DSO-CI-001
+    title: Quality gates exécutés automatiquement à chaque changement
+    description: Un pipeline d'intégration continue exécute les vérifications à chaque changement et conserve les rapports.
+    domain: devsecops
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: Pipeline présent et requis pour fusionner ; versions des outils épinglées ; rapports lisibles par machine archivés.
+    verification:
+      mode: automated_and_manual
+      method: Détection de la configuration CI ; vérification des protections de branche et des rapports archivés.
+      expected_evidence: [ci_configuration, branch_protection]
+      checks: [core.ci.present]
+    references:
+      - {source: NIST-SSDF-1.1, id: PO.3}
+      - {source: NIST-SSDF-1.1, id: PO.4}
+    remediation: Ajouter un pipeline (modèles dans `integrations/ci/`) et le rendre obligatoire avant fusion.
+    status: implemented
+    since: 2.0.0
+
+  - id: DSO-PIPE-001
+    title: Pipeline lui-même sécurisé
+    description: Le pipeline n'expose pas de secrets et fonctionne au moindre privilège.
+    domain: devsecops
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: Permissions minimales des jetons de pipeline ; secrets jamais affichés ; actions et images tierces épinglées ; pas d'exécution de code non revu avec des secrets.
+    verification:
+      mode: manual
+      method: Revoir les fichiers de pipeline (permissions, épinglage, usage des secrets, déclencheurs).
+      expected_evidence: [ci_configuration]
+    references:
+      - {source: NIST-SSDF-1.1, id: PO.5}
+      - {source: NIST-SSDF-1.1, id: PS.1}
+      - {source: OWASP-CHEATSHEETS, id: CI_CD_Security_Cheat_Sheet}
+    remediation: Réduire les permissions, épingler les dépendances du pipeline et isoler les étapes disposant de secrets.
+    status: implemented
+    since: 2.0.0
+
+  - id: DSO-REVIEW-001
+    title: Revue indépendante obligatoire, sans auto-approbation
+    description: Le code produit par un développeur ou un agent est revu par un tiers ; l'auteur ne valide pas seul son propre travail.
+    domain: devsecops
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: Revue par une personne ou un agent distinct de l'auteur ; revue de sécurité pour les changements sensibles (matrice de risque des changements) ; approbations tracées.
+    verification:
+      mode: manual
+      method: Vérifier les règles de protection de branche et les traces de revue des changements récents.
+      expected_evidence: [branch_protection, review_records]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.7}
+    remediation: Exiger une approbation indépendante avant fusion et tracer les revues de sécurité.
+    status: implemented
+    since: 2.0.0
+
+  - id: DSO-PROV-001
+    title: Intégrité et provenance des artefacts de release
+    description: Les artefacts livrés sont identifiables, reproductibles et vérifiables.
+    domain: devsecops
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: high, components: [any]}
+    requirement: Artefact relié au commit exact ; empreinte ou signature publiée ; build reproductible ou attestation de provenance.
+    verification:
+      mode: manual
+      method: Vérifier la chaîne commit → build → artefact et le mécanisme de vérification d'intégrité.
+      expected_evidence: [release_record, artifact_signature]
+    references:
+      - {source: NIST-SSDF-1.1, id: PS.2}
+      - {source: OWASP-CHEATSHEETS, id: Software_Supply_Chain_Security_Cheat_Sheet}
+    remediation: Signer ou publier l'empreinte des artefacts et conserver l'attestation de build.
+    status: implemented
+    since: 2.0.0
+
+  - id: DSO-DAST-001
+    title: Analyse dynamique sur un environnement autorisé
+    description: Une analyse dynamique est exécutée sur un environnement de test autorisé avant release.
+    domain: devsecops
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: high, components: [backend, frontend]}
+    requirement: Scan dynamique (ex. OWASP ZAP baseline) sur un environnement explicitement autorisé ; jamais sur la production sans autorisation écrite.
+    verification:
+      mode: automated_and_manual
+      method: Exécuter le scan sur l'URL autorisée déclarée dans `project/quality-gates.yml` et revoir les résultats.
+      expected_evidence: [dast_report, authorization_record]
+      checks: [core.dast.zap]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.8}
+    remediation: Déclarer un environnement de test autorisé et intégrer le scan au pipeline de release.
+    status: implemented
+    since: 2.0.0
+
+  - id: DSO-EXC-001
+    title: Exceptions de risque documentées, approuvées et limitées dans le temps
+    description: Toute dérogation à un contrôle est tracée avec justification, mesure compensatoire, approbateur et date d'expiration.
+    domain: devsecops
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Exceptions dans `project/exceptions.yml`, valides au regard de la politique (durée maximale, approbateur) ; aucune exception expirée encore utilisée.
+    verification:
+      mode: automated
+      method: Validation du fichier d'exceptions par `engstd validate --project` et à chaque exécution de gate.
+      expected_evidence: [exceptions_file]
+      checks: [core.exceptions.valid]
+    references:
+      - {source: NIST-SSDF-1.1, id: RV.2}
+    remediation: Renouveler (avec nouvelle approbation) ou clore les exceptions expirées ; corriger les champs manquants.
+    status: implemented
+    since: 2.0.0

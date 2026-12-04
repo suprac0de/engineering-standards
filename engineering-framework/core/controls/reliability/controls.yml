@@ -1,0 +1,145 @@
+schema_version: 1
+controls:
+  - id: REL-TIMEOUT-001
+    title: Délais, tentatives bornées et dégradation maîtrisée sur les dépendances externes
+    description: Les appels aux dépendances externes ont des délais, des tentatives bornées avec backoff, et un comportement défini en cas d'indisponibilité.
+    domain: reliability
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [outbound-http, messaging, database]}
+    requirement: Délai explicite sur chaque appel ; nouvelles tentatives bornées avec backoff et gigue, seulement sur des opérations idempotentes ; coupe-circuit ou dégradation lorsque justifié.
+    verification:
+      mode: manual
+      method: Revoir la configuration des clients (HTTP, base, messagerie) et le comportement en cas de défaillance, idéalement par un test.
+      expected_evidence: [runtime_configuration, resilience_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V16.5.2}
+      - {source: ISO-IEC-25010-2023, id: reliability}
+    remediation: Configurer délais et tentatives par client, ajouter un coupe-circuit sur les dépendances critiques et tester la défaillance.
+    status: implemented
+    since: 2.0.0
+
+  - id: REL-IDEMP-001
+    title: Idempotence et maîtrise de la concurrence
+    description: Les opérations rejouables et concurrentes produisent un résultat correct et unique.
+    domain: reliability
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [payments, messaging, webhooks]}
+    requirement: >-
+      Clés d'idempotence ou déduplication pour les opérations rejouées ; invariants « un seul X à la fois » garantis
+      par une contrainte en base ou un verrou, pas par une vérification applicative seule ; conflit signalé explicitement (409).
+    verification:
+      mode: manual
+      method: Identifier les opérations rejouables ou concurrentes et vérifier les mécanismes et tests associés.
+      expected_evidence: [code_review_trace, concurrency_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V2.3.3}
+      - {source: OWASP-ASVS-5.0.0, id: V2.3.4}
+      - {source: CWE, id: CWE-362}
+    remediation: Ajouter une contrainte d'unicité ou un verrou en base, une clé d'idempotence et un test concurrent.
+    status: implemented
+    since: 2.0.0
+
+  - id: REL-FAIL-001
+    title: Échec sûr et gestionnaire de dernier recours
+    description: Une erreur n'entraîne jamais un traitement partiel considéré comme réussi ni l'arrêt de l'application.
+    domain: reliability
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: Pas de « fail open » ; transactions annulées en cas d'erreur ; gestionnaire global qui journalise et renvoie une erreur générique.
+    verification:
+      mode: manual
+      method: Revoir les chemins d'erreur des opérations critiques et le gestionnaire global.
+      expected_evidence: [code_review_trace, negative_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V16.5.3}
+      - {source: OWASP-ASVS-5.0.0, id: V16.5.4}
+      - {source: CWE, id: CWE-636}
+    remediation: Rendre les opérations atomiques et ajouter un gestionnaire global testé.
+    status: implemented
+    since: 2.0.0
+
+  - id: REL-CONF-001
+    title: Configuration externalisée et validée au démarrage
+    description: La configuration propre à l'environnement est externe au code et l'application refuse de démarrer si une valeur requise manque ou est invalide.
+    domain: reliability
+    severity: medium
+    applicability: {level: baseline, components: [backend]}
+    requirement: Valeurs d'environnement injectées à l'exécution ; validation au démarrage avec message clair ; pas de valeur par défaut dangereuse en production.
+    verification:
+      mode: manual
+      method: Revoir la configuration typée et validée et le comportement en cas de valeur manquante.
+      expected_evidence: [runtime_configuration, code_review_trace]
+    references:
+      - {source: ISO-IEC-25010-2023, id: reliability}
+    remediation: Introduire une configuration typée et validée au démarrage.
+    status: implemented
+    since: 2.0.0
+
+  - id: REL-HEALTH-001
+    title: Sondes de santé fidèles et sans fuite
+    description: Les sondes de vivacité et de disponibilité reflètent l'état réel sans exposer de détails internes.
+    domain: reliability
+    severity: medium
+    applicability: {level: baseline, components: [backend]}
+    requirement: Sonde de vivacité indépendante des dépendances ; sonde de disponibilité incluant les dépendances critiques ; détails réservés aux appelants autorisés.
+    verification:
+      mode: manual
+      method: Revoir la configuration des sondes et leur réponse sur un environnement de test.
+      expected_evidence: [runtime_configuration, runtime_observation]
+    references:
+      - {source: ISO-IEC-25010-2023, id: reliability}
+      - {source: OWASP-ASVS-5.0.0, id: V13.4.5}
+    remediation: Séparer vivacité et disponibilité, masquer les détails aux appelants anonymes.
+    status: implemented
+    since: 2.0.0
+
+  - id: REL-SHUTDOWN-001
+    title: Arrêt gracieux
+    description: L'application termine proprement les traitements en cours lors d'un arrêt.
+    domain: reliability
+    severity: low
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [backend]}
+    requirement: Arrêt gracieux configuré avec délai ; consommateurs de messages arrêtés sans perte ; tâches planifiées interrompues proprement.
+    verification:
+      mode: manual
+      method: Revoir la configuration d'arrêt et le comportement en environnement de test.
+      expected_evidence: [runtime_configuration]
+    references:
+      - {source: ISO-IEC-25010-2023, id: reliability}
+    remediation: Activer l'arrêt gracieux de la plateforme et gérer l'interruption des tâches longues.
+    status: implemented
+    since: 2.0.0
+
+  - id: REL-BACKUP-001
+    title: Restauration des sauvegardes testée
+    description: La restauration (et pas seulement la sauvegarde) des données est vérifiée régulièrement.
+    domain: reliability
+    severity: high
+    applicability: {level: conditional, components: [backend, infrastructure], features_any: [database]}
+    requirement: Sauvegardes automatisées ; restauration testée à une fréquence définie, avec objectifs de perte (RPO) et de reprise (RTO).
+    verification:
+      mode: manual
+      method: Vérifier le compte rendu du dernier test de restauration et sa date.
+      expected_evidence: [restore_test_report]
+    references:
+      - {source: ISO-IEC-25010-2023, id: reliability}
+    remediation: Planifier et documenter un test de restauration périodique.
+    status: implemented
+    since: 2.0.0
+
+  - id: REL-ROLLBACK-001
+    title: Retour arrière de déploiement préparé
+    description: Chaque déploiement dispose d'une procédure de retour arrière compatible avec les données.
+    domain: reliability
+    severity: high
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [any]}
+    requirement: Procédure de retour arrière documentée, compatible avec les migrations (expand/contract), répétée pour les déploiements à risque.
+    verification:
+      mode: manual
+      method: Vérifier la procédure, la compatibilité des migrations et la trace d'une répétition.
+      expected_evidence: [rollback_plan]
+    references:
+      - {source: ISO-IEC-25010-2023, id: reliability}
+    remediation: Documenter la procédure et adopter des migrations rétrocompatibles.
+    status: implemented
+    since: 2.0.0

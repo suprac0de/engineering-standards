@@ -1,0 +1,23 @@
+schema_version: 1
+id: dart/flutter
+title: Dart / Flutter
+version: 0.1.0
+status: planned
+component: mobile
+control_prefix: FLUTTER
+description: >-
+  Extension planifiée. Seule la détection est fournie : un composant Flutter est reconnu et signalé,
+  mais aucun contrôle ni check spécifique n'existe encore. Seuls les contrôles du Core s'appliquent.
+technologies:
+  - {name: flutter, supported: ">=3.16", note: "Cible envisagée, non validée."}
+  - {name: dart, supported: ">=3.0", note: "Cible envisagée (null safety obligatoire), non validée."}
+depends_on: []
+detection:
+  markers:
+    - {file: pubspec.yaml, contains_any: ["sdk: flutter"]}
+  versions:
+    - {name: dart, file: pubspec.yaml, regex: 'sdk:\s*[''"]?[\^>=<\s]*([0-9]+\.[0-9]+\.[0-9]+)'}
+documents: [README.md]
+limitations:
+  - "Pack planifié : aucun contrôle FLUTTER-* ni check automatisé. Le projet n'est évalué que sur les contrôles du Core."
+  - "La version détectée est la contrainte SDK Dart de `pubspec.yaml`, pas la version de Flutter réellement utilisée."

@@ -1,0 +1,79 @@
+schema_version: 1
+controls:
+  - id: MODMONO-BOUND-001
+    title: Chaque module n'expose qu'une API publique
+    description: Les types internes d'un module ne sont pas utilisés par les autres modules.
+    domain: architecture
+    severity: high
+    applicability: {level: baseline, components: [backend, frontend], architectures: [modular-monolith]}
+    requirement: >-
+      Chaque module déclare son API publique (paquet ou fichier d'export dédié) ; toute dépendance d'un module
+      vers les éléments internes d'un autre est interdite par une règle exécutable.
+    verification:
+      mode: manual
+      method: Vérifier les modules et règles `allowed_only` dans `architecture-rules.yml` (ou Spring Modulith / ArchUnit), puis le résultat de `engstd fitness`.
+      expected_evidence: [architecture_rules, fitness_report]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Définir l'API publique de chaque module et ajouter la règle correspondante ; corriger les dépendances signalées.
+    refines: [ARC-BOUND-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: MODMONO-DATA-001
+    title: Chaque module possède ses données
+    description: Un module n'accède ni aux tables, ni aux dépôts, ni aux entités de persistance d'un autre module.
+    domain: architecture
+    severity: high
+    applicability: {level: conditional, components: [backend], architectures: [modular-monolith], features_any: [database]}
+    requirement: >-
+      Les tables sont attribuées à un module unique ; les autres modules passent par son API publique ou ses événements ;
+      aucune jointure SQL ne traverse deux modules sans décision enregistrée.
+    verification:
+      mode: manual
+      method: Comparer l'attribution des tables (schémas, préfixes, migrations) aux modules ; rechercher les imports de dépôts étrangers et les requêtes inter-modules.
+      expected_evidence: [architecture_rules, fitness_report, code_review_trace]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Remplacer l'accès direct par un appel à l'API publique du module propriétaire ou par un événement.
+    refines: [ARC-DATA-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: MODMONO-TX-001
+    title: Transactions et cohérence entre modules décidées
+    description: Une transaction qui couvre plusieurs modules est une décision explicite ; sinon la cohérence passe par des événements.
+    domain: architecture
+    severity: medium
+    applicability: {level: conditional, components: [backend], architectures: [modular-monolith], features_any: [database]}
+    requirement: >-
+      Les opérations métier qui modifient plusieurs modules sont identifiées ; pour chacune, le mode de cohérence
+      (transaction unique assumée ou événements avec compensation) est documenté et testé.
+    verification:
+      mode: manual
+      method: Identifier les cas d'usage qui écrivent dans plusieurs modules et vérifier la décision et les tests associés.
+      expected_evidence: [adr_documents, unit_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V2.3.3}
+    remediation: Documenter la décision ; publier des événements après validation de la transaction du module émetteur.
+    refines: [ARC-DATA-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: MODMONO-TEST-001
+    title: Modules testables isolément
+    description: Chaque module peut être démarré et testé sans les autres, en simulant ses dépendances déclarées.
+    domain: testing
+    severity: medium
+    applicability: {level: baseline, components: [backend], architectures: [modular-monolith]}
+    requirement: Chaque module dispose de tests d'intégration propres qui ne chargent que lui et ses dépendances déclarées.
+    verification:
+      mode: manual
+      method: Vérifier l'existence et l'exécution de tests par module (par exemple `@ApplicationModuleTest` avec Spring Modulith).
+      expected_evidence: [test_report]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Ajouter un test de démarrage par module ; un module impossible à isoler révèle une frontière à corriger.
+    refines: [TST-INT-001]
+    status: implemented
+    since: 2.0.0

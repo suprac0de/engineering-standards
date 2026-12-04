@@ -1,0 +1,24 @@
+schema_version: 1
+id: javascript/nodejs
+title: Node.js (backend JavaScript / TypeScript)
+version: 0.1.0
+status: planned
+component: backend
+control_prefix: NODE
+description: >-
+  Extension planifiée. Seule la détection est fournie : un backend Node.js (Express, Fastify, NestJS,
+  Koa, hapi) est reconnu et signalé, mais aucun contrôle ni check spécifique n'existe encore.
+  Seuls les contrôles du Core s'appliquent.
+technologies:
+  - {name: node, supported: ">=20", note: "Cible envisagée (versions LTS), non validée."}
+depends_on: []
+detection:
+  markers:
+    - {file: package.json, contains_any: ['"express"', '"fastify"', '"@nestjs/core"', '"koa"', '"@hapi/hapi"']}
+  versions:
+    - {name: node, file: package.json, regex: '"node"\s*:\s*"[^0-9"]*([0-9]+(?:\.[0-9]+)*)'}
+documents: [README.md]
+limitations:
+  - "Pack planifié : aucun contrôle NODE-* ni check automatisé. Le projet n'est évalué que sur les contrôles du Core."
+  - "La version détectée est la contrainte `engines.node` de `package.json` si elle existe, pas la version installée."
+  - "Un backend Node.js sans l'un des frameworks listés n'est pas détecté."

@@ -1,0 +1,17 @@
+# Politique stricte : applications sensibles (risque critique, données restreintes, exposition internet).
+schema_version: 1
+id: strict
+title: Politique stricte
+description: >-
+  Bloque tout échec critique, élevé ou moyen. Exige des preuves jusqu'à la sévérité moyenne.
+  Aucune exception n'est admise sur un contrôle critique ; durée maximale d'une exception : 30 jours.
+block_on_severity: [critical, high, medium]
+evidence_required_severity: [critical, high, medium]
+findings:
+  min_confidence_to_block: medium
+exceptions:
+  max_duration_days: 30
+  allowed_severities: [high, medium, low, info]
+  require_approver: true
+release:
+  require_human_approval: true

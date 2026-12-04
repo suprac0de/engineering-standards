@@ -1,0 +1,7 @@
+{
+  "name": "frontend-demo",
+  "private": true,
+  "scripts": { "build": "ng build" },
+  "dependencies": { "@angular/core": "18.2.1" },
+  "devDependencies": { "typescript": "5.5.4" }
+}

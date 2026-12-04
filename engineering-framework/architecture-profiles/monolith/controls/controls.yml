@@ -1,0 +1,39 @@
+schema_version: 1
+controls:
+  - id: MONO-STRUCT-001
+    title: Structure interne explicite et vérifiée
+    description: Même sans modules, le monolithe sépare présentation, logique applicative, domaine et accès aux données.
+    domain: architecture
+    severity: medium
+    applicability: {level: baseline, components: [backend], architectures: [monolith]}
+    requirement: >-
+      La structure interne retenue (couches ou hexagonale) est documentée ; les dépendances vont vers le domaine ;
+      au moins une règle exécutable (fitness function) empêche la logique métier de dépendre du web ou de la persistance.
+    verification:
+      mode: manual
+      method: Lire la documentation d'architecture, vérifier la présence de règles dans `architecture-rules.yml` (ou ArchUnit / dependency-cruiser) et le résultat de `engstd fitness`.
+      expected_evidence: [architecture_rules, fitness_report]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Documenter la structure, puis ajouter une règle `forbidden` du domaine vers le web et la persistance.
+    refines: [ARC-LAYER-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: MONO-EVOL-001
+    title: Critères d'évolution du monolithe décidés
+    description: Les signaux qui déclencheraient un découpage (modules, services) sont connus et la décision de rester monolithique est tracée.
+    domain: architecture
+    severity: low
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [any], architectures: [monolith]}
+    requirement: Un ADR enregistre le choix du monolithe, ses limites connues et les critères qui imposeraient de le revoir.
+    verification:
+      mode: manual
+      method: Rechercher l'ADR correspondant et vérifier qu'il cite des critères observables (taille d'équipe, fréquence de déploiement, charge).
+      expected_evidence: [adr_documents]
+    references:
+      - {source: ISO-IEC-25010-2023, id: flexibility}
+    remediation: Rédiger l'ADR à partir de `core/templates/adr.md`.
+    refines: [ARC-ADR-001, ARC-SIMPLE-001]
+    status: implemented
+    since: 2.0.0

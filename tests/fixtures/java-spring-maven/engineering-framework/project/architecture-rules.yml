@@ -1,0 +1,27 @@
+schema_version: 1
+source_roots: [src/main/java]
+modules:
+  - {name: orders.api, java_packages: [com.example.shop.orders.api]}
+  - {name: orders.internal, java_packages: [com.example.shop.orders.internal]}
+  - {name: billing.internal, java_packages: [com.example.shop.billing.internal]}
+  - {name: shared, java_packages: [com.example.shop.shared]}
+rules:
+  - id: orders-internal-private
+    type: forbidden
+    from: ["billing.*", shared]
+    to: [orders.internal]
+    control: MODMONO-BOUND-001
+    severity: high
+  - id: shared-is-a-leaf
+    type: allowed_only
+    from: [shared]
+    to: []
+    control: ARC-LAYER-001
+  - id: no-cycles
+    type: no_cycles
+  - id: no-foreign-persistence
+    type: forbidden
+    from: ["orders.*"]
+    to: [billing.internal]
+    control: MODMONO-DATA-001
+    severity: high

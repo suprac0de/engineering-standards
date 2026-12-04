@@ -1,0 +1,21 @@
+# Exemple d'exceptions de risque (schéma : core/schemas/exceptions.schema.json).
+# Emplacement lu par le moteur : engineering-framework/project/exceptions.yml
+#
+# Une exception :
+#  - ne modifie jamais un statut ni un finding (un FAIL reste FAIL) : elle rend le blocage conditionnel ;
+#  - est invalide si elle dépasse la durée maximale de la politique, vise une sévérité non autorisée
+#    (la politique strict refuse les exceptions sur les contrôles critiques) ou n'a pas de cible ;
+#  - cesse de couvrir quoi que ce soit le lendemain de `expires_at` ; le check core.exceptions.valid échoue alors.
+schema_version: 1
+exceptions:
+  - id: EXC-2026-001
+    targets:
+      control_ids: [DSO-DAST-001]      # et/ou check_ids, finding_ids
+    reason: Aucun environnement de recette accessible pour une analyse dynamique avant la migration d'infrastructure.
+    scope: Application entière, jusqu'à la mise à disposition de l'environnement de recette.
+    compensating_controls: Revue manuelle des en-têtes et de la configuration CORS ; analyse SAST bloquante.
+    risk_owner: Responsable produit
+    approved_by: Référent sécurité
+    approved_at: 2026-12-01
+    expires_at: 2027-02-28
+    ticket: OPS-1234

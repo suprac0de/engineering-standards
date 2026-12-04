@@ -1,0 +1,27 @@
+schema_version: 1
+id: hybrid
+title: Hybride
+version: 2.0.0
+status: implemented
+control_prefix: HYB
+description: >-
+  Combinaison délibérée de styles : par exemple un monolithe modulaire et quelques services ou fonctions
+  extraits. Chaque contexte délimité déclare son style et sa justification ; l'architecture accidentelle est refusée.
+  Les contrôles de communication inter-services du profil `microservices` s'appliquent aussi aux parties distribuées.
+when_to_use:
+  - "Extraction progressive de services depuis un monolithe."
+  - "Une partie du système a des exigences de charge ou d'isolation que le reste n'a pas."
+avoid_when:
+  - "Le mélange de styles n'est justifié par aucune exigence identifiée."
+controls_files: [controls/controls.yml]
+fitness_functions:
+  - id: context-map
+    description: La carte des contextes et leur style est tenue à jour et revue à chaque changement de frontière.
+    controls: [HYB-MAP-001]
+    automation: manual
+  - id: boundary-contracts
+    description: Les frontières entre parties sont des contrats explicites (voir MSVC-CONTRACT-001).
+    controls: [HYB-BOUNDARY-001, MSVC-CONTRACT-001]
+    automation: manual
+limitations:
+  - "Le profil ne sait pas quelles parties du dépôt relèvent de quel style : la carte des contextes est déclarée par le projet."

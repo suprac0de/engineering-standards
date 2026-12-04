@@ -1,0 +1,29 @@
+# Profil au format 1.x (sans profile_version), tel qu'installé par la version 1.
+project:
+  name: "multi-stack-demo"
+  business_criticality: "medium"
+  data_classification: "internal"
+  internet_exposed: true
+  multi_tenant: false
+  regulated_or_contractual_requirements: []
+  reporting_language: "REPLACE_ME"
+stack:
+  backend:
+    language: "Java"
+    java_version: "11"
+    spring_boot_version: "2.7.18"
+    build_tool: "Maven"
+  frontend:
+    framework: "Angular"
+    package_manager: "pnpm"
+  deployment:
+    containerized: true
+    ci: "GitLab CI"
+architecture:
+  style: "layered"
+  services: []
+  modules: []
+ownership:
+  technical_owner: "REPLACE_ME"
+  security_approver: "REPLACE_ME"
+  release_approver: "REPLACE_ME"

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Exceptions de risque du projet",
+  "description": "Une exception ne modifie jamais un résultat : elle transforme un blocage en condition tracée, jusqu'à son expiration.",
+  "type": "object",
+  "required": ["schema_version", "exceptions"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "targets", "reason", "scope", "compensating_controls", "risk_owner", "approved_by", "approved_at", "expires_at", "ticket"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^EXC-[A-Za-z0-9-]+$"},
+          "targets": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "control_ids": {"type": "array", "items": {"type": "string"}},
+              "check_ids": {"type": "array", "items": {"type": "string"}},
+              "finding_ids": {"type": "array", "items": {"type": "string"}}
+            }
+          },
+          "reason": {"type": "string", "minLength": 10},
+          "scope": {"type": "string", "minLength": 3},
+          "compensating_controls": {"type": "string", "minLength": 3},
+          "risk_owner": {"type": "string", "minLength": 2},
+          "approved_by": {"type": "string", "minLength": 2},
+          "approved_at": {"type": "string", "format": "date"},
+          "expires_at": {"type": "string", "format": "date"},
+          "ticket": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

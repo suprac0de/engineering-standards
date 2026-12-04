@@ -1,0 +1,99 @@
+schema_version: 1
+controls:
+  - id: SEC-ERR-001
+    title: Messages d'erreur sans fuite d'informations internes
+    description: Les erreurs renvoyées aux clients ne révèlent ni traces de pile, ni requêtes, ni chemins, ni topologie, ni secrets.
+    domain: security
+    severity: medium
+    applicability: {level: baseline, components: [backend]}
+    requirement: Un modèle d'erreur unique renvoie un message générique et un identifiant de corrélation ; le détail est journalisé côté serveur.
+    verification:
+      mode: manual
+      method: Revoir le gestionnaire d'erreurs global et provoquer des erreurs sur un environnement de test.
+      expected_evidence: [code_review_trace, runtime_observation]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V16.5.1}
+      - {source: CWE, id: CWE-209}
+      - {source: OWASP-CHEATSHEETS, id: Error_Handling_Cheat_Sheet}
+    remediation: Centraliser la traduction des exceptions vers un modèle d'erreur unique (ex. RFC 9457) sans détail interne.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-LOG-001
+    title: Journaux sans données sensibles et protégés contre l'injection
+    description: Les journaux ne contiennent ni secrets, ni jetons, ni données sensibles complètes, et neutralisent les caractères de contrôle.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: Pas de mot de passe, jeton, donnée de paiement ou dossier personnel complet en journal ; encodage des entrées journalisées ; règles par niveau de protection des données.
+    verification:
+      mode: automated_and_manual
+      method: Rechercher les instructions de journalisation manipulant des objets sensibles ; inspecter un échantillon de journaux d'un environnement de test.
+      expected_evidence: [code_review_trace, log_sample]
+      checks: [core.sast.semgrep]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V16.2.5}
+      - {source: OWASP-ASVS-5.0.0, id: V16.4.1}
+      - {source: CWE, id: CWE-532}
+      - {source: CWE, id: CWE-117}
+      - {source: OWASP-CHEATSHEETS, id: Logging_Cheat_Sheet}
+    remediation: Masquer ou exclure les champs sensibles à la source, utiliser une journalisation structurée qui encode les valeurs.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-AUDIT-001
+    title: Journalisation des événements de sécurité
+    description: Authentifications, refus d'autorisation et actions sensibles sont tracés avec les métadonnées utiles à une investigation.
+    domain: security
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [backend]}
+    requirement: Événements d'authentification (succès et échecs), refus d'autorisation et actions administratives journalisés, avec acteur, horodatage UTC, ressource et résultat ; accès et rétention définis.
+    verification:
+      mode: manual
+      method: Vérifier la liste des événements journalisés et un échantillon réel.
+      expected_evidence: [log_inventory, log_sample]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V16.3.1}
+      - {source: OWASP-ASVS-5.0.0, id: V16.3.2}
+      - {source: OWASP-ASVS-5.0.0, id: V16.2.1}
+      - {source: OWASP-CHEATSHEETS, id: Logging_Vocabulary_Cheat_Sheet}
+    remediation: Définir l'inventaire des événements de sécurité et les émettre depuis un point central.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-DATA-001
+    title: Données sensibles hors des URL et des destinataires non fiables
+    description: Jetons, clés et données sensibles ne transitent pas dans les URL et ne sont pas envoyés à des tiers non prévus.
+    domain: security
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Données sensibles transmises dans le corps ou les en-têtes uniquement ; pas d'envoi à des traceurs ou services tiers non approuvés.
+    verification:
+      mode: manual
+      method: Revoir les appels construisant des URL avec des jetons ou données sensibles et les intégrations tierces côté client.
+      expected_evidence: [code_review_trace]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V14.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V14.2.3}
+      - {source: CWE, id: CWE-598}
+    remediation: Déplacer les données sensibles dans le corps ou les en-têtes et retirer les envois tiers non approuvés.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-DATA-002
+    title: Inventaire et classification des données sensibles
+    description: Les données sensibles traitées sont identifiées, classées par niveau de protection, avec des exigences associées.
+    domain: security
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [any]}
+    requirement: Inventaire des données sensibles et de leur niveau de protection (chiffrement, rétention, journalisation, accès), reflété dans le profil projet.
+    verification:
+      mode: manual
+      method: Vérifier l'inventaire, sa cohérence avec le modèle de données et `security.sensitive_data` du profil.
+      expected_evidence: [data_inventory, project_profile]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V14.1.1}
+      - {source: OWASP-ASVS-5.0.0, id: V14.1.2}
+    remediation: Établir l'inventaire avec le propriétaire des données et le maintenir à jour à chaque évolution du modèle.
+    status: implemented
+    since: 2.0.0

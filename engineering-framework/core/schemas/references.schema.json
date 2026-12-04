@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Registre des références normatives",
+  "type": "object",
+  "required": ["schema_version", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "sources": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "url", "id_pattern"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Z0-9][A-Z0-9.-]*$"},
+          "title": {"type": "string"},
+          "url": {"type": "string", "pattern": "^https://"},
+          "id_pattern": {"type": "string", "minLength": 2},
+          "id_list": {"type": "string"},
+          "ids": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "url_template": {"type": "string", "pattern": "^https://"},
+          "notes": {"type": "string"}
+        }
+      }
+    }
+  }
+}

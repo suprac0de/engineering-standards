@@ -1,0 +1,39 @@
+schema_version: 1
+controls:
+  - id: SEC-THREAT-001
+    title: Modélisation des menaces des changements sensibles
+    description: Les changements touchant l'authentification, l'autorisation, les données sensibles, les paiements ou les intégrations externes sont précédés d'une analyse des menaces et des abus.
+    domain: security
+    severity: high
+    applicability: {level: risk-based, min_risk_tier: high, components: [any]}
+    requirement: Actifs, acteurs, points d'entrée, frontières de confiance et scénarios d'abus identifiés ; mesures reliées aux contrôles du catalogue.
+    verification:
+      mode: manual
+      method: Vérifier l'existence et l'actualité de la modélisation pour les changements sensibles (matrice de risque des changements).
+      expected_evidence: [threat_model]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.1}
+      - {source: OWASP-CHEATSHEETS, id: Threat_Modeling_Cheat_Sheet}
+      - {source: OWASP-CHEATSHEETS, id: Abuse_Case_Cheat_Sheet}
+    remediation: Conduire une modélisation légère (STRIDE ou scénarios d'abus) avant implémentation et la joindre à l'ADR ou au ticket.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-REQ-001
+    title: Exigences de sécurité définies selon le risque
+    description: Les exigences de sécurité applicables au projet sont sélectionnées selon son profil de risque et tracées jusqu'aux preuves.
+    domain: security
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Profil de risque renseigné ; sélection des contrôles applicables produite et revue ; non-applicabilités justifiées.
+    verification:
+      mode: automated_and_manual
+      method: Exécuter `engstd controls` et vérifier la complétude du profil et les justifications de non-applicabilité.
+      expected_evidence: [project_profile, control_selection_report]
+      checks: [core.profile.complete]
+    references:
+      - {source: NIST-SSDF-1.1, id: PO.1}
+      - {source: ISO-IEC-25010-2023, id: security}
+    remediation: Compléter le profil projet (risque, données, exposition, fonctionnalités) et revoir la sélection avec le responsable sécurité.
+    status: implemented
+    since: 2.0.0

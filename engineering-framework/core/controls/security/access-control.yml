@@ -1,0 +1,156 @@
+schema_version: 1
+controls:
+  - id: SEC-AUTHZ-001
+    title: Autorisation au niveau fonction, appliquée côté serveur et refusée par défaut
+    description: >-
+      Chaque opération protégée vérifie, dans une couche de confiance côté serveur, que l'appelant
+      dispose d'une permission explicite. Tout ce qui n'est pas explicitement autorisé est refusé.
+    domain: security
+    severity: critical
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      Les opérations protégées sont refusées par défaut ; les points d'accès publics sont listés
+      explicitement. La décision d'autorisation est prise côté serveur, jamais uniquement dans le client.
+    verification:
+      mode: manual
+      method: >-
+        Inventorier les points d'entrée (HTTP, messages, tâches planifiées) et vérifier pour chacun la
+        règle d'autorisation effective ; vérifier la règle par défaut (deny) ; confronter aux tests d'autorisation.
+      expected_evidence: [security_configuration, endpoint_inventory, authorization_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V8.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V8.3.1}
+      - {source: OWASP-API-TOP10-2023, id: "API5:2023"}
+      - {source: CWE, id: CWE-862}
+      - {source: OWASP-CHEATSHEETS, id: Authorization_Cheat_Sheet}
+    remediation: >-
+      Centraliser la politique d'autorisation, poser une règle finale « refuser tout le reste »,
+      ajouter une vérification au niveau de chaque cas d'usage sensible et un test négatif par endpoint.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-AUTHZ-002
+    title: Autorisation au niveau objet (propriété de la ressource)
+    description: >-
+      Un rôle correct ne suffit pas : l'accès à une ressource identifiée par l'appelant (identifiant
+      dans le chemin, la requête ou le corps) vérifie que cette ressource lui appartient ou lui est partagée.
+    domain: security
+    severity: critical
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      Toute lecture ou modification d'un objet désigné par un identifiant fourni par le client vérifie
+      côté serveur le droit de l'appelant sur CET objet, dans la couche service/cas d'usage.
+    verification:
+      mode: manual
+      method: >-
+        Pour chaque endpoint prenant un identifiant, tracer le chemin jusqu'à la persistance et vérifier
+        le contrôle de propriété ; vérifier l'existence de tests « bon rôle, mauvais propriétaire ».
+      expected_evidence: [code_review_trace, authorization_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V8.2.2}
+      - {source: OWASP-API-TOP10-2023, id: "API1:2023"}
+      - {source: CWE, id: CWE-639}
+      - {source: OWASP-CHEATSHEETS, id: Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet}
+    remediation: >-
+      Filtrer les requêtes par propriétaire/périmètre de l'appelant (ex. `findByIdAndOwnerId`) ou vérifier
+      explicitement la propriété avant toute action ; renvoyer 404 ou 403 de manière cohérente.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-AUTHZ-003
+    title: Isolation stricte entre tenants
+    description: >-
+      Dans une application multi-tenant, aucune opération d'un tenant ne peut lire ni affecter les données
+      d'un autre tenant, y compris par manipulation d'identifiants.
+    domain: security
+    severity: critical
+    applicability:
+      level: conditional
+      components: [backend]
+      conditions: [{fact: project.multi_tenant, equals: true}]
+    requirement: >-
+      Le tenant est déterminé côté serveur à partir de l'identité authentifiée (jamais d'un paramètre client
+      non vérifié) et appliqué à chaque requête de données, cache, fichier et message.
+    verification:
+      mode: manual
+      method: >-
+        Vérifier la source du tenant courant, son application systématique (filtre global, politique de base
+        de données, clé de partition) et l'existence de tests inter-tenants.
+      expected_evidence: [code_review_trace, cross_tenant_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V8.4.1}
+      - {source: CWE, id: CWE-639}
+      - {source: OWASP-CHEATSHEETS, id: Multi_Tenant_Security_Cheat_Sheet}
+    remediation: >-
+      Dériver le tenant du jeton ou de la session, l'appliquer par un mécanisme central (filtre ORM,
+      Row Level Security) et ajouter des tests d'accès croisé pour chaque ressource.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-AUTHZ-004
+    title: Autorisation au niveau des propriétés et protection contre l'affectation de masse
+    description: >-
+      Les champs lisibles et modifiables par un appelant sont explicitement limités ; une requête ne peut pas
+      modifier un champ non prévu (rôle, propriétaire, statut, montant…).
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      Les entrées sont liées à des DTO dédiés exposant uniquement les champs modifiables ; les réponses
+      ne renvoient que les champs nécessaires à l'appelant.
+    verification:
+      mode: manual
+      method: >-
+        Vérifier que les contrôleurs ne lient pas directement des entités persistantes, que les champs sensibles
+        ne sont pas modifiables et que les réponses ne contiennent pas de champs internes.
+      expected_evidence: [code_review_trace, api_contract]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V8.2.3}
+      - {source: OWASP-ASVS-5.0.0, id: V15.3.3}
+      - {source: OWASP-ASVS-5.0.0, id: V15.3.1}
+      - {source: OWASP-API-TOP10-2023, id: "API3:2023"}
+      - {source: CWE, id: CWE-915}
+      - {source: OWASP-CHEATSHEETS, id: Mass_Assignment_Cheat_Sheet}
+    remediation: Introduire des DTO d'entrée et de sortie distincts des entités et une liste blanche des champs modifiables.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-AUTHZ-005
+    title: Règles d'autorisation documentées
+    description: Les règles d'accès par fonction et par donnée sont écrites et reliées aux rôles et attributs réels.
+    domain: security
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [backend]}
+    requirement: >-
+      Une matrice (rôles/attributs × opérations × ressources) décrit qui peut faire quoi, y compris les
+      flux administratifs, et sert de référence aux tests d'autorisation.
+    verification:
+      mode: manual
+      method: Vérifier l'existence de la matrice et sa cohérence avec la configuration et les tests.
+      expected_evidence: [authorization_matrix_document]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V8.1.1}
+    remediation: Rédiger la matrice d'autorisation et la relier aux tests (voir TST-AUTHZ-001).
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-AUTHZ-006
+    title: Accès aux interfaces d'administration renforcé
+    description: Les fonctions d'administration sont séparées, minimales et protégées par des contrôles supplémentaires.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [admin-interface]}
+    requirement: >-
+      Les fonctions d'administration exigent un rôle dédié, sont journalisées, et ne sont pas exposées sur le
+      même périmètre réseau que l'application publique lorsque cela est possible.
+    verification:
+      mode: manual
+      method: Inventorier les fonctions d'administration, leur protection, leur journalisation et leur exposition réseau.
+      expected_evidence: [security_configuration, audit_log_sample, network_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V8.4.2}
+      - {source: OWASP-API-TOP10-2023, id: "API5:2023"}
+      - {source: CWE, id: CWE-285}
+    remediation: Isoler les fonctions d'administration, exiger un rôle dédié et une authentification renforcée, journaliser chaque action.
+    status: implemented
+    since: 2.0.0

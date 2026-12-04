@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rapport standardisé (quality gate ou audit)",
+  "type": "object",
+  "required": ["schema_version", "report_id", "kind", "generated_at", "language", "framework", "project", "scope", "risk", "policy", "summary", "checks", "controls", "findings", "exceptions", "approvals", "residual_risks", "recommendations", "limitations", "verdict"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "report_id": {"type": "string", "minLength": 3},
+    "kind": {"enum": ["quality-gate", "code-review", "security-audit", "architecture-review", "performance-audit", "testing-audit", "release-readiness", "project-assessment", "full-audit", "ai-code-challenge"]},
+    "generated_at": {"type": "string", "format": "date-time-or-date"},
+    "language": {"enum": ["fr", "en"]},
+    "framework": {"type": "object", "required": ["version", "engine"], "properties": {"version": {"type": "string"}, "engine": {"type": "string"}}},
+    "project": {"type": "object", "required": ["name", "root"], "properties": {"name": {"type": "string"}, "root": {"type": "string"}, "commit": {"type": ["string", "null"]}, "branch": {"type": ["string", "null"]}, "dirty": {"type": ["boolean", "null"]}}},
+    "scope": {"type": "object", "required": ["description", "components"], "properties": {"description": {"type": "string"}, "components": {"type": "array"}, "excluded": {"type": "array"}}},
+    "risk": {"type": "object", "required": ["tier", "reasons", "assumptions"], "properties": {"tier": {"enum": ["low", "moderate", "high", "critical"]}, "reasons": {"type": "array"}, "assumptions": {"type": "array"}}},
+    "policy": {"type": "object", "required": ["id", "block_on_severity", "evidence_required_severity"]},
+    "summary": {"type": "object", "required": ["executive", "counts"], "properties": {"executive": {"type": "string"}, "counts": {"type": "object"}}},
+    "checks": {"type": "array", "items": {"$ref": "#/$defs/checkResult"}},
+    "controls": {"type": "array", "items": {"$ref": "#/$defs/controlResult"}},
+    "findings": {"type": "array", "items": {"type": "object", "required": ["id", "title", "severity", "confidence", "status"]}},
+    "exceptions": {"type": "array", "items": {"type": "object", "required": ["id", "state"], "properties": {"state": {"enum": ["active", "expired", "invalid"]}}}},
+    "approvals": {"type": "array"},
+    "residual_risks": {"type": "array", "items": {"type": "string"}},
+    "recommendations": {"type": "array", "items": {"type": "string"}},
+    "limitations": {"type": "array", "items": {"type": "string"}},
+    "maturity": {"type": "object"},
+    "verdict": {
+      "type": "object",
+      "required": ["decision", "rationale", "blocking", "conditions"],
+      "properties": {
+        "decision": {"enum": ["GO", "GO_WITH_CONDITIONS", "NO_GO", "INSUFFICIENT_EVIDENCE"]},
+        "rationale": {"type": "array", "items": {"type": "string"}},
+        "blocking": {"type": "array", "items": {"type": "string"}},
+        "conditions": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  },
+  "$defs": {
+    "status": {"enum": ["PASS", "FAIL", "WARNING", "NOT_APPLICABLE", "NOT_RUN", "ERROR"]},
+    "checkResult": {
+      "type": "object",
+      "required": ["id", "title", "domain", "severity", "status", "reason", "controls"],
+      "properties": {
+        "id": {"type": "string"},
+        "status": {"$ref": "#/$defs/status"},
+        "exit_code": {"type": ["integer", "null"]},
+        "command": {"type": ["array", "null"]}
+      }
+    },
+    "controlResult": {
+      "type": "object",
+      "required": ["id", "title", "domain", "severity", "status", "applicable", "justification"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "applicable": {"type": "boolean"}
+      }
+    }
+  }
+}

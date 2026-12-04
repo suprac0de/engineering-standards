@@ -1,0 +1,50 @@
+# Modèle de maturité : indicateur de pilotage, PAS une certification ni une garantie de sécurité.
+#
+# Calcul par domaine (voir docs/audits/maturity-assessment.md) :
+#   poids d'un contrôle applicable = severity_weights[sévérité]
+#   crédit = poids × status_credit[statut] × evidence_quality_factor[qualité de la preuve]
+#   score du domaine = 100 × Σ crédits / Σ poids (contrôles NOT_APPLICABLE exclus)
+#   couverture = Σ poids des contrôles évalués (statut ≠ NOT_RUN/ERROR) / Σ poids applicables
+# Puis plafonds : un contrôle critique échoué ou non vérifié plafonne le domaine ET le score global,
+# quel que soit le nombre de contrôles réussis.
+schema_version: 1
+description: Modèle de maturité V2.
+domains:
+  - {id: security, title: Sécurité}
+  - {id: architecture, title: Architecture}
+  - {id: code-quality, title: Qualité du code}
+  - {id: testing, title: Tests}
+  - {id: performance, title: Performance}
+  - {id: reliability, title: Fiabilité et observabilité}
+  - {id: documentation, title: Documentation}
+  - {id: devsecops, title: DevSecOps}
+  - {id: maintainability, title: Maintenabilité}
+severity_weights: {critical: 10, high: 6, medium: 3, low: 1, info: 0}
+status_credit: {PASS: 1.0, WARNING: 0.5, FAIL: 0.0, NOT_RUN: 0.0, ERROR: 0.0}
+evidence_quality_factor: {strong: 1.0, moderate: 0.8, weak: 0.4}
+caps:
+  - severity: critical
+    statuses: [FAIL]
+    domain_cap: 30
+    global_cap: 40
+    explanation: Un contrôle critique en échec plafonne le domaine à 30 et le score global à 40.
+  - severity: critical
+    statuses: [NOT_RUN, ERROR]
+    domain_cap: 50
+    global_cap: 60
+    explanation: Un contrôle critique non vérifié plafonne le domaine à 50 et le score global à 60.
+  - severity: high
+    statuses: [FAIL]
+    domain_cap: 60
+    global_cap: 75
+    explanation: Un contrôle élevé en échec plafonne le domaine à 60 et le score global à 75.
+minimum_coverage: 0.6
+levels:
+  - {min_score: 90, level: 5, label: Optimisé}
+  - {min_score: 75, level: 4, label: Maîtrisé}
+  - {min_score: 60, level: 3, label: Défini}
+  - {min_score: 40, level: 2, label: Géré}
+  - {min_score: 0, level: 1, label: Initial}
+disclaimer: >-
+  Ce score est un indicateur de pilotage interne calculé à partir des preuves disponibles. Il ne constitue
+  ni une certification, ni une attestation de conformité, ni une garantie d'absence de vulnérabilité.
