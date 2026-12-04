@@ -1,0 +1,6 @@
+# Artefacts Python du moteur et des tests
+__pycache__/
+*.pyc
+# Rapports produits localement en exécutant le moteur sur le dépôt ou ses démos
+/audits/
+tests/fixtures/*/audits/

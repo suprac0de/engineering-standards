@@ -1,14 +1,7 @@
-# Independent code review procedure
+# Procédure de revue de code — déplacé en V2
 
-1. Read ticket/acceptance criteria and inspect the diff.
-2. Trace the complete execution path, including callers, persistence and frontend use.
-3. Check business invariants and backward compatibility.
-4. Check authorization at the server and resource level.
-5. Check validation, error handling, concurrency and transaction semantics.
-6. Check performance characteristics and resource bounds.
-7. Inspect tests: do they fail before the fix and pass after it where practical?
-8. Run relevant format, lint, compile, tests and static analysis.
-9. Report only actionable findings; separate defects from preferences.
-10. Re-review changed lines after remediation.
-
-Review output: APPROVE, APPROVE_WITH_COMMENTS or REQUEST_CHANGES. Explain scope and checks not run.
+> **Fichier de redirection conservé pour compatibilité avec les installations 1.x.**
+> Le contenu se trouve désormais dans [`engineering-framework/core/audits/code-review.md`](../core/audits/code-review.md).
+> Les exigences normatives sont définies une seule fois dans le catalogue de contrôles
+> [`engineering-framework/core/controls/`](../core/controls/catalog.yml).
+> Ce fichier pourra être retiré au plus tôt en version 3.0 (voir `CHANGELOG.md`).

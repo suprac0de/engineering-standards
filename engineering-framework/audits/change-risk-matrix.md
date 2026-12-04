@@ -1,15 +1,7 @@
-# Change risk matrix
+# Matrice de risque des changements — déplacé en V2
 
-| Change type | Minimum independent review |
-|---|---|
-| Copy, styling, low-risk UI text | Code review + frontend tests |
-| New Angular feature/API consumption | Code review + frontend security checklist + API contract tests |
-| New endpoint or DTO | Backend review + validation + auth negative tests + API tests |
-| Authentication/session/JWT/roles | Security audit + threat review + dedicated tests |
-| Multi-tenant/data ownership logic | Security audit + cross-tenant tests |
-| Database schema/migration | Architecture/data review + migration test + restore/rollback plan |
-| File upload/download | Security audit for type, size, storage, authorization and content handling |
-| Payments/financial workflow | Threat modelling + idempotency/concurrency review + audit trail + reconciliation tests |
-| External integration/webhook | Signature/authentication + replay + timeout/retry + data minimization review |
-| Infrastructure/deployment/secrets | Security/configuration review + release readiness |
-| New service/event architecture | Architecture review + distributed failure and observability review |
+> **Fichier de redirection conservé pour compatibilité avec les installations 1.x.**
+> Le contenu se trouve désormais dans [`engineering-framework/core/audits/change-risk-matrix.md`](../core/audits/change-risk-matrix.md).
+> Les exigences normatives sont définies une seule fois dans le catalogue de contrôles
+> [`engineering-framework/core/controls/`](../core/controls/catalog.yml).
+> Ce fichier pourra être retiré au plus tôt en version 3.0 (voir `CHANGELOG.md`).

@@ -1,16 +1,7 @@
-# ADR-[NNN]: [Decision title]
+# Modèle d'ADR — déplacé en V2
 
-- Status: Proposed / Accepted / Superseded
-- Date:
-- Owner:
-- Review trigger:
-
-## Context
-## Requirements and constraints
-## Options considered
-## Decision
-## Rationale
-## Security and privacy implications
-## Operational and performance implications
-## Consequences and trade-offs
-## Validation plan
+> **Fichier de redirection conservé pour compatibilité avec les installations 1.x.**
+> Le contenu se trouve désormais dans [`engineering-framework/core/templates/adr.md`](../core/templates/adr.md).
+> Les exigences normatives sont définies une seule fois dans le catalogue de contrôles
+> [`engineering-framework/core/controls/`](../core/controls/catalog.yml).
+> Ce fichier pourra être retiré au plus tôt en version 3.0 (voir `CHANGELOG.md`).

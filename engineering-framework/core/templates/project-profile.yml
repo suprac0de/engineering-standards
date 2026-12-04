@@ -1,0 +1,96 @@
+# Profil projet — format 2 (Engineering Standards Platform 2.x)
+#
+# Source unique des informations de risque, d'architecture et de responsabilité du projet.
+# "REPLACE_ME" signifie « non renseigné » : le moteur le traite comme une inconnue (hypothèse prudente),
+# jamais comme une valeur. Les champs de décision (criticité, données, exposition…) ne peuvent pas être
+# déduits du code : ils doivent être remplis par les personnes responsables.
+#
+# Vérification : python3 engineering-framework/tools/engstd.py profile check
+# Effet sur la sélection des contrôles : python3 engineering-framework/tools/engstd.py controls --explain
+profile_version: 2
+
+project:
+  name: "REPLACE_ME" # Nom du projet tel que connu en interne (ticketing, CI, README).
+  description: "REPLACE_ME" # Une phrase : à quoi sert l'application, pour qui.
+  # web-application | api | spa-frontend | mobile-app | cli | library | batch | desktop | internal-tool
+  application_type: "REPLACE_ME"
+  # Que se passe-t-il si l'application tombe en panne ou est compromise ? (product owner / engineering manager)
+  # critical = impact réglementaire, financier ou de sûreté majeur ; high = fonction métier majeure indisponible ;
+  # medium = une équipe ou fonctionnalité dégradée ; low = outil interne à faible impact.
+  business_criticality: "REPLACE_ME" # low | medium | high | critical
+  # Politique de classification de l'organisation ; données personnelles, financières, de santé, secrets d'affaires…
+  data_classification: "REPLACE_ME" # public | internal | confidential | restricted
+  # DNS public, load balancer ou passerelle publics ? Accès par des partenaires ? (DevOps / infrastructure)
+  network_exposure: "REPLACE_ME" # isolated | internal | partner | internet
+  users: "REPLACE_ME" # Ex. "clients grand public (~50 000)", "employés du service comptable (~30)".
+  availability_target: "REPLACE_ME" # best-effort | business-hours | high | critical
+  # Une colonne tenant_id / organization_id isole-t-elle plusieurs clients ou organisations ?
+  multi_tenant: "REPLACE_ME" # true | false
+  # Références réelles (juridique / conformité), ex. ["RGPD", "PCI-DSS"]. [] s'il n'y en a aucune.
+  # Les citer ne vaut pas conformité : le framework ne certifie rien.
+  regulated_or_contractual_requirements: "REPLACE_ME"
+  environments: "REPLACE_ME" # Ex. ["dev", "recette", "production"].
+  # Fonctionnalités présentes ([] si aucune). Elles rendent applicables les contrôles conditionnels :
+  # authentication, local-passwords, cookie-sessions, token-auth, browser-clients, public-api, database,
+  # file-upload, outbound-http, webhooks, messaging, payments, personal-data, admin-interface, iac, containers
+  features: "REPLACE_ME"
+  # "auto" = déduit des technologies détectées ; sinon liste parmi backend, frontend, mobile, infrastructure.
+  components: "auto"
+  reporting_language: "REPLACE_ME" # fr | en — REPLACE_ME : français.
+
+stack:
+  # "auto" = packs déduits de la détection ; sinon liste explicite, ex. ["java/spring-boot", "typescript/angular"].
+  technology_packs: "auto"
+  backend:
+    language: "REPLACE_ME"
+    java_version: "REPLACE_ME" # Renseigné par l'installateur depuis pom.xml si possible.
+    spring_boot_version: "REPLACE_ME" # Renseigné par l'installateur depuis spring-boot-starter-parent si possible.
+    build_tool: "REPLACE_ME" # Maven | Gradle — renseigné par l'installateur.
+    persistence: "REPLACE_ME" # Ex. Spring Data JPA, jOOQ, JDBC.
+    database: "REPLACE_ME" # Ex. PostgreSQL 16.
+    auth_model: "REPLACE_ME" # Ex. OAuth2 resource server (JWT), session + cookie, clé d'API, mTLS.
+  frontend:
+    framework: "REPLACE_ME"
+    angular_version: "REPLACE_ME" # Renseigné par l'installateur depuis package.json si possible.
+    typescript_version: "REPLACE_ME" # Renseigné par l'installateur depuis package.json si possible.
+    package_manager: "REPLACE_ME" # npm | pnpm | yarn — renseigné par l'installateur depuis le lockfile.
+
+deployment:
+  runtime: "REPLACE_ME" # Ex. "conteneur Linux sur Kubernetes", "VM on-premise".
+  containerized: "REPLACE_ME" # true | false
+  ci: "REPLACE_ME" # Renseigné par l'installateur depuis les fichiers de CI détectés.
+
+architecture:
+  # monolith | modular-monolith | microservices | hybrid | serverless — justifié par un ADR.
+  # Sans valeur, aucun contrôle de profil d'architecture n'est sélectionné.
+  style: "REPLACE_ME"
+  internal_structure: "REPLACE_ME" # layered | hexagonal | clean | none
+  services: [] # Unités déployables réelles si microservices ou hybrid.
+  modules: [] # Modules métier ou contextes délimités de premier niveau.
+
+security:
+  identity_provider: "REPLACE_ME" # Ex. Keycloak, Entra ID, service interne.
+  token_or_session_strategy: "REPLACE_ME" # Ex. JWT sans état, session serveur + cookie.
+  secrets_manager: "REPLACE_ME" # Ex. Vault, gestionnaire de secrets du cloud, secrets Kubernetes.
+  sensitive_data: [] # Catégories concrètes, ex. ["données client", "soldes de compte"].
+  trust_boundaries: [] # Entrées non fiables et changements de privilège, ex. ["API publique", "webhook prestataire"].
+
+controls:
+  # Forcer l'inclusion d'un contrôle non sélectionné automatiquement : [{id, justification}].
+  include: []
+  # Déclarer un contrôle non applicable, avec une justification vérifiable (10 caractères minimum).
+  # Visible dans chaque rapport ; ce n'est pas une exception de risque (voir exceptions.yml).
+  not_applicable: []
+
+quality:
+  # auto = selon le niveau de risque calculé (low→internal, moderate/high→default, critical→strict).
+  gate_policy: "auto" # auto | default | strict | internal
+  required_checks: [] # Checks exigés par la protection de branche, ex. ["core.secrets.gitleaks"].
+  coverage_policy: "REPLACE_ME"
+  performance_slo: "REPLACE_ME" # Ex. "p95 < 300 ms sur /api/orders à 50 req/s".
+
+ownership:
+  technical_owner: "REPLACE_ME" # Responsable technique au quotidien (CODEOWNERS, équipe).
+  security_approver: "REPLACE_ME" # Relit et approuve les changements sensibles pour la sécurité.
+  release_approver: "REPLACE_ME" # Habilité à approuver une mise en production.
+  risk_owner: "REPLACE_ME" # Habilité à accepter un risque résiduel (exceptions).

@@ -1,0 +1,76 @@
+# Exemple de règles d'architecture exécutables (fitness functions) pour `engstd fitness`.
+#
+# Copier vers `engineering-framework/project/architecture-rules.yml` puis adapter : les noms de paquets
+# et de dossiers ci-dessous sont fictifs. Schéma : core/schemas/architecture-rules.schema.json.
+#
+# Attribution d'un fichier à un module : le paquet Java (`java_packages`) ou le chemin (`paths`) le plus
+# spécifique l'emporte. Un fichier qui n'appartient à aucun module est ignoré par les règles.
+# Dans `from`, `to` et `module`, `*` remplace n'importe quelle suite de caractères (ex. `billing.*`).
+#
+# Types de règles :
+#   forbidden     aucun fichier des modules `from` n'importe un module `to`
+#   allowed_only  les modules `from` n'importent que les modules `to` (et eux-mêmes)
+#   no_cycles     aucun cycle entre les modules `module` (tous si absent)
+#   naming        tout fichier des modules `module` a un nom conforme à `pattern` (expression régulière)
+#
+# Limites : seuls les imports statiques sont analysés (Java : `import` ; TypeScript/JavaScript : `import`,
+# `export ... from`, `require`). Réflexion, injection par nom et dépendances en base de données ne sont pas vues.
+
+schema_version: 1
+source_roots: [backend/src/main/java, frontend/src]
+exclude: ["**/generated/**", "**/*.spec.ts"]
+aliases:
+  "@app/": frontend/src/app/
+
+modules:
+  - {name: orders.api, java_packages: [com.example.shop.orders.api]}
+  - {name: orders.internal, java_packages: [com.example.shop.orders.internal]}
+  - {name: billing.api, java_packages: [com.example.shop.billing.api]}
+  - {name: billing.internal, java_packages: [com.example.shop.billing.internal]}
+  - {name: shared, java_packages: [com.example.shop.shared]}
+  - {name: web-core, paths: [frontend/src/app/core]}
+  - {name: web-features, paths: [frontend/src/app/features]}
+
+rules:
+  - id: orders-internal-private
+    type: forbidden
+    description: Seule l'API publique du module orders est utilisable par les autres modules.
+    from: ["billing.*", shared]
+    to: [orders.internal]
+    control: MODMONO-BOUND-001
+    severity: high
+
+  - id: billing-internal-private
+    type: forbidden
+    from: ["orders.*", shared]
+    to: [billing.internal]
+    control: MODMONO-BOUND-001
+    severity: high
+
+  - id: shared-is-a-leaf
+    type: allowed_only
+    description: Le noyau partagé ne dépend d'aucun module métier.
+    from: [shared]
+    to: []
+    control: ARC-LAYER-001
+    severity: medium
+
+  - id: no-module-cycles
+    type: no_cycles
+    control: ARC-DEP-001
+    severity: medium
+
+  - id: core-does-not-import-features
+    type: forbidden
+    from: [web-core]
+    to: [web-features]
+    control: ARC-LAYER-001
+    severity: medium
+
+  - id: frontend-file-names
+    type: naming
+    description: Fichiers Angular en kebab-case.
+    module: [web-core, web-features]
+    pattern: '^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9-]+)*\.(ts|html|scss|css)$'
+    control: ARC-NAME-001
+    severity: low

@@ -1,0 +1,25 @@
+schema_version: 1
+id: python/django
+title: Python / Django
+version: 0.1.0
+status: planned
+component: backend
+control_prefix: DJANGO
+description: >-
+  Extension planifiée. Seule la détection est fournie : un composant Django est reconnu et signalé,
+  mais aucun contrôle ni check spécifique n'existe encore. Seuls les contrôles du Core s'appliquent.
+technologies:
+  - {name: python, supported: ">=3.10", note: "Cible envisagée, non validée."}
+  - {name: django, supported: ">=4.2", note: "Cible envisagée (LTS 4.2 et versions ultérieures), non validée."}
+depends_on: []
+detection:
+  markers:
+    - {file: manage.py, contains_any: ["django"]}
+    - {file: requirements.txt, contains_any: ["Django", "django"]}
+    - {file: pyproject.toml, contains_any: ["Django", "django"]}
+  versions:
+    - {name: django, file: requirements.txt, regex: '(?i)^django\s*[=~><]=?\s*([0-9]+\.[0-9]+(?:\.[0-9]+)?)'}
+documents: [README.md]
+limitations:
+  - "Pack planifié : aucun contrôle DJANGO-* ni check automatisé. Le projet n'est évalué que sur les contrôles du Core."
+  - "La détection par `requirements.txt` ou `pyproject.toml` peut signaler une dépendance Django sans application Django réelle."

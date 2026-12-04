@@ -1,0 +1,36 @@
+schema_version: 1
+id: modular-monolith
+title: Monolithe modulaire
+version: 2.0.0
+status: implemented
+control_prefix: MODMONO
+description: >-
+  Une seule unité déployable découpée en modules métier dont les frontières sont imposées par des règles
+  exécutables. Chaque module possède ses données et n'expose qu'une API publique.
+when_to_use:
+  - "Une unité de déploiement suffit, mais le domaine comporte plusieurs contextes délimités."
+  - "On veut garder la possibilité d'extraire un module en service plus tard sans réécriture."
+avoid_when:
+  - "Des modules doivent être déployés ou mis à l'échelle indépendamment, de façon prouvée."
+controls_files: [controls/controls.yml]
+fitness_functions:
+  - id: module-public-api
+    description: Un module n'accède qu'à l'API publique des autres modules (règle `allowed_only` par module).
+    controls: [ARC-BOUND-001, MODMONO-BOUND-001]
+    automation: engstd-fitness
+    tools: [engstd fitness, Spring Modulith, ArchUnit, dependency-cruiser]
+  - id: no-foreign-persistence
+    description: Aucun module n'importe les dépôts ou entités de persistance d'un autre module.
+    controls: [ARC-DATA-001, MODMONO-DATA-001]
+    automation: engstd-fitness
+  - id: no-module-cycles
+    description: Aucun cycle entre modules.
+    controls: [ARC-DEP-001]
+    automation: engstd-fitness
+  - id: module-tests
+    description: Chaque module dispose de tests qui le démarrent isolément.
+    controls: [MODMONO-TEST-001]
+    automation: external-tool
+    tools: [Spring Modulith (@ApplicationModuleTest)]
+limitations:
+  - "`engstd fitness` analyse les imports (Java, TypeScript) ; les dépendances par réflexion, configuration ou base de données partagée lui échappent."

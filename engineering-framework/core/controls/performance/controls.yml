@@ -1,0 +1,108 @@
+schema_version: 1
+controls:
+  - id: PERF-SLO-001
+    title: Objectifs de performance mesurables issus du besoin métier
+    description: Latence, débit et disponibilité attendus sont définis à partir des besoins métier, pas de seuils universels.
+    domain: performance
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [any]}
+    requirement: SLO chiffrés pour les parcours critiques (ex. p95 de latence, débit, taux d'erreur) avec méthode de mesure.
+    verification:
+      mode: manual
+      method: Vérifier `quality.performance_slo` du profil et la documentation associée ; vérifier qu'ils sont mesurés.
+      expected_evidence: [slo_document, project_profile]
+    references:
+      - {source: ISO-IEC-25010-2023, id: performance-efficiency}
+    remediation: Définir les SLO avec le métier et instrumenter leur mesure.
+    status: implemented
+    since: 2.0.0
+
+  - id: PERF-DB-001
+    title: Accès aux données efficaces et bornés
+    description: Les requêtes sont indexées selon les usages réels, sans N+1, et toute liste est paginée avec une borne maximale.
+    domain: performance
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [database]}
+    requirement: Index issus des requêtes réelles ; plans d'exécution inspectés pour les requêtes critiques ; pas de chargement N+1 ; pagination bornée.
+    verification:
+      mode: manual
+      method: Revue des requêtes et des stratégies de chargement ; plans d'exécution ; journaux de requêtes en test.
+      expected_evidence: [query_plan, code_review_trace]
+    references:
+      - {source: ISO-IEC-25010-2023, id: performance-efficiency}
+      - {source: OWASP-API-TOP10-2023, id: "API4:2023"}
+    remediation: Ajouter les index, des projections ou jointures explicites, et une taille de page maximale côté serveur.
+    status: implemented
+    since: 2.0.0
+
+  - id: PERF-RES-001
+    title: Consommation de ressources bornée
+    description: Pools, files, tailles de requêtes et de réponses, délais et parallélisme ont des limites explicites.
+    domain: performance
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: Pools de connexions et d'exécution bornés ; délais configurés sur toute ressource externe ; tailles maximales de requêtes et de réponses ; fonctions coûteuses identifiées et protégées.
+    verification:
+      mode: manual
+      method: Revoir la configuration des pools, délais et limites, et la liste des fonctions coûteuses.
+      expected_evidence: [runtime_configuration, code_review_trace]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V15.2.2}
+      - {source: OWASP-ASVS-5.0.0, id: V13.1.2}
+      - {source: OWASP-API-TOP10-2023, id: "API4:2023"}
+      - {source: CWE, id: CWE-770}
+      - {source: CWE, id: CWE-400}
+    remediation: Fixer les limites dans la configuration, documenter les fonctions coûteuses et les protéger (file, quota, asynchronisme).
+    status: implemented
+    since: 2.0.0
+
+  - id: PERF-LOAD-001
+    title: Tests de charge réalistes pour les systèmes critiques
+    description: Les parcours critiques sont testés sous une charge et des volumes de données représentatifs avant mise en production.
+    domain: performance
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: high, components: [backend]}
+    requirement: Scénarios de charge dérivés des SLO, données représentatives, résultats archivés et comparés à la version précédente.
+    verification:
+      mode: manual
+      method: Vérifier les scénarios, l'environnement, les résultats et leur comparaison aux SLO.
+      expected_evidence: [load_test_report]
+    references:
+      - {source: ISO-IEC-25010-2023, id: performance-efficiency}
+    remediation: Mettre en place un test de charge sur les parcours critiques et l'exécuter avant chaque release majeure.
+    status: implemented
+    since: 2.0.0
+
+  - id: PERF-FE-001
+    title: Budgets de performance côté client
+    description: La taille des bundles et le chargement des fonctionnalités lourdes sont maîtrisés et suivis.
+    domain: performance
+    severity: medium
+    applicability: {level: baseline, components: [frontend]}
+    requirement: Budgets de taille configurés et vérifiés au build ; chargement différé des fonctionnalités lourdes ; grandes listes paginées ou virtualisées.
+    verification:
+      mode: automated_and_manual
+      method: Vérifier la configuration des budgets et le résultat du build de production ; revue du chargement différé.
+      expected_evidence: [build_log, build_configuration]
+    references:
+      - {source: ISO-IEC-25010-2023, id: performance-efficiency}
+    remediation: Configurer des budgets bloquants et découper les fonctionnalités lourdes.
+    status: implemented
+    since: 2.0.0
+
+  - id: PERF-MEASURE-001
+    title: Optimisations fondées sur des mesures
+    description: Toute optimisation est justifiée par une mesure avant/après, pas par une intuition.
+    domain: performance
+    severity: low
+    applicability: {level: baseline, components: [any]}
+    requirement: Les changements motivés par la performance joignent une mesure (profilage, benchmark, plan d'exécution) avant et après.
+    verification:
+      mode: manual
+      method: Vérifier la présence de mesures dans les changements de performance revus.
+      expected_evidence: [benchmark_result]
+    references:
+      - {source: ISO-IEC-25010-2023, id: performance-efficiency}
+    remediation: Joindre la mesure ou retirer l'optimisation non justifiée.
+    status: implemented
+    since: 2.0.0

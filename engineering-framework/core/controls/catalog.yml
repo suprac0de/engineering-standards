@@ -1,0 +1,108 @@
+# Catalogue central des contrôles — index.
+#
+# Une exigence universelle est définie UNE SEULE FOIS, dans un fichier de domaine listé ci-dessous.
+# Les Technology Packs (technology-packs/*/*/pack.yml) et les Architecture Profiles
+# (architecture-profiles/*/profile.yml) ajoutent des contrôles qui RAFFINENT ceux du Core
+# (champ `refines`) sous leur propre préfixe ; ils ne redéfinissent jamais une exigence du Core.
+#
+# Règles de stabilité :
+#   - un identifiant n'est jamais réutilisé ni renuméroté ;
+#   - un contrôle retiré passe en `status: deprecated` avec `replaced_by`, il n'est pas supprimé ;
+#   - toute modification de sens d'un contrôle est consignée dans CHANGELOG.md.
+#
+# Validation : python3 engineering-framework/tools/engstd.py validate
+# Guide d'ajout : docs/controls/adding-a-control.md
+
+schema_version: 1
+catalog_version: 2.0.0
+description: Exigences universelles, indépendantes des technologies, des architectures et des agents.
+
+domains:
+  - id: security
+    prefix: SEC
+    title: Sécurité
+    maturity_domain: security
+    files: [security/access-control.yml, security/authentication.yml, security/input-output.yml, security/secrets-crypto.yml, security/web-configuration.yml, security/logging-data.yml, security/design.yml]
+  - id: code-quality
+    prefix: CQ
+    title: Qualité du code
+    maturity_domain: code-quality
+    files: [code-quality/controls.yml]
+  - id: architecture
+    prefix: ARC
+    title: Architecture
+    maturity_domain: architecture
+    files: [architecture/controls.yml]
+  - id: performance
+    prefix: PERF
+    title: Performance
+    maturity_domain: performance
+    files: [performance/controls.yml]
+  - id: testing
+    prefix: TST
+    title: Tests
+    maturity_domain: testing
+    files: [testing/controls.yml]
+  - id: reliability
+    prefix: REL
+    title: Fiabilité
+    maturity_domain: reliability
+    files: [reliability/controls.yml]
+  - id: observability
+    prefix: OBS
+    title: Observabilité
+    maturity_domain: reliability
+    files: [observability/controls.yml]
+  - id: documentation
+    prefix: DOC
+    title: Documentation
+    maturity_domain: documentation
+    files: [documentation/controls.yml]
+  - id: devsecops
+    prefix: DSO
+    title: DevSecOps
+    maturity_domain: devsecops
+    files: [devsecops/controls.yml]
+  - id: maintainability
+    prefix: MNT
+    title: Maintenabilité
+    maturity_domain: maintainability
+    files: [maintainability/controls.yml]
+
+# Fonctionnalités que le projet déclare dans `project.features` du profil.
+# Un contrôle `conditional` avec `features_any` s'applique si au moins une est déclarée.
+# Si le profil ne déclare pas la liste (REPLACE_ME), le contrôle est retenu par prudence,
+# et ce choix est signalé comme une hypothèse.
+features:
+  - id: authentication
+    description: L'application authentifie des utilisateurs ou des clients.
+  - id: local-passwords
+    description: L'application stocke elle-même des mots de passe (et ne délègue pas entièrement à un fournisseur d'identité).
+  - id: cookie-sessions
+    description: La session ou le jeton d'accès est transporté par un cookie de navigateur.
+  - id: token-auth
+    description: L'application valide des jetons auto-porteurs (JWT ou équivalent).
+  - id: browser-clients
+    description: L'application ou son API est utilisée depuis un navigateur.
+  - id: public-api
+    description: Une API est exposée à des consommateurs tiers ou publics.
+  - id: database
+    description: Les données sont persistées dans une base de données.
+  - id: file-upload
+    description: L'application reçoit, stocke ou traite des fichiers fournis par des utilisateurs.
+  - id: outbound-http
+    description: L'application appelle des URL ou des services externes.
+  - id: webhooks
+    description: L'application reçoit des callbacks ou des webhooks de tiers.
+  - id: messaging
+    description: L'application échange des messages ou des événements asynchrones.
+  - id: payments
+    description: L'application manipule des montants financiers, des paiements ou des flux à forte valeur.
+  - id: personal-data
+    description: L'application traite des données personnelles.
+  - id: admin-interface
+    description: L'application expose une interface ou des fonctions d'administration.
+  - id: iac
+    description: L'infrastructure est décrite en code (Terraform, manifestes Kubernetes, CloudFormation…).
+  - id: containers
+    description: L'application est livrée sous forme d'images de conteneur.

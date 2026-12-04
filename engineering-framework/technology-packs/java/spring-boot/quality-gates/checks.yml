@@ -1,0 +1,118 @@
+# Vérifications du pack java/spring-boot. Exécutées dans chaque composant détecté (scope: component).
+schema_version: 1
+checks:
+  - id: java.maven.verify
+    title: Build et tests Maven (verify)
+    domain: testing
+    controls: [CQ-BUILD-001, TST-UNIT-001, TST-INT-001]
+    severity: high
+    scope: component
+    when: {files_any: [pom.xml]}
+    tool:
+      name: maven
+      executables: ["./mvnw", "mvn"]
+      version_args: ["-v"]
+      version_regex: 'Apache Maven ([0-9]+\.[0-9]+\.[0-9]+)'
+      install_hint: https://maven.apache.org/install.html
+    run: {args: ["{exe}", "-B", "verify"], timeout_seconds: 3600}
+    result: {pass_exit_codes: [0], fail_exit_codes: [1]}
+
+  - id: java.maven.checkstyle
+    title: Checkstyle (Maven)
+    domain: code-quality
+    controls: [CQ-LINT-001]
+    severity: medium
+    scope: component
+    when: {files_any: [pom.xml]}
+    requires: {file_contains: {files: [pom.xml], any: [maven-checkstyle-plugin]}}
+    tool: {name: maven, executables: ["./mvnw", "mvn"], version_args: ["-v"], version_regex: 'Apache Maven ([0-9]+\.[0-9]+\.[0-9]+)'}
+    run: {args: ["{exe}", "-B", "checkstyle:check"], timeout_seconds: 1800}
+    result: {pass_exit_codes: [0], fail_exit_codes: [1]}
+
+  - id: java.maven.spotbugs
+    title: SpotBugs (Maven)
+    domain: code-quality
+    controls: [CQ-LINT-001]
+    severity: medium
+    scope: component
+    when: {files_any: [pom.xml]}
+    requires: {file_contains: {files: [pom.xml], any: [spotbugs-maven-plugin]}}
+    tool: {name: maven, executables: ["./mvnw", "mvn"], version_args: ["-v"], version_regex: 'Apache Maven ([0-9]+\.[0-9]+\.[0-9]+)'}
+    run: {args: ["{exe}", "-B", "compile", "spotbugs:check"], timeout_seconds: 2400}
+    result: {pass_exit_codes: [0], fail_exit_codes: [1]}
+
+  - id: java.maven.spotless
+    title: Formatage Spotless (Maven)
+    domain: code-quality
+    controls: [CQ-FMT-001]
+    severity: low
+    scope: component
+    when: {files_any: [pom.xml]}
+    requires: {file_contains: {files: [pom.xml], any: [spotless-maven-plugin]}}
+    tool: {name: maven, executables: ["./mvnw", "mvn"], version_args: ["-v"], version_regex: 'Apache Maven ([0-9]+\.[0-9]+\.[0-9]+)'}
+    run: {args: ["{exe}", "-B", "spotless:check"], timeout_seconds: 1200}
+    result: {pass_exit_codes: [0], fail_exit_codes: [1]}
+
+  - id: java.maven.dependency-check
+    title: OWASP Dependency-Check (Maven, seuil failBuildOnCVSS du projet)
+    domain: devsecops
+    controls: [DSO-SCA-001]
+    severity: high
+    scope: component
+    when: {files_any: [pom.xml]}
+    requires: {file_contains: {files: [pom.xml], any: [failBuildOnCVSS]}}
+    tool: {name: maven, executables: ["./mvnw", "mvn"], version_args: ["-v"], version_regex: 'Apache Maven ([0-9]+\.[0-9]+\.[0-9]+)'}
+    run: {args: ["{exe}", "-B", "dependency-check:check"], timeout_seconds: 3600}
+    result: {pass_exit_codes: [0], fail_exit_codes: [1]}
+
+  - id: java.gradle.build
+    title: Build et tests Gradle (build)
+    domain: testing
+    controls: [CQ-BUILD-001, TST-UNIT-001, TST-INT-001]
+    severity: high
+    scope: component
+    when: {files_any: [build.gradle, build.gradle.kts]}
+    tool:
+      name: gradle
+      executables: ["./gradlew", "gradle"]
+      version_args: ["--version"]
+      version_regex: 'Gradle ([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+      install_hint: https://gradle.org/install/
+    run: {args: ["{exe}", "build", "--console=plain"], timeout_seconds: 3600}
+    result: {pass_exit_codes: [0], fail_exit_codes: [1]}
+
+  - id: java.gradle.checkstyle
+    title: Checkstyle (Gradle)
+    domain: code-quality
+    controls: [CQ-LINT-001]
+    severity: medium
+    scope: component
+    when: {files_any: [build.gradle, build.gradle.kts]}
+    requires: {file_contains: {files: [build.gradle, build.gradle.kts], any: [checkstyle]}}
+    tool: {name: gradle, executables: ["./gradlew", "gradle"], version_args: ["--version"], version_regex: 'Gradle ([0-9]+\.[0-9]+(?:\.[0-9]+)?)'}
+    run: {args: ["{exe}", "checkstyleMain", "checkstyleTest", "--console=plain"], timeout_seconds: 1800}
+    result: {pass_exit_codes: [0], fail_exit_codes: [1]}
+
+  - id: java.gradle.spotbugs
+    title: SpotBugs (Gradle)
+    domain: code-quality
+    controls: [CQ-LINT-001]
+    severity: medium
+    scope: component
+    when: {files_any: [build.gradle, build.gradle.kts]}
+    requires: {file_contains: {files: [build.gradle, build.gradle.kts], any: [com.github.spotbugs]}}
+    tool: {name: gradle, executables: ["./gradlew", "gradle"], version_args: ["--version"], version_regex: 'Gradle ([0-9]+\.[0-9]+(?:\.[0-9]+)?)'}
+    run: {args: ["{exe}", "spotbugsMain", "--console=plain"], timeout_seconds: 2400}
+    result: {pass_exit_codes: [0], fail_exit_codes: [1]}
+
+  - id: java.gradle.spotless
+    title: Formatage Spotless (Gradle)
+    domain: code-quality
+    controls: [CQ-FMT-001]
+    severity: low
+    scope: component
+    when: {files_any: [build.gradle, build.gradle.kts]}
+    requires: {file_contains: {files: [build.gradle, build.gradle.kts], any: [com.diffplug.spotless]}}
+    tool: {name: gradle, executables: ["./gradlew", "gradle"], version_args: ["--version"], version_regex: 'Gradle ([0-9]+\.[0-9]+(?:\.[0-9]+)?)'}
+    run: {args: ["{exe}", "spotlessCheck", "--console=plain"], timeout_seconds: 1200}
+    result: {pass_exit_codes: [0], fail_exit_codes: [1]}

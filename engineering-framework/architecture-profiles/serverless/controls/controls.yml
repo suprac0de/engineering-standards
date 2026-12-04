@@ -1,0 +1,102 @@
+schema_version: 1
+controls:
+  - id: SLS-IAM-001
+    title: Permissions minimales par fonction
+    description: Chaque fonction s'exécute avec un rôle qui lui est propre et limité à ses besoins.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend, infrastructure], architectures: [serverless]}
+    requirement: >-
+      Un rôle d'exécution par fonction ; aucune action ni ressource générique (`*`) sans justification enregistrée ;
+      aucun accès administrateur ; les secrets sont lus depuis un gestionnaire de secrets.
+    verification:
+      mode: manual
+      method: Revoir les rôles déclarés dans l'IaC et le résultat de l'analyse de configuration (DSO-IAC-001).
+      expected_evidence: [access_configuration, config_scan_report]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V13.2.2}
+      - {source: OWASP-CHEATSHEETS, id: Serverless_FaaS_Security_Cheat_Sheet}
+    remediation: Créer un rôle par fonction et réduire les politiques aux actions et ressources nécessaires.
+    refines: [SEC-SECRET-002, SEC-CONF-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SLS-EVENT-001
+    title: Événements entrants traités comme non fiables
+    description: Toutes les sources de déclenchement, pas seulement HTTP, fournissent des données non fiables.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend], architectures: [serverless]}
+    requirement: >-
+      Chaque fonction valide la structure et le contenu de l'événement reçu (HTTP, file, stockage, flux) avant usage ;
+      l'origine de l'événement est vérifiée lorsque la plateforme le permet.
+    verification:
+      mode: manual
+      method: Pour chaque fonction, identifier les déclencheurs et vérifier la validation de l'événement et ses tests.
+      expected_evidence: [code_review_trace, negative_tests]
+    references:
+      - {source: OWASP-CHEATSHEETS, id: Serverless_FaaS_Security_Cheat_Sheet}
+    remediation: Valider chaque événement par un schéma et rejeter les événements non conformes.
+    refines: [SEC-INPUT-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SLS-IDEMP-001
+    title: Gestionnaires idempotents
+    description: La plateforme peut livrer un événement plusieurs fois ou rejouer une invocation en échec.
+    domain: reliability
+    severity: high
+    applicability: {level: baseline, components: [backend], architectures: [serverless]}
+    requirement: >-
+      Chaque fonction produisant un effet de bord est idempotente (clé de déduplication, écriture conditionnelle) ;
+      les échecs répétés aboutissent dans une destination de rejet surveillée.
+    verification:
+      mode: manual
+      method: Revoir les fonctions à effet de bord et les tests d'invocation en double ; vérifier la destination de rejet.
+      expected_evidence: [code_review_trace, concurrency_tests, alert_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V2.3.3}
+    remediation: Ajouter une clé d'idempotence persistée et une destination de rejet surveillée.
+    refines: [REL-IDEMP-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SLS-LIMITS-001
+    title: Limites d'exécution et de coût déclarées
+    description: Délai, mémoire et concurrence de chaque fonction sont bornés pour maîtriser disponibilité et coût.
+    domain: performance
+    severity: medium
+    applicability: {level: baseline, components: [backend, infrastructure], architectures: [serverless]}
+    requirement: >-
+      Chaque fonction déclare un délai d'exécution adapté (inférieur à celui de l'appelant), une mémoire et une
+      concurrence maximale ; une alerte de coût ou de volume d'invocations existe.
+    verification:
+      mode: manual
+      method: Lire la configuration des fonctions dans l'IaC et les alertes de la plateforme.
+      expected_evidence: [deployment_configuration, alert_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V15.1.3}
+    remediation: Déclarer les limites dans l'IaC et ajouter une alerte de coût.
+    refines: [PERF-RES-001, REL-TIMEOUT-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SLS-STATE-001
+    title: Fonctions sans état
+    description: Aucune donnée métier n'est conservée dans l'instance de fonction entre deux invocations.
+    domain: reliability
+    severity: medium
+    applicability: {level: baseline, components: [backend], architectures: [serverless]}
+    requirement: >-
+      L'état est conservé dans un stockage externe ; les caches en mémoire ne contiennent que des données
+      reconstructibles et ne mélangent jamais les données de deux utilisateurs.
+    verification:
+      mode: manual
+      method: Rechercher les variables globales mutables et les caches de niveau module dans le code des fonctions.
+      expected_evidence: [code_review_trace]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V15.4.1}
+    remediation: Déplacer l'état vers un stockage externe et limiter les caches à des données non sensibles reconstructibles.
+    refines: [REL-CONF-001]
+    status: implemented
+    since: 2.0.0

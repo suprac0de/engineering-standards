@@ -1,0 +1,129 @@
+# Modèle engineering-standards pour GitHub Actions : quality gate du framework dans un projet.
+#
+# À copier dans .github/workflows/engineering-standards.yml du projet (voir integrations/ci/README.md).
+# Prérequis : framework installé depuis une version publiée avec --track-project-config, et le dossier
+# engineering-framework/project/ (profil, verrou framework.lock, exceptions) versionné.
+#
+# Sécurité : jeton en lecture seule ; actions épinglées par SHA de commit ; aucune expression ${{ }} dans les
+# scripts (valeurs passées par variables d'environnement) ; framework récupéré à la version et au commit du verrou ;
+# PyYAML installé avec empreintes vérifiées ; aucun secret requis.
+name: engineering-standards
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engineering-standards-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ENGSTD_REPO_URL: https://github.com/suprac0de/engineering-standards.git
+  # true : un verdict INSUFFICIENT_EVIDENCE (preuves manquantes) ne bloque pas, pendant l'adoption seulement.
+  # Il reste signalé dans le journal et dans le rapport ; NO_GO bloque toujours.
+  ENGSTD_ALLOW_INSUFFICIENT_EVIDENCE: "false"
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # envoi du rapport SARIF vers GitHub code scanning
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Préparer Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # Ajouter ici la préparation de la chaîne de build du projet (JDK, Node…) si les checks doivent exécuter
+      # Maven, Gradle ou npm : sans elle, ces checks sont NOT_RUN. Épingler toute action ajoutée par SHA.
+
+      - name: Lire la version verrouillée du framework
+        id: lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          lock=engineering-framework/project/framework.lock
+          if [ ! -f "$lock" ]; then
+            echo "::error::$lock absent : installer le framework avec --track-project-config et versionner engineering-framework/project/"
+            exit 2
+          fi
+          field() { sed -n "s/^$1:[[:space:]]*\"\{0,1\}\([^\"]*\)\"\{0,1\}[[:space:]]*$/\1/p" "$lock" | head -n 1; }
+          ref=$(field ref)
+          commit=$(field commit)
+          if ! printf '%s' "$ref" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::$lock doit désigner une version publiée (ref vX.Y.Z) ; trouvé : $ref"
+            exit 2
+          fi
+          if ! printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::$lock : commit absent ou invalide"
+            exit 2
+          fi
+          echo "ref=$ref" >>"$GITHUB_OUTPUT"
+          echo "commit=$commit" >>"$GITHUB_OUTPUT"
+
+      - name: Récupérer le framework au commit verrouillé
+        shell: bash
+        env:
+          FRAMEWORK_REF: ${{ steps.lock.outputs.ref }}
+          FRAMEWORK_COMMIT: ${{ steps.lock.outputs.commit }}
+        run: |
+          set -euo pipefail
+          git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$FRAMEWORK_REF" -- "$ENGSTD_REPO_URL" "$RUNNER_TEMP/engstd"
+          actual=$(git -C "$RUNNER_TEMP/engstd" rev-parse HEAD)
+          if [ "$actual" != "$FRAMEWORK_COMMIT" ]; then
+            echo "::error::le tag $FRAMEWORK_REF pointe vers $actual alors que le verrou indique $FRAMEWORK_COMMIT"
+            exit 1
+          fi
+
+      - name: Installer le framework (version du verrou, commit vérifié)
+        shell: bash
+        env:
+          FRAMEWORK_COMMIT: ${{ steps.lock.outputs.commit }}
+          ENGSTD_INSTALL_REPO_URL: ${{ env.ENGSTD_REPO_URL }}
+        run: bash "$RUNNER_TEMP/engstd/scripts/install.sh" --expected-commit "$FRAMEWORK_COMMIT" "$GITHUB_WORKSPACE"
+
+      - name: Installer PyYAML (version et empreintes épinglées)
+        shell: bash
+        run: python -m pip install --disable-pip-version-check --no-deps --require-hashes -r engineering-framework/tools/requirements-ci.txt
+
+      - name: Quality gate
+        shell: bash
+        run: |
+          set +e
+          python engineering-framework/tools/engstd.py gate --out engstd-reports
+          code=$?
+          set -e
+          if [ "$code" -eq 3 ] && [ "$ENGSTD_ALLOW_INSUFFICIENT_EVIDENCE" = "true" ]; then
+            echo "::warning::verdict INSUFFICIENT_EVIDENCE toléré (ENGSTD_ALLOW_INSUFFICIENT_EVIDENCE=true) : preuves à compléter"
+            exit 0
+          fi
+          exit "$code"
+
+      - name: Conserver les rapports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: engineering-standards-reports
+          path: engstd-reports
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Envoyer le SARIF vers code scanning
+        # Les pull requests venant d'un fork n'ont pas le droit d'écrire les alertes : envoi ignoré pour elles.
+        if: always() && hashFiles('engstd-reports/**/report.sarif') != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: engstd-reports
+          category: engineering-standards

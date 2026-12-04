@@ -1,0 +1,15 @@
+# Exemple de validations humaines (schéma : core/schemas/approvals.schema.json).
+# Emplacement lu par le moteur : engineering-framework/project/approvals.yml
+#
+# Ce fichier est rempli et commité par les personnes habilitées (voir ownership dans le profil).
+# Le moteur et les agents ne créent jamais d'approbation. Une approbation ne lève aucun blocage :
+# un NO_GO reste NO_GO ; seule une exception de risque rend un blocage conditionnel.
+schema_version: 1
+approvals:
+  - role: release_approver
+    name: Responsable release
+    date: 2026-12-04
+    decision: approved_with_conditions     # approved | approved_with_conditions | rejected
+    scope: Version 1.4.0
+    commit: 3f2a1c9                         # préfixe du commit approuvé
+    notes: Sous réserve de l'exception EXC-2026-001.

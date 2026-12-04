@@ -1,0 +1,186 @@
+schema_version: 1
+controls:
+  - id: MSVC-JUSTIFY-001
+    title: Découpage en services justifié
+    description: Le découpage en microservices et la frontière de chaque service sont justifiés par un besoin d'indépendance réel.
+    domain: architecture
+    severity: medium
+    applicability: {level: baseline, components: [any], architectures: [microservices]}
+    requirement: >-
+      Un ADR justifie le style microservices (déploiement, mise à l'échelle, propriété d'équipe) et la frontière
+      de chaque service correspond à un contexte métier, pas à une couche technique.
+    verification:
+      mode: manual
+      method: Lire les ADR et la carte des services ; repérer les services qui changent toujours ensemble.
+      expected_evidence: [adr_documents]
+    references:
+      - {source: OWASP-CHEATSHEETS, id: Microservices_based_Security_Arch_Doc_Cheat_Sheet}
+    remediation: Documenter la justification ; fusionner les services qui ne sont jamais déployés séparément.
+    refines: [ARC-SIMPLE-001, ARC-ADR-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: MSVC-AUTH-001
+    title: Authentification de service à service
+    description: Les appels entre services sont authentifiés avec des identités propres à chaque service.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend], architectures: [microservices, hybrid]}
+    requirement: >-
+      Chaque appel inter-services est authentifié (mTLS, jetons à courte durée de vie émis pour le service) ; aucun
+      secret statique partagé entre services ; chaque identité de service n'a que les droits nécessaires.
+    verification:
+      mode: manual
+      method: Revoir la configuration des clients et serveurs inter-services, le maillage de services ou la passerelle, et la gestion des identités de service.
+      expected_evidence: [security_configuration, network_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V13.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V13.2.2}
+      - {source: OWASP-CHEATSHEETS, id: Microservices_Security_Cheat_Sheet}
+    remediation: Introduire une identité par service (mTLS ou jetons client credentials) et retirer les secrets partagés.
+    refines: [SEC-SECRET-002]
+    status: implemented
+    since: 2.0.0
+
+  - id: MSVC-AUTHZ-001
+    title: Autorisation dans chaque service, pas seulement à la passerelle
+    description: Chaque service applique ses propres règles d'autorisation à partir d'une identité propagée et vérifiée.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend], architectures: [microservices, hybrid]}
+    requirement: >-
+      Chaque service vérifie l'identité de l'utilisateur ou du service appelant et applique l'autorisation fonctionnelle
+      et objet ; la passerelle n'est pas l'unique point de contrôle ; l'identité propagée est signée et validée.
+    verification:
+      mode: manual
+      method: Pour chaque service exposant des opérations sensibles, vérifier les contrôles d'accès et les tests de refus, y compris par appel direct sans passerelle.
+      expected_evidence: [authorization_tests, code_review_trace]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V8.3.1}
+      - {source: OWASP-CHEATSHEETS, id: Microservices_Security_Cheat_Sheet}
+    remediation: Ajouter la vérification de l'identité propagée et les règles d'autorisation dans le service ; tester l'appel direct.
+    refines: [SEC-AUTHZ-001, SEC-AUTHZ-002]
+    status: implemented
+    since: 2.0.0
+
+  - id: MSVC-CONTRACT-001
+    title: Contrats versionnés et compatibilité vérifiée
+    description: Les API et événements publiés sont versionnés et leurs évolutions vérifiées contre les consommateurs.
+    domain: architecture
+    severity: high
+    applicability: {level: baseline, components: [backend], architectures: [microservices, hybrid]}
+    requirement: >-
+      Chaque contrat (OpenAPI, AsyncAPI, schéma d'événement) est versionné ; un changement incompatible exige une nouvelle
+      version et une période de coexistence ; la compatibilité est vérifiée automatiquement avant publication.
+    verification:
+      mode: manual
+      method: Vérifier la présence des contrats, de leur politique de version et d'un test de contrat ou d'une comparaison de schémas en CI.
+      expected_evidence: [api_contract, test_report]
+    references:
+      - {source: ISO-IEC-25010-2023, id: compatibility}
+    remediation: Publier les contrats, ajouter des tests de contrat consommateur et une règle de compatibilité en CI.
+    refines: [ARC-CONTRACT-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: MSVC-DATA-001
+    title: Une base de données par service
+    description: Aucun service n'écrit dans le schéma d'un autre service.
+    domain: architecture
+    severity: high
+    applicability: {level: conditional, components: [backend], architectures: [microservices], features_any: [database]}
+    requirement: Chaque service possède son schéma et ses identifiants de connexion ; le partage en lecture seule éventuel est documenté et limité.
+    verification:
+      mode: manual
+      method: Comparer les identifiants de connexion, schémas et migrations de chaque service.
+      expected_evidence: [deployment_configuration, code_review_trace]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V13.2.2}
+    remediation: Séparer les schémas et remplacer l'accès direct par une API ou des événements.
+    refines: [ARC-DATA-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: MSVC-RESIL-001
+    title: Délais, tentatives bornées et disjoncteurs sur les appels inter-services
+    description: Une défaillance d'un service ne se propage pas en cascade.
+    domain: reliability
+    severity: high
+    applicability: {level: baseline, components: [backend], architectures: [microservices, hybrid]}
+    requirement: >-
+      Chaque client inter-services définit un délai de connexion et de réponse, un nombre de tentatives borné avec
+      attente exponentielle pour les seules opérations idempotentes, et un disjoncteur ou une dégradation prévue.
+    verification:
+      mode: manual
+      method: Revoir la configuration des clients HTTP et de messagerie ; vérifier les tests de résilience (service lent ou indisponible).
+      expected_evidence: [runtime_configuration, resilience_tests]
+    references:
+      - {source: OWASP-CHEATSHEETS, id: Microservices_Security_Cheat_Sheet}
+      - {source: ISO-IEC-25010-2023, id: reliability}
+    remediation: Configurer délais, tentatives et disjoncteurs ; ajouter un test qui simule un service lent.
+    refines: [REL-TIMEOUT-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: MSVC-MSG-001
+    title: Consommateurs idempotents, messages empoisonnés et compensation
+    description: Le traitement des messages tolère la livraison multiple et les échecs partiels.
+    domain: reliability
+    severity: high
+    applicability: {level: conditional, components: [backend], architectures: [microservices, hybrid], features_any: [messaging]}
+    requirement: >-
+      Chaque consommateur est idempotent (clé de déduplication) ; les messages en échec répété vont dans une file
+      de rejet surveillée ; les opérations métier réparties sur plusieurs services ont une compensation définie (saga).
+    verification:
+      mode: manual
+      method: Revoir les consommateurs, la configuration des files de rejet et les tests de livraison en double.
+      expected_evidence: [code_review_trace, concurrency_tests, alert_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V2.3.3}
+      - {source: ISO-IEC-25010-2023, id: reliability}
+    remediation: Ajouter une clé d'idempotence, une file de rejet surveillée et un test de double livraison.
+    refines: [REL-IDEMP-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: MSVC-TRACE-001
+    title: Traçage distribué et corrélation
+    description: Une requête peut être suivie à travers tous les services qu'elle traverse.
+    domain: observability
+    severity: medium
+    applicability: {level: baseline, components: [backend], architectures: [microservices, hybrid]}
+    requirement: >-
+      Un identifiant de trace est propagé (W3C Trace Context ou équivalent) par les appels HTTP et les messages, et
+      présent dans chaque entrée de journal ; les horloges sont synchronisées et les horodatages en UTC.
+    verification:
+      mode: manual
+      method: Suivre une requête de bout en bout dans l'outil de traçage ou les journaux d'un environnement de test.
+      expected_evidence: [log_sample, runtime_observation]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V16.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V16.2.2}
+    remediation: Instrumenter les services (OpenTelemetry par exemple) et inclure l'identifiant de trace dans le format de journal.
+    refines: [OBS-LOG-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: MSVC-NET-001
+    title: Exposition réseau minimale
+    description: Seuls les points d'entrée prévus sont joignables depuis l'extérieur ; les flux internes sont restreints.
+    domain: security
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [backend, infrastructure], architectures: [microservices, hybrid]}
+    requirement: >-
+      Les services internes ne sont pas exposés publiquement ; les flux autorisés entre services sont déclarés
+      (politiques réseau, groupes de sécurité) ; les flux sortants vers l'extérieur sont limités à une liste autorisée.
+    verification:
+      mode: manual
+      method: Revoir les politiques réseau, l'IaC et la configuration d'entrée ; tenter un accès direct à un service interne depuis l'extérieur en environnement de test.
+      expected_evidence: [network_configuration, runtime_observation]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V13.2.4}
+      - {source: OWASP-CHEATSHEETS, id: Kubernetes_Security_Cheat_Sheet}
+    remediation: Ajouter des politiques réseau par défaut restrictives et n'exposer que la passerelle.
+    refines: [SEC-CONF-001]
+    status: implemented
+    since: 2.0.0

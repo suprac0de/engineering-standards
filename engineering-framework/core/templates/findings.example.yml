@@ -1,0 +1,40 @@
+# Exemple de fichier de findings (schéma : core/schemas/finding.schema.json).
+# Produit par un audit (humain ou agent), puis passé au moteur :
+#   python3 engineering-framework/tools/engstd.py report --kind security-audit --findings <ce fichier> --evaluations <…>
+# Valeurs fictives : ne pas copier telles quelles.
+schema_version: 1
+findings:
+  - id: SEC-2026-001
+    control_id: SEC-AUTHZ-002
+    title: Lecture d'une commande sans vérification du propriétaire
+    domain: security
+    severity: high
+    confidence: high              # constaté et reproduit
+    location: {file: src/main/java/com/example/orders/OrderController.java, line: 42, endpoint: "GET /api/orders/{id}"}
+    description: Le service charge la commande par identifiant sans comparer son propriétaire à l'utilisateur authentifié.
+    impact: Un client authentifié peut lire les commandes d'autres clients en devinant des identifiants séquentiels.
+    evidence:
+      - "OrderService.findById (ligne 42) : aucun filtre sur customerId"
+      - "Test d'intégration ajouté localement : un second utilisateur obtient 200 au lieu de 404"
+    reproduction: "Avec deux comptes de test, appeler GET /api/orders/{id} du premier avec le jeton du second."
+    recommendation: Filtrer par propriétaire dans la requête (findByIdAndCustomerId) et renvoyer 404 sinon.
+    regression_test: "OrderAccessIT.shouldNotReadAnotherCustomersOrder"
+    status: OPEN
+    source: agent
+    owner: null
+    created_at: 2026-12-04
+
+  - id: SEC-2026-002
+    control_id: SEC-LOG-001
+    title: Possible journalisation du corps des requêtes de paiement
+    domain: security
+    severity: medium
+    confidence: low               # hypothèse : configuration de production non vue
+    location: {file: src/main/resources/logback-spring.xml, line: 18}
+    description: Un logger en DEBUG sur le paquet web pourrait journaliser les corps de requête ; le niveau en production n'a pas été vérifié.
+    impact: Fuite de données de paiement dans les journaux si le niveau DEBUG est actif en production.
+    evidence: ["logback-spring.xml ligne 18 : niveau DEBUG sans profil"]
+    recommendation: Vérifier le niveau effectif en production ; restreindre DEBUG aux profils de développement.
+    status: OPEN
+    source: agent
+    created_at: 2026-12-04

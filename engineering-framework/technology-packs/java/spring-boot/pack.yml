@@ -1,0 +1,45 @@
+schema_version: 1
+id: java/spring-boot
+title: Java / Spring Boot / Spring Security
+version: 2.0.0
+status: implemented
+component: backend
+control_prefix: SPRING
+description: >-
+  Raffinements Spring des contrôles du Core (Spring Security, Spring Data, Actuator, configuration)
+  et vérifications Maven/Gradle.
+technologies:
+  - {name: java, supported: ">=17", note: "Spring Boot 3 exige Java 17."}
+  - {name: spring_boot, supported: ">=3.0 <5.0", note: "Spring Boot 2.x : non validé (hors support open source)."}
+depends_on: []
+detection:
+  markers:
+    - {file: pom.xml, contains_any: ["org.springframework.boot", "spring-boot"]}
+    - {file: build.gradle, contains_any: ["org.springframework.boot"]}
+    - {file: build.gradle.kts, contains_any: ["org.springframework.boot"]}
+  alternatives: [pom.xml, build.gradle, build.gradle.kts]
+  versions:
+    - {name: java, file: pom.xml, regex: '<java\.version>\s*([0-9][0-9.]*)\s*<'}
+    - {name: java, file: pom.xml, regex: '<maven\.compiler\.release>\s*([0-9]+)\s*<'}
+    - {name: java, file: build.gradle, regex: 'JavaLanguageVersion\.of\(\s*([0-9]+)\s*\)'}
+    - {name: java, file: build.gradle.kts, regex: 'JavaLanguageVersion\.of\(\s*([0-9]+)\s*\)'}
+    - {name: spring_boot, file: pom.xml, regex: '<artifactId>\s*spring-boot-starter-parent\s*</artifactId>\s*<version>\s*([0-9][^<\s]*)\s*</version>'}
+    - {name: spring_boot, file: build.gradle, regex: 'org\.springframework\.boot[''"]\)?\s+version\s+[''"]([0-9][^''"]*)[''"]'}
+    - {name: spring_boot, file: build.gradle.kts, regex: 'org\.springframework\.boot[''"]\)?\s+version\s+[''"]([0-9][^''"]*)[''"]'}
+controls_files: [controls/controls.yml]
+checks_files: [quality-gates/checks.yml]
+tools:
+  - {name: Maven / Maven Wrapper, purpose: "Build, tests (verify)", url: "https://maven.apache.org/wrapper/"}
+  - {name: Gradle / Gradle Wrapper, purpose: "Build, tests (build)", url: "https://docs.gradle.org/current/userguide/gradle_wrapper.html"}
+  - {name: Checkstyle, purpose: "Conventions et lint (maven-checkstyle-plugin / plugin Gradle checkstyle)", url: "https://maven.apache.org/plugins/maven-checkstyle-plugin/"}
+  - {name: SpotBugs, purpose: "Analyse statique de bytecode (+ Find Security Bugs pour la sécurité)", url: "https://spotbugs.github.io/"}
+  - {name: Spotless, purpose: "Formatage vérifié", url: "https://github.com/diffplug/spotless"}
+  - {name: OWASP Dependency-Check, purpose: "Dépendances vulnérables (si failBuildOnCVSS est configuré)", url: "https://dependency-check.github.io/DependencyCheck/"}
+  - {name: ArchUnit / Spring Modulith, purpose: "Fitness functions d'architecture dans les tests", url: "https://www.archunit.org/"}
+  - {name: JaCoCo, purpose: "Couverture de tests", url: "https://www.jacoco.org/jacoco/"}
+documents: [README.md, checklists/backend.md, audits/review-guide.md]
+limitations:
+  - "Les checks Maven/Gradle n'analysent pas les résultats : PASS signifie que la commande a réussi avec la configuration du projet (seuils, règles)."
+  - "Le check Dependency-Check n'est exécuté que si `failBuildOnCVSS` est configuré ; sinon il serait toujours vert et n'apporterait aucune preuve."
+  - "La détection des versions par expressions régulières ne lit pas les versions héritées d'un BOM ni d'un catalogue de versions Gradle (libs.versions.toml)."
+  - "Le wrapper (mvnw, gradlew) doit être exécutable ; sinon l'outil global est utilisé s'il existe, faute de quoi le check est NOT_RUN."

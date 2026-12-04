@@ -1,0 +1,262 @@
+schema_version: 1
+controls:
+  - id: SPRING-SEC-001
+    title: SecurityFilterChain refusant par défaut, ordre des règles maîtrisé
+    description: La chaîne de filtres déclare explicitement les accès publics et se termine par une règle qui exige l'authentification ou refuse tout le reste.
+    domain: security
+    severity: critical
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      Chaque `SecurityFilterChain` se termine par `anyRequest().authenticated()` ou `anyRequest().denyAll()` ;
+      les `requestMatchers` sont ordonnés du plus spécifique au plus général ; aucun `permitAll()` large
+      (`/**`, `/api/**`) sans justification ; les chaînes multiples ont un `securityMatcher` et un ordre explicites.
+    verification:
+      mode: manual
+      method: Lire chaque bean SecurityFilterChain, reconstituer l'ordre effectif des règles et le confronter à l'inventaire des endpoints et aux tests MockMvc/WebTestClient.
+      expected_evidence: [security_configuration, authorization_tests]
+    references:
+      - {source: SPRING-SECURITY-REF, id: servlet/authorization/authorize-http-requests}
+      - {source: OWASP-ASVS-5.0.0, id: V8.2.1}
+    remediation: Ajouter la règle finale, resserrer les `permitAll()` et tester chaque endpoint public et protégé.
+    refines: [SEC-AUTHZ-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-SEC-002
+    title: Sécurité au niveau méthode activée sur les cas d'usage sensibles
+    description: Les règles d'URL ne suffisent pas ; les services et cas d'usage sensibles portent leur propre contrôle d'accès.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      `@EnableMethodSecurity` activé ; `@PreAuthorize`/`@PostAuthorize` (ou contrôle explicite) sur les méthodes de
+      service sensibles, y compris la vérification de propriété de l'objet (ex. expression appelant un bean d'autorisation).
+    verification:
+      mode: manual
+      method: Rechercher les méthodes de service publiques manipulant des ressources protégées et vérifier leur annotation ou leur contrôle explicite.
+      expected_evidence: [code_review_trace, authorization_tests]
+    references:
+      - {source: SPRING-SECURITY-REF, id: servlet/authorization/method-security}
+      - {source: OWASP-ASVS-5.0.0, id: V8.2.2}
+    remediation: Activer la sécurité de méthode et protéger chaque cas d'usage sensible, avec un test de refus par méthode.
+    refines: [SEC-AUTHZ-001, SEC-AUTHZ-002]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-SEC-003
+    title: Endpoints Actuator exposés au strict nécessaire et protégés
+    description: Seuls les endpoints Actuator utiles sont exposés, et les endpoints sensibles exigent une autorisation.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      `management.endpoints.web.exposure.include` liste explicitement les endpoints (jamais `*` en production) ;
+      `env`, `heapdump`, `threaddump`, `configprops`, `loggers` et `shutdown` ne sont pas exposés sans authentification ;
+      détails de santé réservés aux appelants autorisés ; port de gestion séparé si possible.
+    verification:
+      mode: manual
+      method: Lire les propriétés de gestion de chaque profil de configuration et la règle de sécurité appliquée aux endpoints de gestion.
+      expected_evidence: [deployment_configuration, security_configuration]
+    references:
+      - {source: SPRING-BOOT-REF, id: actuator/endpoints}
+      - {source: OWASP-ASVS-5.0.0, id: V13.4.5}
+    remediation: Restreindre l'exposition par profil et protéger les endpoints de gestion par une chaîne de sécurité dédiée.
+    refines: [SEC-CONF-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-SEC-004
+    title: Protection CSRF conservée ou désactivation justifiée
+    description: La protection CSRF de Spring Security n'est pas désactivée par réflexe.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [cookie-sessions]}
+    requirement: Avec une authentification par cookie, CSRF reste actif (dépôt de jeton adapté au client SPA) ; tout `csrf.disable()` est justifié par le transport réel des credentials et documenté.
+    verification:
+      mode: manual
+      method: Rechercher la configuration CSRF et la confronter au mode d'authentification ; vérifier un test de requête sans jeton rejetée.
+      expected_evidence: [security_configuration, csrf_tests]
+    references:
+      - {source: SPRING-SECURITY-REF, id: servlet/exploits/csrf}
+      - {source: OWASP-ASVS-5.0.0, id: V3.5.1}
+    remediation: Réactiver CSRF avec un dépôt de jeton cookie lisible par le client SPA et la gestion correspondante côté frontend.
+    refines: [SEC-CSRF-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-SEC-005
+    title: Configuration CORS explicite et restrictive
+    description: La politique CORS est définie par un CorsConfigurationSource explicite, par environnement.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [browser-clients, public-api]}
+    requirement: Origines autorisées listées par environnement ; jamais `allowedOrigins("*")` ni `allowedOriginPatterns("*")` avec `allowCredentials(true)` ; méthodes et en-têtes limités.
+    verification:
+      mode: manual
+      method: Lire la configuration CORS (bean, annotations `@CrossOrigin`) et sa source de valeurs par environnement.
+      expected_evidence: [security_configuration]
+    references:
+      - {source: SPRING-SECURITY-REF, id: servlet/integrations/cors}
+      - {source: OWASP-ASVS-5.0.0, id: V3.4.2}
+    remediation: Centraliser la configuration CORS dans un bean alimenté par la configuration externe et retirer les `@CrossOrigin` dispersés.
+    refines: [SEC-CORS-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-SEC-006
+    title: Resource server JWT configuré avec émetteur, audience et algorithmes
+    description: Le décodeur JWT valide l'émetteur, l'audience et les algorithmes attendus, à partir d'une source de clés de confiance.
+    domain: security
+    severity: critical
+    applicability: {level: conditional, components: [backend], features_any: [token-auth]}
+    requirement: >-
+      `issuer-uri` ou `jwk-set-uri` configurés ; validateur d'audience ajouté ; algorithmes de signature restreints ;
+      aucun décodeur acceptant des jetons non signés ; conversion des autorités revue.
+    verification:
+      mode: manual
+      method: Lire la configuration du resource server et les validateurs du JwtDecoder ; vérifier les tests de jetons expiré, mal signé et de mauvaise audience.
+      expected_evidence: [token_validation_configuration, authentication_tests]
+    references:
+      - {source: SPRING-SECURITY-REF, id: servlet/oauth2/resource-server/jwt}
+      - {source: OWASP-ASVS-5.0.0, id: V9.2.3}
+    remediation: Ajouter les validateurs d'émetteur et d'audience au JwtDecoder et les tests négatifs.
+    refines: [SEC-TOKEN-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-SEC-007
+    title: PasswordEncoder adaptatif, jamais NoOpPasswordEncoder
+    description: Les mots de passe locaux sont encodés par l'encodeur délégant de Spring Security.
+    domain: security
+    severity: critical
+    applicability: {level: conditional, components: [backend], features_any: [local-passwords]}
+    requirement: Bean `PasswordEncoder` issu de `PasswordEncoderFactories.createDelegatingPasswordEncoder()` ou encodeur adaptatif équivalent ; `NoOpPasswordEncoder` et `StandardPasswordEncoder` interdits.
+    verification:
+      mode: manual
+      method: Rechercher les beans PasswordEncoder et les usages des encodeurs dépréciés (recherche textuelle, SAST si configuré), puis revue.
+      expected_evidence: [password_encoder_configuration]
+    references:
+      - {source: SPRING-SECURITY-REF, id: features/authentication/password-storage}
+      - {source: OWASP-ASVS-5.0.0, id: V11.4.2}
+    remediation: Remplacer l'encodeur par l'encodeur délégant et ré-encoder à la prochaine connexion.
+    refines: [SEC-AUTHN-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-SEC-008
+    title: Pas de requêtes concaténées ni de SpEL évaluée sur des entrées
+    description: Les requêtes JPA/JDBC et les expressions SpEL ne sont pas construites à partir de données non fiables.
+    domain: security
+    severity: critical
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      `@Query` et `createQuery`/`createNativeQuery` utilisent des paramètres liés ; `JdbcTemplate` avec paramètres ;
+      tri et colonnes dynamiques par liste blanche ; aucun `SpelExpressionParser.parseExpression` sur une entrée utilisateur.
+    verification:
+      mode: manual
+      method: Recherche ciblée des constructions de requêtes par concaténation et des évaluations SpEL ; le SAST du Core (SEC-INJ-001) complète.
+      expected_evidence: [sast_report, code_review_trace]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V1.2.4}
+      - {source: OWASP-ASVS-5.0.0, id: V1.3.2}
+      - {source: OWASP-CHEATSHEETS, id: Injection_Prevention_in_Java_Cheat_Sheet}
+    remediation: Passer en paramètres liés ou en Criteria API ; supprimer l'évaluation SpEL d'entrées.
+    refines: [SEC-INJ-001, SEC-INJ-002]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-ERR-001
+    title: Modèle d'erreur unique, sans trace de pile exposée
+    description: Les exceptions sont traduites par un gestionnaire global vers un modèle d'erreur unique.
+    domain: security
+    severity: medium
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      `@RestControllerAdvice` (ou ProblemDetail, RFC 9457, si déjà utilisé) ; `server.error.include-stacktrace`
+      et `include-message` à `never` en production ; aucun second format d'erreur concurrent.
+    verification:
+      mode: manual
+      method: Lire le gestionnaire global et les propriétés `server.error.*` par profil ; provoquer une erreur en environnement de test.
+      expected_evidence: [code_review_trace, deployment_configuration]
+    references:
+      - {source: RFC, id: RFC9457}
+      - {source: OWASP-ASVS-5.0.0, id: V16.5.1}
+    remediation: Centraliser la traduction des exceptions et fixer les propriétés d'erreur par profil.
+    refines: [SEC-ERR-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-TX-001
+    title: Transactions définies dans la couche application
+    description: Les frontières transactionnelles sont posées sur les cas d'usage, pas sur les contrôleurs ni les dépôts par défaut.
+    domain: architecture
+    severity: medium
+    applicability: {level: conditional, components: [backend], features_any: [database]}
+    requirement: "`@Transactional` sur les services applicatifs ; lecture seule (`readOnly = true`) pour les requêtes ; pas d'appel réseau long dans une transaction ; propagation explicite si non standard."
+    verification:
+      mode: manual
+      method: Rechercher les annotations `@Transactional` et leur placement ; vérifier les appels externes dans les méthodes transactionnelles.
+      expected_evidence: [code_review_trace]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V2.3.3}
+    remediation: Déplacer les transactions vers les services applicatifs et sortir les appels externes des transactions.
+    refines: [ARC-LAYER-001, REL-IDEMP-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-TEST-001
+    title: Tests de sécurité Spring pour chaque endpoint protégé
+    description: Les endpoints protégés sont testés avec spring-security-test pour les cas de refus.
+    domain: testing
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [authentication]}
+    requirement: Tests MockMvc/WebTestClient avec utilisateurs simulés (`@WithMockUser`, post-processeurs `jwt()`/`user()`) couvrant anonyme, mauvais rôle, mauvais propriétaire et mauvais tenant.
+    verification:
+      mode: manual
+      method: Confronter les contrôleurs protégés aux classes de test de sécurité.
+      expected_evidence: [authorization_tests]
+    references:
+      - {source: SPRING-SECURITY-REF, id: servlet/test/mockmvc/setup}
+      - {source: OWASP-ASVS-5.0.0, id: V8.2.2}
+    remediation: Ajouter un test de refus paramétré par endpoint.
+    refines: [TST-AUTHZ-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-MONEY-001
+    title: BigDecimal pour les montants
+    description: Les montants sont représentés en BigDecimal (ou en entiers d'unité minimale) de l'API à la base.
+    domain: code-quality
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [payments]}
+    requirement: Aucun `double`/`float` pour un montant ; `RoundingMode` explicite ; colonne décimale de précision adaptée ; sérialisation JSON sans perte.
+    verification:
+      mode: manual
+      method: Tracer les champs monétaires dans les DTO, entités, calculs et colonnes.
+      expected_evidence: [code_review_trace, unit_tests]
+    references:
+      - {source: CWE, id: CWE-1339}
+    remediation: Migrer vers BigDecimal avec arrondi explicite et tests sur les grands montants.
+    refines: [CQ-MONEY-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: SPRING-OPS-001
+    title: Pools et délais bornés (HikariCP, clients HTTP)
+    description: Les pools de connexions et les clients HTTP ont des tailles et des délais explicites.
+    domain: reliability
+    severity: medium
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      `spring.datasource.hikari.*` dimensionné ; délais de connexion et de lecture sur RestClient/WebClient/RestTemplate ;
+      exécuteurs `@Async` bornés ; arrêt gracieux (`server.shutdown=graceful`).
+    verification:
+      mode: manual
+      method: Lire la configuration des pools, des clients HTTP et des exécuteurs.
+      expected_evidence: [runtime_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V13.1.2}
+    remediation: Fixer explicitement tailles et délais, et activer l'arrêt gracieux.
+    refines: [PERF-RES-001, REL-TIMEOUT-001, REL-SHUTDOWN-001]
+    status: implemented
+    since: 2.0.0

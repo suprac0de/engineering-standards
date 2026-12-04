@@ -1,0 +1,100 @@
+schema_version: 1
+controls:
+  - id: SEC-AUTHN-001
+    title: Stockage sécurisé des mots de passe
+    description: Les mots de passe ne sont jamais stockés en clair ni chiffrés de manière réversible.
+    domain: security
+    severity: critical
+    applicability: {level: conditional, components: [backend], features_any: [local-passwords]}
+    requirement: >-
+      Les mots de passe sont stockés avec une fonction de dérivation de clé dédiée et coûteuse
+      (Argon2id, scrypt, bcrypt ou PBKDF2 avec paramètres conformes aux recommandations en vigueur).
+    verification:
+      mode: automated_and_manual
+      method: >-
+        Vérifier l'encodeur de mots de passe configuré et ses paramètres ; rechercher tout encodeur
+        « no-op », haché simple (MD5/SHA-*) ou chiffrement réversible ; vérifier un test d'authentification.
+      expected_evidence: [password_encoder_configuration, authentication_tests]
+      checks: [core.sast.semgrep]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V11.4.2}
+      - {source: CWE, id: CWE-916}
+      - {source: CWE, id: CWE-256}
+      - {source: OWASP-CHEATSHEETS, id: Password_Storage_Cheat_Sheet}
+    remediation: >-
+      Utiliser l'encodeur adaptatif du framework (ex. DelegatingPasswordEncoder de Spring Security) et
+      prévoir la migration progressive des empreintes existantes à la connexion.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-AUTHN-002
+    title: Protection contre la force brute et le bourrage d'identifiants
+    description: Les points d'authentification résistent aux tentatives automatisées.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [authentication]}
+    requirement: >-
+      Les tentatives d'authentification sont limitées (débit, verrouillage progressif ou défi adaptatif)
+      selon une stratégie documentée, sans permettre l'énumération des comptes.
+    verification:
+      mode: manual
+      method: Vérifier la stratégie documentée et sa mise en œuvre (configuration, passerelle, fournisseur d'identité) ; tester la réponse à des échecs répétés sur un environnement autorisé.
+      expected_evidence: [security_documentation, rate_limit_configuration, test_result]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V6.1.1}
+      - {source: OWASP-ASVS-5.0.0, id: V6.3.1}
+      - {source: OWASP-API-TOP10-2023, id: "API2:2023"}
+      - {source: CWE, id: CWE-307}
+      - {source: OWASP-CHEATSHEETS, id: Authentication_Cheat_Sheet}
+    remediation: Mettre en place une limitation par compte et par origine, des messages d'erreur uniformes et une alerte sur les pics d'échecs.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-SESS-001
+    title: Cycle de vie des sessions et jetons maîtrisé
+    description: Les sessions et jetons ont une durée de vie définie, sont renouvelés à l'authentification et réellement invalidés à la déconnexion.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [authentication]}
+    requirement: >-
+      Expiration d'inactivité et durée maximale définies ; nouveau jeton émis à chaque authentification ;
+      déconnexion, désactivation de compte ou révocation empêchent toute réutilisation ; vérification côté serveur.
+    verification:
+      mode: manual
+      method: Vérifier la configuration des durées, la régénération à la connexion, l'invalidation à la déconnexion et la stratégie de révocation des jetons.
+      expected_evidence: [session_configuration, authentication_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V7.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V7.2.4}
+      - {source: OWASP-ASVS-5.0.0, id: V7.4.1}
+      - {source: OWASP-ASVS-5.0.0, id: V7.4.2}
+      - {source: CWE, id: CWE-613}
+      - {source: OWASP-CHEATSHEETS, id: Session_Management_Cheat_Sheet}
+    remediation: Définir et tester les durées de vie, régénérer l'identifiant de session à la connexion, prévoir une révocation (liste de refus ou durée courte avec rafraîchissement).
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-TOKEN-001
+    title: Validation complète des jetons auto-porteurs
+    description: Un jeton (JWT ou équivalent) n'est accepté qu'après vérification de sa signature, de son algorithme, de sa validité temporelle, de son émetteur et de son audience.
+    domain: security
+    severity: critical
+    applicability: {level: conditional, components: [backend], features_any: [token-auth]}
+    requirement: >-
+      Signature vérifiée avec une clé issue d'une source de confiance préconfigurée ; liste blanche
+      d'algorithmes (jamais `none`) ; `exp`/`nbf` vérifiés ; émetteur et audience vérifiés ; rotation des clés prévue.
+    verification:
+      mode: manual
+      method: Inspecter la configuration du décodeur de jetons et les tests rejetant un jeton expiré, mal signé, d'une autre audience ou d'un autre émetteur.
+      expected_evidence: [token_validation_configuration, authentication_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V9.1.1}
+      - {source: OWASP-ASVS-5.0.0, id: V9.1.2}
+      - {source: OWASP-ASVS-5.0.0, id: V9.1.3}
+      - {source: OWASP-ASVS-5.0.0, id: V9.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V9.2.3}
+      - {source: CWE, id: CWE-347}
+      - {source: OWASP-CHEATSHEETS, id: JSON_Web_Token_Cheat_Sheet}
+    remediation: Configurer explicitement émetteur, audience, algorithmes et source de clés (JWKS) ; ajouter les tests négatifs correspondants.
+    status: implemented
+    since: 2.0.0

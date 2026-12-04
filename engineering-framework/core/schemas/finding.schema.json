@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fichier de findings",
+  "type": "object",
+  "required": ["schema_version", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}}
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": ["id", "title", "domain", "severity", "confidence", "description", "impact", "evidence", "recommendation", "status", "source", "created_at"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"},
+        "control_id": {"type": ["string", "null"]},
+        "check_id": {"type": ["string", "null"]},
+        "title": {"type": "string", "minLength": 3},
+        "domain": {"enum": ["security", "code-quality", "architecture", "performance", "testing", "reliability", "observability", "documentation", "devsecops", "maintainability"]},
+        "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+        "confidence": {"enum": ["high", "medium", "low"]},
+        "location": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "file": {"type": "string"},
+            "line": {"type": ["integer", "null"], "minimum": 1},
+            "end_line": {"type": ["integer", "null"], "minimum": 1},
+            "component": {"type": "string"},
+            "endpoint": {"type": "string"}
+          }
+        },
+        "description": {"type": "string", "minLength": 3},
+        "impact": {"type": "string", "minLength": 3},
+        "evidence": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}},
+        "reproduction": {"type": "string"},
+        "recommendation": {"type": "string", "minLength": 3},
+        "regression_test": {"type": "string"},
+        "status": {"enum": ["OPEN", "FIXED", "ACCEPTED", "FALSE_POSITIVE"]},
+        "status_justification": {"type": "string"},
+        "exception_id": {"type": ["string", "null"]},
+        "source": {"enum": ["tool", "agent", "human"]},
+        "tool": {"type": "string"},
+        "fingerprint": {"type": "string"},
+        "owner": {"type": ["string", "null"]},
+        "created_at": {"type": "string", "format": "date-time-or-date"},
+        "updated_at": {"type": ["string", "null"], "format": "date-time-or-date"},
+        "exception_expiry": {"type": ["string", "null"], "format": "date"}
+      }
+    }
+  }
+}

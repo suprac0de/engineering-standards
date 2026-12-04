@@ -1,0 +1,67 @@
+# Modèle de risque : calcule un niveau de risque explicable à partir du profil projet.
+#
+# Méthode : niveau = MAXIMUM des niveaux de chaque facteur, puis application des règles d'escalade.
+# Aucune pondération additive opaque : chaque facteur renseigné est cité dans la justification.
+# Une valeur non renseignée (REPLACE_ME ou absente) vaut `unknown_value_tier`, signalée comme hypothèse :
+# l'absence d'information ne réduit jamais les exigences.
+schema_version: 1
+description: Modèle de risque V2 (niveau maximal des facteurs + escalades).
+tiers: [low, moderate, high, critical]
+unknown_value_tier: high
+factors:
+  - id: business_criticality
+    fact: project.business_criticality
+    label: Criticité métier
+    mapping: {low: low, medium: moderate, high: high, critical: critical}
+  - id: data_classification
+    fact: project.data_classification
+    label: Classification des données
+    mapping: {public: low, internal: low, confidential: high, restricted: critical}
+  - id: network_exposure
+    fact: project.network_exposure
+    label: Exposition réseau
+    mapping: {isolated: low, internal: low, partner: moderate, internet: moderate}
+  - id: availability_target
+    fact: project.availability_target
+    label: Disponibilité attendue
+    mapping: {best-effort: low, business-hours: low, high: moderate, critical: high}
+  - id: regulatory
+    fact: project.regulated_or_contractual_requirements
+    label: Exigences réglementaires ou contractuelles
+    mapping: {}
+    non_empty_list_tier: high
+    empty_list_tier: low
+escalations:
+  - id: internet-confidential
+    when:
+      - {fact: project.network_exposure, in: [internet]}
+      - {fact: project.data_classification, in: [confidential, restricted]}
+    min_tier: high
+    explanation: Données confidentielles ou restreintes exposées sur internet.
+  - id: internet-restricted
+    when:
+      - {fact: project.network_exposure, in: [internet]}
+      - {fact: project.data_classification, in: [restricted]}
+    min_tier: critical
+    explanation: Données restreintes exposées sur internet.
+  - id: multi-tenant
+    when:
+      - {fact: project.multi_tenant, in: [true]}
+    min_tier: high
+    explanation: Application multi-tenant (risque de fuite entre clients).
+  - id: payments
+    when:
+      - {fact: project.features, in: [payments]}
+    min_tier: high
+    explanation: Flux financiers ou à forte valeur.
+  - id: internet-personal-data
+    when:
+      - {fact: project.network_exposure, in: [internet]}
+      - {fact: project.features, in: [personal-data]}
+    min_tier: high
+    explanation: Données personnelles exposées sur internet.
+default_policy_by_tier:
+  low: internal
+  moderate: default
+  high: default
+  critical: strict

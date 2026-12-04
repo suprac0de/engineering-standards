@@ -1,0 +1,36 @@
+profile_version: 2
+project:
+  name: "shop-demo"
+  description: "Boutique fictive de démonstration"
+  application_type: "api"
+  business_criticality: "medium"
+  data_classification: "confidential"
+  network_exposure: "internet"
+  users: "clients grand public (fictif)"
+  availability_target: "business-hours"
+  multi_tenant: false
+  regulated_or_contractual_requirements: []
+  environments: ["dev", "production"]
+  features: ["authentication", "token-auth", "database", "public-api", "personal-data"]
+  components: "auto"
+  reporting_language: "fr"
+stack:
+  technology_packs: "auto"
+deployment:
+  containerized: false
+architecture:
+  style: "modular-monolith"
+  internal_structure: "layered"
+  modules: ["orders", "billing", "shared"]
+controls:
+  include: []
+  not_applicable:
+    - id: SEC-AUTHN-002
+      justification: "Authentification déléguée au fournisseur d'identité, qui porte la protection contre la force brute."
+quality:
+  gate_policy: "auto"
+ownership:
+  technical_owner: "équipe-démo"
+  security_approver: "référent-sécurité-démo"
+  release_approver: "responsable-release-démo"
+  risk_owner: "responsable-produit-démo"

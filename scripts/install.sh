@@ -1,79 +1,516 @@
 #!/usr/bin/env bash
-# Install the Engineering Quality & Security Framework into one project.
+# Installateur du framework engineering-standards (Engineering Standards Platform) dans un projet.
 #
-# Usage:
-#   ./install.sh <path-to-project-root>
+# Usage : install.sh [options] <dossier-du-projet>      (aide complète : install.sh --help)
 #
-# Adds exactly two things to the target project's root, to keep its own tree
-# clean:
-#   - .claude/skills/*   (required location for Claude Code to find skills)
-#   - engineering-framework/   (everything else: policies, checklists,
-#     standards, templates, architecture, quality-gates, backend-spring,
-#     frontend-angular, project/project-profile.yml, CLAUDE.md)
-# Safe to re-run to update: both are always refreshed, except
-# engineering-framework/project/project-profile.yml, which is created only if
-# missing and never overwritten afterward.
+# Ce que l'installation ajoute au projet cible :
+#   - .claude/skills/<skill>/        skills Claude Code distribuées (liste : integrations/claude-code/integration.yml)
+#   - engineering-framework/         Core, packs, profils d'architecture, moteur engstd, intégrations
+#   - engineering-framework/project/ fichiers propres au projet : profil (créé s'il manque, jamais écrasé),
+#                                    framework.lock (version installée)
+#   - un bloc balisé dans CLAUDE.md et dans .gitignore (le reste de ces fichiers n'est jamais modifié)
 #
-# project-profile.yml:
-#   - Created only if missing.
-#   - On creation, version fields (java_version, spring_boot_version,
-#     angular_version, typescript_version) and build_tool/package_manager are
-#     auto-detected from the target project's pom.xml/build.gradle and
-#     package.json, when found, and filled in automatically.
-#   - Business/security fields (business_criticality, data_classification,
-#     auth_model, sensitive_data, ownership...) can NOT be inferred from code
-#     and are left as REPLACE_ME for a human to fill in deliberately.
+# Garanties :
+#   - un fichier du framework modifié localement n'est jamais écrasé ni supprimé en silence : par défaut,
+#     l'installation s'arrête avant toute écriture (voir --on-modified) ;
+#   - chaque fichier remplacé est sauvegardé dans engineering-framework/.backups/<horodatage>/ ;
+#   - en cas d'échec pendant l'écriture, tout est restauré automatiquement ;
+#   - la version installée est verrouillée (framework.lock) : une réinstallation reprend la même version tant que
+#     --update n'est pas demandé, et une version majeure n'est franchie qu'avec --allow-major ou --version.
 #
-# CLAUDE.md:
-#   - The target project's own CLAUDE.md is created with a short pointer block
-#     if missing, or gets that same block inserted/updated (between
-#     <!-- engineering-framework:start/end --> markers) if it already exists —
-#     the rest of an existing CLAUDE.md is never touched. The pointer links to
-#     engineering-framework/CLAUDE.md, which holds the framework's own rules.
+# Compatible bash 3.2 (macOS), Linux, Git Bash. Implémentation parallèle : scripts/install.ps1 (même comportement).
 #
-# .gitignore:
-#   - The target project's own .gitignore gets a block inserted/updated
-#     (between # engineering-framework:start/end markers) so the framework's
-#     skills, engineering-framework/, and the audits/ folder where full-audit
-#     writes its reports never end up on the project's remote repo. The rest
-#     of an existing .gitignore is never touched.
-#
-# engineering-framework/quality-gates/commands.md:
-#   - Generated fresh on every run (not a template to hand-edit) from what is
-#     actually detected in the target repo: Maven vs Gradle (and which of
-#     checkstyle/spotbugs/jacoco/spotless are configured), npm/pnpm/yarn (and
-#     which package.json scripts exist), and which CI system's config file is
-#     present. commands.example.md stays untouched as the generic reference.
+# Codes retour : 0 succès (ou simulation) ; 1 échec avant toute écriture (téléchargement, intégrité) ;
+# 2 usage ou prérequis ; 3 fichiers modifiés localement (--on-modified abort) ; 4 refus de la politique de version ;
+# 5 échec pendant l'installation, état initial restauré ; 6 échec de la restauration (intervention manuelle).
 
-set -euo pipefail
+set -u
+set -o pipefail
+# Tri et classes de caractères indépendants de la langue du poste (ordre identique à install.ps1).
+export LC_ALL=C
 
+INSTALLER_VERSION="2.0.0"
 REPO_URL="https://github.com/suprac0de/engineering-standards.git"
-TARGET="${1:-}"
+# Surcharge réservée aux tests de l'installateur et aux miroirs internes ; la source utilisée est toujours affichée.
+if [ -n "${ENGSTD_INSTALL_REPO_URL:-}" ]; then
+  case "$ENGSTD_INSTALL_REPO_URL" in
+    https://* | file://*) REPO_URL="$ENGSTD_INSTALL_REPO_URL" ;;
+    *) printf 'Erreur : ENGSTD_INSTALL_REPO_URL doit commencer par https:// ou file://\n' >&2; exit 2 ;;
+  esac
+fi
+START_MARK="<!-- engineering-framework:start -->"
+END_MARK="<!-- engineering-framework:end -->"
+GIT_START="# engineering-framework:start"
+GIT_END="# engineering-framework:end"
+NL='
+'
 
-if [ -z "$TARGET" ]; then
-  echo "Usage: $0 <path-to-project-root>"
-  exit 1
+say() { printf '%s\n' "$*"; }
+warn() { printf 'Attention : %s\n' "$*" >&2; }
+die() {
+  local code="$1"
+  shift
+  printf 'Erreur : %s\n' "$*" >&2
+  exit "$code"
+}
+
+usage() {
+  cat <<EOF
+Installateur engineering-standards $INSTALLER_VERSION
+
+Usage : install.sh [options] <dossier-du-projet>
+
+Version installée
+  --version X.Y.Z        installer cette version publiée (tag vX.Y.Z) ; autorise un changement de version majeure
+  --ref <branche|tag>    installer une référence git non publiée (tests, préversions)
+  --source <dossier>     installer depuis une copie locale du dépôt engineering-standards (hors ligne, tests)
+  --update               passer à la dernière version publiée (sans cette option, la version verrouillée
+                         dans engineering-framework/project/framework.lock est réinstallée)
+  --allow-major          autoriser le passage à une version majeure supérieure (ex. 1.x vers 2.x)
+  --expected-commit SHA  refuser l'installation si le commit obtenu n'est pas celui-ci (intégrité)
+
+Contenu
+  --packs <liste>        packs technologiques à installer, séparés par des virgules (ex. java/spring-boot),
+                         ou « all » (défaut : ceux du verrou, sinon tous)
+  --track-project-config versionner engineering-framework/project/ dans git (profil, exceptions, verrou),
+                         nécessaire pour exécuter les quality gates en CI
+
+Sécurité
+  --dry-run              afficher ce qui serait fait, sans rien modifier
+  --on-modified <mode>   fichiers du framework modifiés localement : abort (défaut, rien n'est modifié),
+                         keep (les conserver tels quels), overwrite (les remplacer après sauvegarde)
+  -h, --help             afficher cette aide
+
+Codes retour : 0 succès ; 1 échec avant écriture ; 2 usage ou prérequis ; 3 fichiers modifiés localement ;
+4 politique de version ; 5 échec, état restauré ; 6 échec de la restauration.
+EOF
+}
+
+# --- Arguments -------------------------------------------------------------------------------------------------
+TARGET=""
+OPT_VERSION=""
+OPT_REF=""
+OPT_SOURCE=""
+OPT_UPDATE=0
+OPT_ALLOW_MAJOR=0
+OPT_DRY_RUN=0
+OPT_PACKS=""
+OPT_ON_MODIFIED="abort"
+OPT_TRACK=0
+OPT_EXPECTED_COMMIT=""
+
+need_value() {
+  [ "$#" -ge 2 ] || die 2 "l'option $1 attend une valeur"
+  case "$2" in
+    -*) die 2 "l'option $1 attend une valeur (reçu : $2)" ;;
+  esac
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --version) need_value "$@"; OPT_VERSION="$2"; shift 2 ;;
+    --version=*) OPT_VERSION="${1#*=}"; shift ;;
+    --ref) need_value "$@"; OPT_REF="$2"; shift 2 ;;
+    --ref=*) OPT_REF="${1#*=}"; shift ;;
+    --source) need_value "$@"; OPT_SOURCE="$2"; shift 2 ;;
+    --source=*) OPT_SOURCE="${1#*=}"; shift ;;
+    --packs) need_value "$@"; OPT_PACKS="$2"; shift 2 ;;
+    --packs=*) OPT_PACKS="${1#*=}"; shift ;;
+    --on-modified) need_value "$@"; OPT_ON_MODIFIED="$2"; shift 2 ;;
+    --on-modified=*) OPT_ON_MODIFIED="${1#*=}"; shift ;;
+    --expected-commit) need_value "$@"; OPT_EXPECTED_COMMIT="$2"; shift 2 ;;
+    --expected-commit=*) OPT_EXPECTED_COMMIT="${1#*=}"; shift ;;
+    --update) OPT_UPDATE=1; shift ;;
+    --allow-major) OPT_ALLOW_MAJOR=1; shift ;;
+    --dry-run) OPT_DRY_RUN=1; shift ;;
+    --track-project-config) OPT_TRACK=1; shift ;;
+    -h | --help) usage; exit 0 ;;
+    --) shift; [ "$#" -gt 0 ] && { TARGET="$1"; shift; } ;;
+    -*) die 2 "option inconnue : $1 (voir --help)" ;;
+    *)
+      [ -z "$TARGET" ] || die 2 "un seul dossier cible est accepté (reçu : $TARGET et $1)"
+      TARGET="$1"
+      shift
+      ;;
+  esac
+done
+[ "$#" -eq 0 ] || die 2 "argument inattendu : $1"
+
+# --- Validation des entrées ------------------------------------------------------------------------------------
+matches() { printf '%s\n' "$1" | grep -Eq "$2"; }
+no_newline() {
+  case "$1" in
+    *"$NL"*) die 2 "valeur invalide (retour à la ligne) pour $2" ;;
+  esac
+}
+for pair in "TARGET:$TARGET" "--version:$OPT_VERSION" "--ref:$OPT_REF" "--source:$OPT_SOURCE" "--packs:$OPT_PACKS" \
+  "--expected-commit:$OPT_EXPECTED_COMMIT"; do
+  no_newline "${pair#*:}" "${pair%%:*}"
+done
+
+[ -n "$TARGET" ] || { usage >&2; die 2 "dossier du projet manquant"; }
+[ -d "$TARGET" ] || die 2 "dossier introuvable : $TARGET"
+TARGET="$(cd "$TARGET" && pwd -P)" || die 2 "dossier inaccessible : $TARGET"
+[ "$TARGET" != "/" ] || die 2 "refus d'installer à la racine du système de fichiers"
+
+OPT_VERSION="${OPT_VERSION#v}"
+if [ -n "$OPT_VERSION" ]; then
+  matches "$OPT_VERSION" '^[0-9]+\.[0-9]+\.[0-9]+$' || die 2 "--version attend X.Y.Z (reçu : $OPT_VERSION)"
+  [ "${OPT_VERSION%%.*}" -ge 2 ] || die 2 "les versions 1.x s'installent avec l'installateur 1.x (tag v$OPT_VERSION)"
+fi
+if [ -n "$OPT_REF" ]; then
+  matches "$OPT_REF" '^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$' || die 2 "--ref invalide : $OPT_REF"
+  case "$OPT_REF" in *..*) die 2 "--ref invalide : $OPT_REF" ;; esac
+fi
+n=0
+[ -n "$OPT_VERSION" ] && n=$((n + 1))
+[ -n "$OPT_REF" ] && n=$((n + 1))
+[ -n "$OPT_SOURCE" ] && n=$((n + 1))
+[ "$n" -le 1 ] || die 2 "--version, --ref et --source s'excluent mutuellement"
+case "$OPT_ON_MODIFIED" in
+  abort | keep | overwrite) ;;
+  *) die 2 "--on-modified attend abort, keep ou overwrite (reçu : $OPT_ON_MODIFIED)" ;;
+esac
+if [ -n "$OPT_EXPECTED_COMMIT" ]; then
+  matches "$OPT_EXPECTED_COMMIT" '^[0-9a-f]{7,40}$' || die 2 "--expected-commit attend un identifiant de commit hexadécimal"
+fi
+if [ -n "$OPT_PACKS" ] && [ "$OPT_PACKS" != "all" ]; then
+  matches "$OPT_PACKS" '^[a-z0-9-]+/[a-z0-9-]+(,[a-z0-9-]+/[a-z0-9-]+)*$' ||
+    die 2 "--packs attend « all » ou une liste langage/pack séparée par des virgules (reçu : $OPT_PACKS)"
 fi
 
-[ -d "$TARGET" ] || { echo "Target directory not found: $TARGET"; exit 1; }
-
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
-
-git clone --depth 1 "$REPO_URL" "$TMP/fw" >/dev/null
-
-mkdir -p "$TARGET/.claude/skills"
-cp -r "$TMP/fw/.claude/skills/." "$TARGET/.claude/skills/"
-
-mkdir -p "$TARGET/engineering-framework"
-for dir in policies checklists standards templates architecture quality-gates backend-spring frontend-angular audits; do
-  mkdir -p "$TARGET/engineering-framework/$dir"
-  cp -r "$TMP/fw/engineering-framework/$dir/." "$TARGET/engineering-framework/$dir/"
+# --- Prérequis -------------------------------------------------------------------------------------------------
+if [ "${BASH_VERSINFO[0]}" -lt 3 ] || { [ "${BASH_VERSINFO[0]}" -eq 3 ] && [ "${BASH_VERSINFO[1]}" -lt 2 ]; }; then
+  die 2 "bash 3.2 ou plus récent est requis (version : $BASH_VERSION)"
+fi
+for tool in awk sed grep find mktemp cp mv rm mkdir rmdir tr sort date cat wc head tail dirname cmp ln readlink; do
+  command -v "$tool" >/dev/null 2>&1 || die 2 "commande requise introuvable : $tool"
 done
-cp "$TMP/fw/engineering-framework/CLAUDE.md" "$TARGET/engineering-framework/CLAUDE.md"
+if [ -z "$OPT_SOURCE" ]; then
+  command -v git >/dev/null 2>&1 || die 2 "git est requis pour télécharger le framework (ou utiliser --source)"
+fi
+if command -v sha256sum >/dev/null 2>&1; then
+  SHA_CMD="sha256sum"
+elif command -v shasum >/dev/null 2>&1; then
+  SHA_CMD="shasum -a 256"
+elif command -v openssl >/dev/null 2>&1; then
+  SHA_CMD="openssl dgst -sha256 -r"
+else
+  die 2 "aucun outil SHA-256 trouvé (sha256sum, shasum ou openssl)"
+fi
+CR="$(printf '\r')"
+# Empreinte d'un fichier, retours chariot retirés (un fichier converti en CRLF reste reconnu).
+hash_file() { tr -d '\r' <"$1" | $SHA_CMD | awk '{print $1}'; }
+# hash_rels <dossier de base> <liste de chemins relatifs> : « empreinte␣␣chemin » pour chaque fichier, en un minimum
+# de processus (les chemins relatifs ont été validés : ni espace, ni barre oblique inverse).
+hash_rels() {
+  local base="$1" list="$2" crs="$TMP/hash.cr" plain="$TMP/hash.plain"
+  [ -s "$list" ] || return 0
+  (cd "$base" && tr '\n' '\0' <"$list" | xargs -0 grep -l "$CR" -- 2>/dev/null) >"$crs" || true
+  without "$crs" "$list" >"$plain"
+  if [ -s "$plain" ]; then
+    (cd "$base" && tr '\n' '\0' <"$plain" | xargs -0 $SHA_CMD) | awk '{print substr($0, 1, 64) "  " substr($0, 67)}'
+  fi
+  while IFS= read -r rel; do
+    printf '%s  %s\n' "$(hash_file "$base/$rel")" "$rel"
+  done <"$crs"
+}
+# without <exclusions> <entrée> : lignes de l'entrée absentes du fichier d'exclusions (comparaison exacte).
+without() { awk 'FILENAME == ARGV[1] { skip[$0] = 1; next } !($0 in skip)' "$1" "$2"; }
+# invalid_rels <liste> : affiche les chemins refusés (hors des emplacements gérés, remontée, caractères inattendus).
+invalid_rels() {
+  awk '!/^(engineering-framework|\.claude\/skills)\/[A-Za-z0-9._@+\/-]+$/ || /\.\./ || /\/\// || /^engineering-framework\/project\//' "$1"
+}
 
-# --- detect build tool / package manager / CI, used below for both the
-# project profile (on first creation) and quality-gates/commands.md (always) -
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/engstd-install.XXXXXX")" || die 2 "impossible de créer un dossier temporaire"
+APPLYING=0
+cleanup() { rm -rf "$TMP"; }
+trap cleanup EXIT
+
+# --- État du projet cible --------------------------------------------------------------------------------------
+FW="$TARGET/engineering-framework"
+LOCK="$FW/project/framework.lock"
+MANIFEST="$FW/.install-manifest"
+for path in "$FW" "$FW/project" "$TARGET/.claude" "$TARGET/.claude/skills"; do
+  [ ! -L "$path" ] || die 2 "${path#"$TARGET"/} est un lien symbolique : refus d'écrire au travers (le remplacer par un dossier)"
+done
+[ ! -e "$FW" ] || [ -d "$FW" ] || die 2 "engineering-framework existe dans le projet mais n'est pas un dossier"
+
+lock_get() { sed -n "s/^$1:[[:space:]]*\"\{0,1\}\([^\"]*\)\"\{0,1\}[[:space:]]*\$/\1/p" "$LOCK" | head -1; }
+LOCK_VERSION=""
+LOCK_REF=""
+LOCK_COMMIT=""
+LOCK_PACKS=""
+LOCK_TRACK=""
+if [ -f "$LOCK" ]; then
+  LOCK_VERSION="$(lock_get version)"
+  LOCK_REF="$(lock_get ref)"
+  LOCK_COMMIT="$(lock_get commit)"
+  LOCK_PACKS="$(lock_get packs)"
+  LOCK_TRACK="$(lock_get track_project_config)"
+  matches "$LOCK_VERSION" '^[0-9]+\.[0-9]+\.[0-9]+$' || die 2 "framework.lock illisible (version : « $LOCK_VERSION »)"
+  [ -z "$LOCK_REF" ] || matches "$LOCK_REF" '^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$' || die 2 "framework.lock : ref invalide"
+  [ -z "$LOCK_COMMIT" ] || [ "$LOCK_COMMIT" = "inconnu" ] || matches "$LOCK_COMMIT" '^[0-9a-f]{7,40}$' ||
+    die 2 "framework.lock : commit invalide"
+  [ -z "$LOCK_PACKS" ] || [ "$LOCK_PACKS" = "all" ] ||
+    matches "$LOCK_PACKS" '^[a-z0-9-]+/[a-z0-9-]+(,[a-z0-9-]+/[a-z0-9-]+)*$' || die 2 "framework.lock : packs invalides"
+fi
+
+LEGACY=0
+if [ ! -f "$MANIFEST" ] && [ ! -f "$LOCK" ]; then
+  for d in policies checklists standards templates architecture quality-gates backend-spring frontend-angular audits; do
+    [ -d "$FW/$d" ] && LEGACY=1
+  done
+  [ -f "$FW/CLAUDE.md" ] && LEGACY=1
+fi
+FLAT_LEGACY=0
+{ [ -f "$TARGET/ENGINEERING-FRAMEWORK.md" ] || { [ -f "$TARGET/policies/security-policy.md" ] &&
+  [ -f "$TARGET/checklists/production.md" ]; }; } && FLAT_LEGACY=1
+
+if [ -n "$LOCK_VERSION" ]; then
+  INSTALLED="$LOCK_VERSION"
+elif [ "$LEGACY" -eq 1 ]; then
+  INSTALLED="1.x"
+else
+  INSTALLED=""
+fi
+
+# --- Obtention du framework ------------------------------------------------------------------------------------
+KIND=""
+REF=""
+if [ -n "$OPT_SOURCE" ]; then
+  [ -d "$OPT_SOURCE" ] || die 2 "--source : dossier introuvable : $OPT_SOURCE"
+  SRC="$(cd "$OPT_SOURCE" && pwd -P)"
+  [ "$SRC" != "$TARGET" ] || die 2 "--source et le projet cible sont le même dossier"
+  KIND="source"
+  REF="local"
+  SRC_COMMIT="$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)"
+  matches "${SRC_COMMIT:-x}" '^[0-9a-f]{40}$' || SRC_COMMIT="inconnu"
+  SRC_ORIGIN="local"
+else
+  if [ -n "$OPT_VERSION" ]; then
+    KIND="explicit"
+    REF="v$OPT_VERSION"
+  elif [ -n "$OPT_REF" ]; then
+    KIND="ref"
+    REF="$OPT_REF"
+  elif [ -n "$LOCK_VERSION" ] && [ "$OPT_UPDATE" -eq 0 ]; then
+    KIND="locked"
+    REF="${LOCK_REF:-v$LOCK_VERSION}"
+    [ "$REF" != "local" ] ||
+      die 2 "la version verrouillée a été installée depuis une copie locale : préciser --source, --version ou --update"
+  else
+    LATEST="$(git ls-remote --tags --refs "$REPO_URL" 'v*' 2>/dev/null | awk '{print $2}' | sed 's#^refs/tags/v##' |
+      grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" ||
+      LATEST=""
+    if [ -n "$LATEST" ]; then
+      KIND="latest"
+      REF="v$LATEST"
+    else
+      git ls-remote --heads "$REPO_URL" main >/dev/null 2>&1 || die 1 "dépôt injoignable : $REPO_URL"
+      KIND="unreleased"
+      REF="main"
+      warn "aucune version publiée (tag vX.Y.Z) : installation de la branche main, non reproductible"
+    fi
+  fi
+  say "Téléchargement de $REPO_URL ($REF)…"
+  git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$REF" -- "$REPO_URL" "$TMP/src" >/dev/null 2>&1 ||
+    die 1 "téléchargement impossible ($REF) depuis $REPO_URL"
+  SRC="$TMP/src"
+  SRC_COMMIT="$(git -C "$SRC" rev-parse HEAD 2>/dev/null)" || die 1 "commit téléchargé illisible"
+  SRC_ORIGIN="$REPO_URL"
+fi
+
+# --- Intégrité de la source ------------------------------------------------------------------------------------
+[ -f "$SRC/VERSION" ] || die 1 "source invalide : fichier VERSION absent ($SRC)"
+SRC_VERSION="$(tr -d ' \r\n' <"$SRC/VERSION")"
+matches "$SRC_VERSION" '^[0-9]+\.[0-9]+\.[0-9]+$' || die 1 "source invalide : VERSION « $SRC_VERSION »"
+for required in engineering-framework/tools/engstd.py engineering-framework/integrations/claude-code/integration.yml \
+  engineering-framework/integrations/claude-code/claude-md-block.md engineering-framework/project/project-profile.yml; do
+  [ -f "$SRC/$required" ] || die 1 "source invalide ou version non prise en charge par cet installateur : $required absent"
+done
+case "$REF" in
+  v[0-9]*) [ "$REF" = "v$SRC_VERSION" ] || die 1 "incohérence : le tag $REF contient la version $SRC_VERSION" ;;
+esac
+if [ -n "$OPT_EXPECTED_COMMIT" ]; then
+  case "$SRC_COMMIT" in
+    "$OPT_EXPECTED_COMMIT"*) ;;
+    *) die 1 "commit obtenu ($SRC_COMMIT) différent du commit attendu ($OPT_EXPECTED_COMMIT)" ;;
+  esac
+fi
+if [ "$KIND" = "locked" ] && [ -n "$LOCK_COMMIT" ] && [ "$LOCK_COMMIT" != "inconnu" ]; then
+  case "$REF" in
+    v[0-9]*)
+      [ "$SRC_COMMIT" = "$LOCK_COMMIT" ] ||
+        die 1 "le tag $REF pointe vers $SRC_COMMIT alors que le verrou indique $LOCK_COMMIT : tag déplacé, installation refusée"
+      ;;
+  esac
+fi
+if [ -n "$(find "$SRC/engineering-framework" "$SRC/.claude/skills" -type l 2>/dev/null | head -1)" ]; then
+  die 1 "la source contient des liens symboliques : installation refusée"
+fi
+
+# --- Politique de version --------------------------------------------------------------------------------------
+version_cmp() { # affiche -1, 0 ou 1
+  awk -v a="$1" -v b="$2" 'BEGIN{split(a,x,".");split(b,y,".");for(i=1;i<=3;i++){if(x[i]+0<y[i]+0){print -1;exit}
+    if(x[i]+0>y[i]+0){print 1;exit}}print 0}'
+}
+TRANSITION="installation initiale"
+if [ -n "$INSTALLED" ]; then
+  if [ "$INSTALLED" = "1.x" ]; then
+    INSTALLED_MAJOR=1
+    CMP=1
+  else
+    INSTALLED_MAJOR="${INSTALLED%%.*}"
+    CMP="$(version_cmp "$SRC_VERSION" "$INSTALLED")"
+  fi
+  SRC_MAJOR="${SRC_VERSION%%.*}"
+  case "$CMP" in
+    0) TRANSITION="réinstallation de $INSTALLED" ;;
+    1) TRANSITION="mise à jour $INSTALLED -> $SRC_VERSION" ;;
+    -1) TRANSITION="retour arrière $INSTALLED -> $SRC_VERSION" ;;
+  esac
+  if [ "$KIND" != "explicit" ]; then
+    if [ "$CMP" != "0" ] && [ -n "$LOCK_VERSION" ] && [ "$OPT_UPDATE" -eq 0 ]; then
+      die 4 "version verrouillée $LOCK_VERSION, source $SRC_VERSION : ajouter --update pour changer de version"
+    fi
+    if [ "$CMP" = "-1" ]; then
+      die 4 "retour arrière $INSTALLED -> $SRC_VERSION refusé : le demander explicitement avec --version $SRC_VERSION"
+    fi
+    if [ "$SRC_MAJOR" -gt "$INSTALLED_MAJOR" ] && [ "$OPT_ALLOW_MAJOR" -eq 0 ]; then
+      die 4 "passage à une version majeure ($INSTALLED -> $SRC_VERSION) : relire docs/getting-started/migration-1.x-to-2.0.md, simuler avec --dry-run, puis relancer avec --allow-major"
+    fi
+  fi
+  [ "$CMP" = "-1" ] && warn "retour arrière demandé explicitement : $INSTALLED -> $SRC_VERSION"
+fi
+
+# --- Skills et packs -------------------------------------------------------------------------------------------
+INTEGRATION="$SRC/engineering-framework/integrations/claude-code/integration.yml"
+yaml_list() { # yaml_list <clé> <fichier> : valeurs « ␣␣- x » sous une clé de premier niveau
+  awk -v key="$1" '{sub(/\r$/,"")} /^[A-Za-z_]+:/{inlist=($0 ~ "^" key ":")} inlist && /^  - /{sub(/^  - /,""); print}' "$2"
+}
+SKILLS="$(yaml_list skills "$INTEGRATION")"
+[ -n "$SKILLS" ] || die 1 "integration.yml : aucune skill déclarée"
+for skill in $SKILLS; do
+  matches "$skill" '^[a-z0-9][a-z0-9-]*$' || die 1 "integration.yml : identifiant de skill invalide : $skill"
+  [ -f "$SRC/.claude/skills/$skill/SKILL.md" ] || die 1 "skill déclarée mais absente de la source : $skill"
+done
+
+AVAILABLE_PACKS="$(cd "$SRC/engineering-framework/technology-packs" && find . -mindepth 3 -maxdepth 3 -name pack.yml |
+  sed -e 's#^\./##' -e 's#/pack\.yml$##' | sort)"
+PACKS="${OPT_PACKS:-${LOCK_PACKS:-all}}"
+if [ "$PACKS" = "all" ]; then
+  SELECTED_PACKS="$AVAILABLE_PACKS"
+else
+  SELECTED_PACKS="$(printf '%s\n' "$PACKS" | tr ',' '\n' | sort -u)"
+  for pack in $SELECTED_PACKS; do
+    printf '%s\n' "$AVAILABLE_PACKS" | grep -qxF "$pack" ||
+      die 2 "pack inconnu : $pack (disponibles : $(printf '%s' "$AVAILABLE_PACKS" | tr '\n' ' '))"
+    grep -q '^status:[[:space:]]*planned' "$SRC/engineering-framework/technology-packs/$pack/pack.yml" &&
+      warn "le pack $pack est planifié : il est déclaré mais non fonctionnel"
+  done
+  PACKS="$(printf '%s' "$SELECTED_PACKS" | tr '\n' ',' | sed 's/,$//')"
+fi
+TRACK="$OPT_TRACK"
+[ "$LOCK_TRACK" = "true" ] && TRACK=1
+
+# --- Liste des fichiers à installer ----------------------------------------------------------------------------
+src_of() {
+  if [ "$1" = "engineering-framework/VERSION" ]; then printf '%s\n' "$SRC/VERSION"; else printf '%s\n' "$SRC/$1"; fi
+}
+
+PLAN="$TMP/plan"
+mkdir -p "$PLAN"
+(cd "$SRC" && find engineering-framework -type f ! -path 'engineering-framework/project/*' ! -path '*/__pycache__/*' \
+  ! -name '*.pyc' ! -path 'engineering-framework/.backups/*' ! -name '.install-manifest' ! -name '.DS_Store' \
+  ! -path 'engineering-framework/quality-gates/commands.md' ! -name 'VERSION') >"$PLAN/files.raw"
+for pack in $AVAILABLE_PACKS; do
+  printf '%s\n' "$SELECTED_PACKS" | grep -qxF "$pack" && continue
+  grep -v "^engineering-framework/technology-packs/$pack/" "$PLAN/files.raw" >"$PLAN/files.tmp" || true
+  mv "$PLAN/files.tmp" "$PLAN/files.raw"
+done
+for skill in $SKILLS; do
+  (cd "$SRC" && find ".claude/skills/$skill" -type f ! -name '.DS_Store') >>"$PLAN/files.raw"
+done
+printf '%s\n' "engineering-framework/VERSION" >>"$PLAN/files.raw"
+sort -u "$PLAN/files.raw" >"$PLAN/files"
+BAD="$(invalid_rels "$PLAN/files" | head -1)"
+[ -z "$BAD" ] || die 1 "nom de fichier inattendu dans la source : $BAD"
+
+# Empreintes de la nouvelle version (VERSION est à la racine de la source).
+printf '%s\n' "engineering-framework/VERSION" >"$PLAN/version.rel"
+without "$PLAN/version.rel" "$PLAN/files" >"$PLAN/files.src"
+hash_rels "$SRC" "$PLAN/files.src" >"$PLAN/new-manifest.tmp"
+printf '%s  %s\n' "$(hash_file "$SRC/VERSION")" "engineering-framework/VERSION" >>"$PLAN/new-manifest.tmp"
+sort -k2 "$PLAN/new-manifest.tmp" >"$PLAN/new-manifest"
+[ "$(wc -l <"$PLAN/new-manifest")" -eq "$(wc -l <"$PLAN/files")" ] || die 1 "calcul des empreintes de la source incomplet"
+
+# Empreintes de référence de l'installation existante : manifeste, sinon empreintes historiques 1.x.
+: >"$PLAN/known"
+if [ -f "$MANIFEST" ]; then
+  grep -E '^[0-9a-f]{64}  ' "$MANIFEST" | tr -d '\r' >"$PLAN/known" || true
+elif [ "$LEGACY" -eq 1 ]; then
+  [ -f "$SRC/scripts/legacy-checksums.txt" ] || die 1 "source sans scripts/legacy-checksums.txt : mise à jour 1.x impossible"
+  grep -E '^[0-9a-f]{64}  ' "$SRC/scripts/legacy-checksums.txt" | tr -d '\r' >"$PLAN/known" || true
+fi
+
+# Fichiers installés précédemment et absents de la nouvelle version (candidats à la suppression).
+awk '{print substr($0, 67)}' "$PLAN/known" | sort -u >"$PLAN/previous.known"
+without "$PLAN/files" "$PLAN/previous.known" >"$PLAN/previous.all"
+invalid_rels "$PLAN/previous.all" >"$PLAN/previous.bad"
+while IFS= read -r rel; do warn "entrée ignorée dans le manifeste : $rel"; done <"$PLAN/previous.bad"
+without "$PLAN/previous.bad" "$PLAN/previous.all" >"$PLAN/previous"
+
+# État actuel de chaque chemin concerné : absent, lien, dossier ou fichier (tests intégrés au shell, sans processus).
+: >"$PLAN/state"
+: >"$PLAN/existing"
+for list in "$PLAN/files" "$PLAN/previous"; do
+  while IFS= read -r rel; do
+    dest="$TARGET/$rel"
+    if [ -L "$dest" ]; then
+      printf '%s link\n' "$rel" >>"$PLAN/state"
+    elif [ -d "$dest" ]; then
+      printf '%s dir\n' "$rel" >>"$PLAN/state"
+    elif [ -f "$dest" ]; then
+      printf '%s file\n' "$rel" >>"$PLAN/state"
+      printf '%s\n' "$rel" >>"$PLAN/existing"
+    elif [ -e "$dest" ]; then
+      printf '%s dir\n' "$rel" >>"$PLAN/state"
+    fi
+  done <"$list"
+done
+hash_rels "$TARGET" "$PLAN/existing" >"$PLAN/current"
+
+# Classement : ajout, mise à jour (fichier intact), inchangé, modifié localement, bloqué (dossier), suppression.
+awk -v plan="$PLAN" '
+  FILENAME == ARGV[1] { known[$0] = 1; next }
+  FILENAME == ARGV[2] { cur[substr($0, 67)] = substr($0, 1, 64); next }
+  FILENAME == ARGV[3] { st[$1] = $2; next }
+  FILENAME == ARGV[4] {
+    h = substr($0, 1, 64); r = substr($0, 67)
+    if (st[r] == "link") out = "conflict"
+    else if (st[r] == "dir") out = "blocked"
+    else if (!(r in cur)) out = "add"
+    else if (cur[r] == h) out = "same"
+    else if ((cur[r] "  " r) in known) out = "update"
+    else out = "conflict"
+    print r > (plan "/" out); next
+  }
+  {
+    r = $0
+    if (!(r in st)) next
+    if (st[r] == "file" && ((cur[r] "  " r) in known)) print r > (plan "/delete")
+    else print r > (plan "/conflict-delete")
+  }
+' "$PLAN/known" "$PLAN/current" "$PLAN/state" "$PLAN/new-manifest" "$PLAN/previous"
+for category in add update same conflict blocked delete conflict-delete; do
+  [ -f "$PLAN/$category" ] || : >"$PLAN/$category"
+done
+
+count() { wc -l <"$1" | tr -d ' '; }
+N_CONFLICT=$(($(count "$PLAN/conflict") + $(count "$PLAN/conflict-delete")))
+
+# --- Détection de l'outillage du projet (profil et commands.md) ------------------------------------------------
 POM=""
 for c in "$TARGET/pom.xml" "$TARGET/backend/pom.xml"; do
   [ -f "$c" ] && POM="$c" && break
@@ -86,280 +523,502 @@ PKG=""
 for c in "$TARGET/package.json" "$TARGET/frontend/package.json"; do
   [ -f "$c" ] && PKG="$c" && break
 done
-
-PACKAGE_MANAGER="npm"
+PACKAGE_MANAGER=""
 PKG_DIR=""
 if [ -n "$PKG" ]; then
   PKG_DIR="$(dirname "$PKG")"
-  if [ -f "$PKG_DIR/pnpm-lock.yaml" ]; then
-    PACKAGE_MANAGER="pnpm"
-  elif [ -f "$PKG_DIR/yarn.lock" ]; then
-    PACKAGE_MANAGER="yarn"
-  fi
+  PACKAGE_MANAGER="npm"
+  [ -f "$PKG_DIR/yarn.lock" ] && PACKAGE_MANAGER="yarn"
+  [ -f "$PKG_DIR/pnpm-lock.yaml" ] && PACKAGE_MANAGER="pnpm"
 fi
+CI_LIST=""
+add_ci() { printf '%s\n' "$CI_LIST" | grep -qxF "$1" || CI_LIST="${CI_LIST:+$CI_LIST$NL}$1"; }
+for f in "$TARGET"/.github/workflows/*.yml "$TARGET"/.github/workflows/*.yaml; do
+  [ -f "$f" ] && add_ci "GitHub Actions (.github/workflows/)"
+done
+[ -f "$TARGET/.gitlab-ci.yml" ] && add_ci "GitLab CI (.gitlab-ci.yml)"
+[ -f "$TARGET/Jenkinsfile" ] && add_ci "Jenkins (Jenkinsfile)"
+[ -f "$TARGET/azure-pipelines.yml" ] && add_ci "Azure Pipelines (azure-pipelines.yml)"
+[ -f "$TARGET/.circleci/config.yml" ] && add_ci "CircleCI (.circleci/config.yml)"
+[ -f "$TARGET/bitbucket-pipelines.yml" ] && add_ci "Bitbucket Pipelines (bitbucket-pipelines.yml)"
 
-CI_SYSTEMS=()
-compgen -G "$TARGET/.github/workflows/*.yml" >/dev/null 2>&1 && CI_SYSTEMS+=("GitHub Actions (.github/workflows/)")
-compgen -G "$TARGET/.github/workflows/*.yaml" >/dev/null 2>&1 && CI_SYSTEMS+=("GitHub Actions (.github/workflows/)")
-[ -f "$TARGET/.gitlab-ci.yml" ] && CI_SYSTEMS+=("GitLab CI (.gitlab-ci.yml)")
-[ -f "$TARGET/Jenkinsfile" ] && CI_SYSTEMS+=("Jenkins (Jenkinsfile)")
-[ -f "$TARGET/azure-pipelines.yml" ] && CI_SYSTEMS+=("Azure Pipelines (azure-pipelines.yml)")
-[ -f "$TARGET/.circleci/config.yml" ] && CI_SYSTEMS+=("CircleCI (.circleci/config.yml)")
-[ -f "$TARGET/bitbucket-pipelines.yml" ] && CI_SYSTEMS+=("Bitbucket Pipelines (bitbucket-pipelines.yml)")
-# De-duplicate (both *.yml and *.yaml GitHub Actions checks can both match).
-if [ "${#CI_SYSTEMS[@]}" -gt 0 ]; then
-  mapfile -t CI_SYSTEMS < <(printf '%s\n' "${CI_SYSTEMS[@]}" | sort -u)
+first_match() { grep -m1 -oE "$1" "$2" 2>/dev/null | head -1; }
+JAVA_VERSION=""
+SPRING_BOOT_VERSION=""
+BUILD_TOOL=""
+if [ -n "$POM" ]; then
+  BUILD_TOOL="Maven"
+  JAVA_VERSION="$(first_match '<java\.version>[^<]+' "$POM" | sed 's/<java\.version>//')"
+  [ -n "$JAVA_VERSION" ] || JAVA_VERSION="$(first_match '<maven\.compiler\.release>[^<]+' "$POM" | sed 's/<maven\.compiler\.release>//')"
+  SPRING_BOOT_VERSION="$(grep -A5 'spring-boot-starter-parent' "$POM" | grep -m1 -oE '<version>[^<]+' | sed 's/<version>//')"
+elif [ -n "$GRADLE" ]; then
+  BUILD_TOOL="Gradle"
+  JAVA_VERSION="$(first_match 'JavaLanguageVersion\.of\([0-9]+\)' "$GRADLE" | grep -oE '[0-9]+')"
+  [ -n "$JAVA_VERSION" ] || JAVA_VERSION="$(first_match 'sourceCompatibility[^0-9]*[0-9][0-9_.]*' "$GRADLE" |
+    grep -oE '[0-9][0-9_.]*$' | tr '_' '.')"
+  SPRING_BOOT_VERSION="$(first_match "org\.springframework\.boot['\"]\)?[[:space:]]+version[[:space:]]+['\"][0-9][^'\"]*" "$GRADLE" |
+    grep -oE "[0-9][^'\"]*$")"
 fi
-
-maven_has_plugin() { [ -n "$POM" ] && grep -q "$1" "$POM"; }
-gradle_has_plugin() { [ -n "$GRADLE" ] && grep -qE "$1" "$GRADLE"; }
-npm_has_script() { [ -n "$PKG" ] && grep -qE "\"$1\"[[:space:]]*:" "$PKG"; }
-
-# --- engineering-framework/project/project-profile.yml -----------------------
-mkdir -p "$TARGET/engineering-framework/project"
-PROFILE="$TARGET/engineering-framework/project/project-profile.yml"
-
-if [ ! -f "$PROFILE" ]; then
-  cp "$TMP/fw/engineering-framework/project/project-profile.yml" "$PROFILE"
-  echo "Created engineering-framework/project/project-profile.yml."
-
-  set_field() {
-    # set_field <field-name-in-yaml> <value>
-    local field="$1" value="$2" esc_value
-    [ -n "$value" ] || return 0
-    esc_value=$(printf '%s' "$value" | sed -e 's/[\/&]/\\&/g')
-    sed -i.bak "s/${field}: \"REPLACE_ME\"/${field}: \"${esc_value}\"/" "$PROFILE" && rm -f "$PROFILE.bak"
-  }
-
-  if [ -n "$POM" ]; then
-    JAVA_VERSION=$(grep -m1 -oE '<java\.version>[^<]+' "$POM" | sed -E 's/<java\.version>//')
-    [ -z "$JAVA_VERSION" ] && JAVA_VERSION=$(grep -m1 -oE '<maven\.compiler\.release>[^<]+' "$POM" | sed -E 's/<maven\.compiler\.release>//')
-    SPRING_BOOT_VERSION=$(grep -A5 'spring-boot-starter-parent' "$POM" | grep -m1 -oE '<version>[^<]+' | sed -E 's/<version>//')
-
-    set_field "java_version" "$JAVA_VERSION"
-    set_field "spring_boot_version" "$SPRING_BOOT_VERSION"
-    sed -i.bak 's/build_tool: "REPLACE_ME"/build_tool: "Maven"/' "$PROFILE" 2>/dev/null && rm -f "$PROFILE.bak" || true
-    [ -n "$JAVA_VERSION" ] && echo "  Detected Java $JAVA_VERSION from $POM"
-    [ -n "$SPRING_BOOT_VERSION" ] && echo "  Detected Spring Boot $SPRING_BOOT_VERSION from $POM"
-  elif [ -n "$GRADLE" ]; then
-    sed -i.bak 's/build_tool: "Maven"/build_tool: "Gradle"/' "$PROFILE" && rm -f "$PROFILE.bak"
-    echo "  Detected Gradle build at $GRADLE - set build_tool to Gradle. Java/Spring Boot versions were not auto-parsed for Gradle; fill them manually."
-  fi
-
-  if [ -n "$PKG" ]; then
-    ANGULAR_VERSION=$(grep -m1 -oE '"@angular/core"[[:space:]]*:[[:space:]]*"[^"]+"' "$PKG" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-    TS_VERSION=$(grep -m1 -oE '"typescript"[[:space:]]*:[[:space:]]*"[^"]+"' "$PKG" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-
-    set_field "angular_version" "$ANGULAR_VERSION"
-    set_field "typescript_version" "$TS_VERSION"
-
-    if [ "$PACKAGE_MANAGER" != "npm" ]; then
-      sed -i.bak "s/package_manager: \"npm\"/package_manager: \"$PACKAGE_MANAGER\"/" "$PROFILE" && rm -f "$PROFILE.bak"
-    fi
-    [ -n "$ANGULAR_VERSION" ] && echo "  Detected Angular $ANGULAR_VERSION from $PKG"
-    [ -n "$TS_VERSION" ] && echo "  Detected TypeScript $TS_VERSION from $PKG"
-  fi
-
-  if [ "${#CI_SYSTEMS[@]}" -gt 0 ]; then
-    CI_JOINED=$(printf '%s, ' "${CI_SYSTEMS[@]}")
-    CI_JOINED="${CI_JOINED%, }"
-    set_field "ci" "$CI_JOINED"
-    echo "  Detected CI: $CI_JOINED"
-  fi
-
-  echo "Business/security fields (business_criticality, data_classification, auth_model, ownership...) cannot be inferred from code - fill them in by hand before relying on the skills."
-else
-  echo "engineering-framework/project/project-profile.yml already exists - left untouched."
+ANGULAR_VERSION=""
+TS_VERSION=""
+if [ -n "$PKG" ]; then
+  ANGULAR_VERSION="$(first_match '"@angular/core"[[:space:]]*:[[:space:]]*"[^"]+"' "$PKG" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+  TS_VERSION="$(first_match '"typescript"[[:space:]]*:[[:space:]]*"[^"]+"' "$PKG" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
 fi
+for v in "$JAVA_VERSION" "$SPRING_BOOT_VERSION" "$ANGULAR_VERSION" "$TS_VERSION"; do
+  [ -z "$v" ] || matches "$v" '^[0-9A-Za-z._-]{1,40}$' || die 1 "valeur détectée inattendue : $v"
+done
 
-# --- CLAUDE.md pointer in the target project's own CLAUDE.md ----------------
-CLAUDE_MD="$TARGET/CLAUDE.md"
-BLOCK=$(cat <<'EOF'
-<!-- engineering-framework:start -->
-## Engineering Quality & Security Framework
-This project uses the shared engineering framework, nested under `engineering-framework/` to keep this tree clean. Read `engineering-framework/CLAUDE.md` for the governance rules (mission, verification, completion report, authority) before non-trivial backend/frontend work. Skills are under `.claude/skills/`: `spring-boot-baseline`, `angular-baseline` (implementation), `code-review`, `security-audit`, `architecture-review`, `full-audit`, `release-readiness`, `remediate-findings` (independent review - never self-approved).
-<!-- engineering-framework:end -->
-EOF
-)
-
-if [ ! -f "$CLAUDE_MD" ]; then
-  printf '%s\n' "$BLOCK" > "$CLAUDE_MD"
-  echo "Created CLAUDE.md with a pointer to engineering-framework/CLAUDE.md."
-elif grep -q '<!-- engineering-framework:start -->' "$CLAUDE_MD"; then
-  awk -v block="$BLOCK" '
-    BEGIN{inblock=0}
-    /<!-- engineering-framework:start -->/{print block; inblock=1; next}
-    /<!-- engineering-framework:end -->/{inblock=0; next}
-    inblock{next}
-    {print}
-  ' "$CLAUDE_MD" > "$CLAUDE_MD.tmp" && mv "$CLAUDE_MD.tmp" "$CLAUDE_MD"
-  echo "Updated the framework pointer block in the existing CLAUDE.md (rest left untouched)."
-else
-  printf '\n%s\n' "$BLOCK" >> "$CLAUDE_MD"
-  echo "Appended a pointer block to the existing CLAUDE.md (nothing else changed)."
-fi
-
-# --- .gitignore: keep the framework and audit reports out of the remote -----
-GITIGNORE="$TARGET/.gitignore"
-GIT_BLOCK=$(cat <<'EOF'
-# engineering-framework:start
-# Engineering Quality & Security Framework: local tooling and generated
-# reports, not project source - kept out of the remote.
-.claude/skills/spring-boot-baseline/
-.claude/skills/angular-baseline/
-.claude/skills/code-review/
-.claude/skills/security-audit/
-.claude/skills/architecture-review/
-.claude/skills/full-audit/
-.claude/skills/release-readiness/
-.claude/skills/remediate-findings/
-engineering-framework/
-audits/
-# engineering-framework:end
-EOF
-)
-
-if [ ! -f "$GITIGNORE" ]; then
-  printf '%s\n' "$GIT_BLOCK" > "$GITIGNORE"
-  echo "Created .gitignore to keep the framework and audits/ out of the remote repo."
-elif grep -q '# engineering-framework:start' "$GITIGNORE"; then
-  awk -v block="$GIT_BLOCK" '
-    BEGIN{inblock=0}
-    /# engineering-framework:start/{print block; inblock=1; next}
-    /# engineering-framework:end/{inblock=0; next}
-    inblock{next}
-    {print}
-  ' "$GITIGNORE" > "$GITIGNORE.tmp" && mv "$GITIGNORE.tmp" "$GITIGNORE"
-  echo "Updated the framework block in the existing .gitignore (rest left untouched)."
-else
-  printf '\n%s\n' "$GIT_BLOCK" >> "$GITIGNORE"
-  echo "Appended a block to the existing .gitignore (nothing else changed)."
-fi
-
-# --- engineering-framework/quality-gates/commands.md (auto-generated) ------
-CMDS="$TARGET/engineering-framework/quality-gates/commands.md"
+# --- Blocs CLAUDE.md et .gitignore -----------------------------------------------------------------------------
+BLOCK_FILE="$SRC/engineering-framework/integrations/claude-code/claude-md-block.md"
+[ "$(head -1 "$BLOCK_FILE" | tr -d '\r')" = "$START_MARK" ] || die 1 "claude-md-block.md : marqueur de début absent"
+[ "$(tail -1 "$BLOCK_FILE" | tr -d '\r')" = "$END_MARK" ] || die 1 "claude-md-block.md : marqueur de fin absent"
+GIT_BLOCK_FILE="$PLAN/gitignore-block"
 {
-  echo "# Quality gate commands - auto-detected for this project"
-  echo
-  echo "Generated by the install script from what is actually present in this"
-  echo "repository. Do not hand-edit: rerun the install script to refresh it."
-  echo "Project-specific notes belong in \`commands.example.md\` or elsewhere."
-  echo
+  printf '%s\n' "$GIT_START"
+  printf '%s\n' "# Engineering Standards Platform : outillage local et rapports générés, hors du dépôt distant."
+  printf '%s\n' "# Bloc géré par l'installateur (remplacé à chaque installation) ; le reste du fichier n'est pas modifié."
+  for skill in $SKILLS; do printf '.claude/skills/%s/\n' "$skill"; done
+  printf '%s\n' "engineering-framework/*"
+  if [ "$TRACK" -eq 1 ]; then
+    printf '%s\n' "# Configuration du projet versionnée : profil, exceptions, verrou."
+    printf '%s\n' "!engineering-framework/project/"
+  fi
+  printf '%s\n' "audits/"
+  printf '%s\n' "$GIT_END"
+} >"$GIT_BLOCK_FILE"
 
+marker_state() { # marker_state <fichier> <début> <fin> : none | ok | invalid
+  [ -f "$1" ] || {
+    echo none
+    return
+  }
+  awk -v s="$2" -v e="$3" '{l=$0; sub(/\r$/,"",l); sub(/[ \t]+$/,"",l)} l==s{ns++; if(ne>0) bad=1} l==e{ne++; if(ns==0) bad=1}
+    END{ if (ns==0 && ne==0) print "none"; else if (ns==1 && ne==1 && !bad) print "ok"; else print "invalid" }' "$1"
+}
+block_action() { # décrit l'action sur CLAUDE.md / .gitignore
+  if [ -L "$1" ]; then
+    echo "symlink"
+  elif [ ! -e "$1" ]; then
+    echo "create"
+  else
+    case "$(marker_state "$1" "$2" "$3")" in
+      none) echo "append" ;;
+      ok) echo "replace" ;;
+      *) echo "invalid" ;;
+    esac
+  fi
+}
+CLAUDE_ACTION="$(block_action "$TARGET/CLAUDE.md" "$START_MARK" "$END_MARK")"
+GITIGNORE_ACTION="$(block_action "$TARGET/.gitignore" "$GIT_START" "$GIT_END")"
+[ "$CLAUDE_ACTION" != "invalid" ] || die 2 "CLAUDE.md : marqueurs engineering-framework incomplets ou dupliqués, à corriger à la main"
+[ "$GITIGNORE_ACTION" != "invalid" ] || die 2 ".gitignore : marqueurs engineering-framework incomplets ou dupliqués, à corriger à la main"
+
+PROFILE="$FW/project/project-profile.yml"
+PROFILE_ACTION="keep"
+[ -e "$PROFILE" ] || PROFILE_ACTION="create"
+
+# --- Compte rendu du plan --------------------------------------------------------------------------------------
+print_list() { # print_list <titre> <fichier>
+  local n
+  n="$(count "$2")"
+  [ "$n" -gt 0 ] || return 0
+  say "$1 ($n) :"
+  head -20 "$2" | sed 's/^/  - /'
+  [ "$n" -le 20 ] || say "  … et $((n - 20)) autre(s)"
+}
+say "Projet : $TARGET"
+say "Framework : $SRC_VERSION (${REF}, commit $(printf '%s' "$SRC_COMMIT" | cut -c1-12)) — $TRANSITION"
+say "Packs : $PACKS"
+say "Fichiers du framework : $(count "$PLAN/add") ajout(s), $(count "$PLAN/update") mise(s) à jour, $(count "$PLAN/same") inchangé(s), $(count "$PLAN/delete") suppression(s)"
+print_list "Fichiers du framework modifiés localement" "$PLAN/conflict"
+print_list "Fichiers retirés de cette version mais modifiés localement" "$PLAN/conflict-delete"
+case "$PROFILE_ACTION" in
+  create) say "Profil projet : créé (versions détectées renseignées, champs métier et sécurité à compléter)" ;;
+  *) say "Profil projet : conservé tel quel" ;;
+esac
+describe_block() {
+  case "$1" in
+    create) echo "créé avec le bloc du framework" ;;
+    append) echo "bloc ajouté en fin de fichier" ;;
+    replace) echo "bloc du framework mis à jour si nécessaire (le reste du fichier est conservé)" ;;
+    symlink) echo "lien symbolique, non modifié : ajouter le bloc à la main" ;;
+  esac
+}
+say "CLAUDE.md : $(describe_block "$CLAUDE_ACTION")"
+say ".gitignore : $(describe_block "$GITIGNORE_ACTION")"
+[ "$FLAT_LEGACY" -eq 0 ] || warn "fichiers d'une toute première installation 1.x détectés à la racine du projet (ENGINEERING-FRAMEWORK.md, policies/, checklists/…) : non gérés par cet installateur, à retirer à la main après vérification"
+
+if [ "$(count "$PLAN/blocked")" -gt 0 ]; then
+  print_list "Emplacements de fichiers du framework occupés par un dossier" "$PLAN/blocked"
+  if [ "$OPT_DRY_RUN" -eq 0 ]; then
+    say "Aucune modification effectuée : déplacer ces dossiers, puis relancer l'installation."
+    exit 3
+  fi
+  say "L'installation réelle s'arrêterait sans rien modifier."
+fi
+if [ "$N_CONFLICT" -gt 0 ]; then
+  case "$OPT_ON_MODIFIED" in
+    abort)
+      if [ "$OPT_DRY_RUN" -eq 1 ]; then
+        say "L'installation réelle s'arrêterait sans rien modifier : choisir --on-modified keep ou overwrite."
+      else
+        say "Aucune modification effectuée. Comparer ces fichiers à la nouvelle version, puis relancer avec"
+        say "--on-modified keep (conserver vos versions) ou --on-modified overwrite (remplacer, après sauvegarde)."
+        exit 3
+      fi
+      ;;
+    keep) say "Ces fichiers modifiés seront conservés tels quels (--on-modified keep)." ;;
+    overwrite) say "Ces fichiers modifiés seront remplacés après sauvegarde (--on-modified overwrite)." ;;
+  esac
+fi
+if [ "$OPT_DRY_RUN" -eq 1 ]; then
+  say "Simulation (--dry-run) : aucune modification effectuée."
+  exit 0
+fi
+
+# --- Application, avec journal et restauration automatique -----------------------------------------------------
+STAMP="$(date -u +%Y%m%d-%H%M%S)"
+BACKUP_REL="engineering-framework/.backups/$STAMP"
+i=1
+while [ -e "$TARGET/$BACKUP_REL" ]; do
+  BACKUP_REL="engineering-framework/.backups/$STAMP-$i"
+  i=$((i + 1))
+done
+JOURNAL="$TMP/journal"
+: >"$JOURNAL"
+OPS=0
+FAIL_AFTER="${ENGSTD_INSTALL_FAIL_AFTER:-}" # injection de panne : réservé aux tests de l'installateur
+[ -z "$FAIL_AFTER" ] || matches "$FAIL_AFTER" '^[0-9]+$' || FAIL_AFTER=""
+
+rollback() {
+  local kind rel backup failed=0 line
+  say "Restauration de l'état initial…" >&2
+  awk '{a[NR]=$0} END{for(i=NR;i>0;i--) print a[i]}' "$JOURNAL" >"$TMP/journal.rev"
+  while IFS= read -r line; do
+    kind="${line%% *}"
+    rel="${line#* }"
+    case "$kind" in
+      M)
+        backup="${rel#*|}"
+        rel="${rel%%|*}"
+        if [ -L "$TARGET/$rel" ]; then rm -f "$TARGET/$rel"; fi
+        cat "$TARGET/$backup" >"$TARGET/$rel" 2>/dev/null || failed=1
+        ;;
+      L)
+        backup="${rel#*|}"
+        rel="${rel%%|*}"
+        rm -f "$TARGET/$rel" 2>/dev/null
+        ln -s "$backup" "$TARGET/$rel" 2>/dev/null || failed=1
+        ;;
+      C) rm -f "$TARGET/$rel" 2>/dev/null || failed=1 ;;
+      D) rmdir "$TARGET/$rel" 2>/dev/null || true ;;
+    esac
+  done <"$TMP/journal.rev"
+  if [ "$failed" -ne 0 ]; then
+    printf 'Erreur : la restauration a échoué ; journal des opérations :\n' >&2
+    cat "$JOURNAL" >&2
+    exit 6
+  fi
+}
+fail() {
+  printf 'Erreur : %s\n' "$*" >&2
+  rollback
+  printf "État initial restauré ; aucune modification n'a été conservée.\n" >&2
+  exit 5
+}
+on_signal() {
+  if [ "$APPLYING" -eq 1 ]; then
+    APPLYING=0
+    fail "installation interrompue"
+  fi
+  exit 130
+}
+trap on_signal INT TERM HUP
+
+tick() {
+  OPS=$((OPS + 1))
+  if [ -n "$FAIL_AFTER" ] && [ "$OPS" -ge "$FAIL_AFTER" ]; then
+    fail "panne injectée après $OPS opération(s) (ENGSTD_INSTALL_FAIL_AFTER)"
+  fi
+}
+mkdirs() { # crée le dossier relatif et ses parents, en journalisant chaque dossier créé
+  local rel="$1" acc="" part rest
+  rest="$rel/"
+  while [ -n "$rest" ]; do
+    part="${rest%%/*}"
+    rest="${rest#*/}"
+    acc="${acc:+$acc/}$part"
+    if [ ! -d "$TARGET/$acc" ]; then
+      [ ! -e "$TARGET/$acc" ] || fail "$acc existe et n'est pas un dossier"
+      mkdir "$TARGET/$acc" || fail "création impossible : $acc"
+      printf 'D %s\n' "$acc" >>"$JOURNAL"
+    fi
+  done
+}
+backup_file() { # sauvegarde un fichier existant avant modification ou suppression
+  local rel="$1"
+  if [ -L "$TARGET/$rel" ]; then
+    printf 'L %s|%s\n' "$rel" "$(readlink "$TARGET/$rel")" >>"$JOURNAL"
+    return 0
+  fi
+  mkdirs "$(dirname "$BACKUP_REL/$rel")"
+  printf 'C %s\n' "$BACKUP_REL/$rel" >>"$JOURNAL"
+  cat "$TARGET/$rel" >"$TARGET/$BACKUP_REL/$rel" || fail "sauvegarde impossible : $rel"
+  printf 'M %s|%s\n' "$rel" "$BACKUP_REL/$rel" >>"$JOURNAL"
+}
+write_file() { # write_file <rel> <fichier contenu> : écrit (remplace) de façon atomique
+  local rel="$1" content="$2"
+  mkdirs "$(dirname "$rel")"
+  if [ -e "$TARGET/$rel" ] || [ -L "$TARGET/$rel" ]; then
+    backup_file "$rel"
+  else
+    printf 'C %s\n' "$rel" >>"$JOURNAL"
+  fi
+  printf 'C %s\n' "$rel.engstd-tmp" >>"$JOURNAL"
+  cp "$content" "$TARGET/$rel.engstd-tmp" || fail "écriture impossible : $rel"
+  mv -f "$TARGET/$rel.engstd-tmp" "$TARGET/$rel" || fail "remplacement impossible : $rel"
+  tick
+}
+delete_file() {
+  backup_file "$1"
+  rm -f "$TARGET/$1" || fail "suppression impossible : $1"
+  tick
+}
+
+APPLYING=1
+mkdirs "engineering-framework/project"
+mkdirs "$BACKUP_REL"
+
+cat "$PLAN/add" "$PLAN/update" >"$PLAN/write"
+[ "$OPT_ON_MODIFIED" = "overwrite" ] && cat "$PLAN/conflict" >>"$PLAN/write"
+while IFS= read -r rel; do
+  [ -n "$rel" ] || continue
+  write_file "$rel" "$(src_of "$rel")"
+done <"$PLAN/write"
+cat "$PLAN/delete" >"$PLAN/remove"
+[ "$OPT_ON_MODIFIED" = "overwrite" ] && cat "$PLAN/conflict-delete" >>"$PLAN/remove"
+while IFS= read -r rel; do
+  [ -n "$rel" ] || continue
+  delete_file "$rel"
+done <"$PLAN/remove"
+
+# Vérification d'intégrité : chaque fichier installé doit correspondre à la source.
+if [ "$OPT_ON_MODIFIED" = "keep" ]; then
+  without "$PLAN/conflict" "$PLAN/files" >"$PLAN/verify"
+else
+  cp "$PLAN/files" "$PLAN/verify"
+fi
+while IFS= read -r rel; do
+  [ -f "$TARGET/$rel" ] && [ ! -L "$TARGET/$rel" ] || fail "fichier manquant après copie : $rel"
+done <"$PLAN/verify"
+hash_rels "$TARGET" "$PLAN/verify" >"$PLAN/verify.hash"
+MISMATCH="$(awk 'FILENAME == ARGV[1] { want[$0] = 1; next } !($0 in want) { print substr($0, 67); exit }' \
+  "$PLAN/new-manifest" "$PLAN/verify.hash")"
+[ -z "$MISMATCH" ] || fail "empreinte inattendue après copie : $MISMATCH"
+[ "$(wc -l <"$PLAN/verify.hash")" -eq "$(wc -l <"$PLAN/verify")" ] || fail "vérification d'intégrité incomplète"
+
+# Manifeste : fichiers installés ; les fichiers conservés (--on-modified keep) gardent leur empreinte de référence.
+{
+  printf '%s\n' "# Manifeste d'installation engineering-standards $SRC_VERSION — géré par l'installateur, ne pas modifier."
+  printf '%s\n' "# Empreintes SHA-256 (retours chariot retirés) des fichiers installés, pour détecter les modifications locales."
+  if [ "$OPT_ON_MODIFIED" = "keep" ]; then
+    # Fichiers conservés : leur empreinte de référence (manifeste ou 1.x) est reprise, pour rester signalés.
+    awk 'FILENAME == ARGV[1] { kept[$0] = 1; next }
+      FILENAME == ARGV[2] { r = substr($0, 67); if (!(r in ref)) ref[r] = $0; next }
+      FILENAME == ARGV[3] { r = substr($0, 67); if (!(r in kept)) print; else if (r in ref) print ref[r]; next }
+      ($0 in ref) { print ref[$0] }' "$PLAN/conflict" "$PLAN/known" "$PLAN/new-manifest" "$PLAN/conflict-delete"
+  else
+    cat "$PLAN/new-manifest"
+  fi
+} >"$PLAN/manifest.out"
+write_file "engineering-framework/.install-manifest" "$PLAN/manifest.out"
+
+# Verrou de version.
+{
+  printf '%s\n' "# Verrou de version du framework engineering-standards — géré par l'installateur, ne pas modifier à la main."
+  printf '%s\n' "# Une réinstallation reprend cette version ; pour en changer : --update ou --version (install.sh), -Update ou -Version (install.ps1)."
+  printf 'schema_version: 1\n'
+  printf 'version: "%s"\n' "$SRC_VERSION"
+  printf 'ref: "%s"\n' "$REF"
+  printf 'commit: "%s"\n' "$SRC_COMMIT"
+  printf 'source: "%s"\n' "$SRC_ORIGIN"
+  printf 'packs: "%s"\n' "$PACKS"
+  printf 'track_project_config: "%s"\n' "$([ "$TRACK" -eq 1 ] && echo true || echo false)"
+  printf 'installed_at: "%s"\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  printf 'installer: "install.sh %s"\n' "$INSTALLER_VERSION"
+} >"$PLAN/lock.out"
+write_file "engineering-framework/project/framework.lock" "$PLAN/lock.out"
+
+# Profil projet : créé seulement s'il manque, jamais écrasé.
+if [ "$PROFILE_ACTION" = "create" ]; then
+  cp "$SRC/engineering-framework/project/project-profile.yml" "$PLAN/profile.out"
+  set_field() { # remplace la valeur REPLACE_ME d'une clé unique ; les valeurs ont été validées
+    [ -n "$2" ] || return 0
+    sed "s/^\([[:space:]]*$1:[[:space:]]*\)\"REPLACE_ME\"/\1\"$2\"/" "$PLAN/profile.out" >"$PLAN/profile.tmp" &&
+      mv "$PLAN/profile.tmp" "$PLAN/profile.out"
+  }
+  if [ -n "$BUILD_TOOL" ]; then
+    set_field language "Java"
+    set_field build_tool "$BUILD_TOOL"
+  fi
+  set_field java_version "$JAVA_VERSION"
+  set_field spring_boot_version "$SPRING_BOOT_VERSION"
+  [ -n "$ANGULAR_VERSION" ] && set_field framework "Angular"
+  set_field angular_version "$ANGULAR_VERSION"
+  set_field typescript_version "$TS_VERSION"
+  set_field package_manager "$PACKAGE_MANAGER"
+  if [ -n "$CI_LIST" ]; then
+    set_field ci "$(printf '%s' "$CI_LIST" | tr '\n' ',' | sed -e 's/,$//' -e 's/,/, /g' -e 's/[\/&]/\\&/g')"
+  fi
+  write_file "engineering-framework/project/project-profile.yml" "$PLAN/profile.out"
+fi
+
+# Bloc CLAUDE.md et bloc .gitignore.
+apply_block() { # apply_block <fichier relatif> <action> <fichier bloc> <début> <fin>
+  local rel="$1" action="$2" block="$3" out="$PLAN/block.out"
+  case "$action" in
+    symlink) return 0 ;;
+    create) cp "$block" "$out" ;;
+    append)
+      cat "$TARGET/$rel" >"$out"
+      [ -z "$(tail -c 1 "$TARGET/$rel")" ] || printf '\n' >>"$out"
+      printf '\n' >>"$out"
+      cat "$block" >>"$out"
+      ;;
+    replace)
+      awk -v blockfile="$block" -v s="$4" -v e="$5" '
+        BEGIN { while ((getline line < blockfile) > 0) text = text line "\n" }
+        { l = $0; sub(/\r$/, "", l); sub(/[ \t]+$/, "", l) }
+        l == s { printf "%s", text; skip = 1; next }
+        l == e { skip = 0; next }
+        !skip { print }
+      ' "$TARGET/$rel" >"$out"
+      ;;
+  esac
+  if [ "$action" = "replace" ] && cmp -s "$out" "$TARGET/$rel" 2>/dev/null; then
+    return 0
+  fi
+  write_file "$rel" "$out"
+}
+apply_block "CLAUDE.md" "$CLAUDE_ACTION" "$BLOCK_FILE" "$START_MARK" "$END_MARK"
+apply_block ".gitignore" "$GITIGNORE_ACTION" "$GIT_BLOCK_FILE" "$GIT_START" "$GIT_END"
+
+# engineering-framework/quality-gates/commands.md : régénéré à chaque installation depuis l'outillage détecté.
+maven_has() { [ -n "$POM" ] && grep -q "$1" "$POM"; }
+gradle_has() { [ -n "$GRADLE" ] && grep -qE "$1" "$GRADLE"; }
+npm_has_script() { [ -n "$PKG" ] && grep -qE "\"$1\"[[:space:]]*:" "$PKG"; }
+{
+  echo "# Commandes de quality gate détectées pour ce projet"
+  echo
+  echo "Fichier généré par l'installateur à partir de ce qui est réellement présent dans ce dépôt ; il est régénéré"
+  echo "à chaque installation (l'ancienne version est sauvegardée dans \`engineering-framework/.backups/\`)."
+  echo "Les commandes exactes exécutées par le moteur : \`python3 engineering-framework/tools/engstd.py gate --dry-run\`."
+  echo "Modèle générique : \`core/quality-gates/commands.example.md\`."
+  echo
   if [ -n "$POM" ]; then
-    echo "## Backend: Maven"
-    echo "Detected: \`${POM#"$TARGET"/}\`"
-    echo "- \`./mvnw -B -DskipTests=false test\`"
+    echo "## Backend : Maven"
+    echo "Détecté : \`${POM#"$TARGET"/}\`"
+    echo "- \`./mvnw -B test\`"
     echo "- \`./mvnw -B verify\`"
-    if maven_has_plugin "checkstyle-maven-plugin"; then
-      echo "- \`./mvnw -B checkstyle:check\`"
-    else
-      echo "- checkstyle-maven-plugin not found in pom.xml - add it to enable this gate."
-    fi
-    if maven_has_plugin "spotbugs-maven-plugin"; then
-      echo "- \`./mvnw -B spotbugs:check\`"
-    else
-      echo "- spotbugs-maven-plugin not found in pom.xml - add it to enable this gate."
-    fi
-    if maven_has_plugin "jacoco-maven-plugin"; then
-      echo "- \`./mvnw -B jacoco:report\`"
-    else
-      echo "- jacoco-maven-plugin not found in pom.xml - add it for coverage reports."
-    fi
-    if maven_has_plugin "spotless-maven-plugin"; then
-      echo "- \`./mvnw -B spotless:check\`"
-    fi
+    if maven_has "maven-checkstyle-plugin"; then echo "- \`./mvnw -B checkstyle:check\`"; else echo "- maven-checkstyle-plugin absent du pom.xml : l'ajouter pour activer ce contrôle."; fi
+    if maven_has "spotbugs-maven-plugin"; then echo "- \`./mvnw -B spotbugs:check\`"; else echo "- spotbugs-maven-plugin absent du pom.xml : l'ajouter pour activer ce contrôle."; fi
+    if maven_has "jacoco-maven-plugin"; then echo "- \`./mvnw -B jacoco:report\`"; else echo "- jacoco-maven-plugin absent du pom.xml : l'ajouter pour mesurer la couverture."; fi
+    maven_has "spotless-maven-plugin" && echo "- \`./mvnw -B spotless:check\`"
+    maven_has "dependency-check-maven" && echo "- \`./mvnw -B org.owasp:dependency-check-maven:check\`"
     echo
   fi
-
   if [ -n "$GRADLE" ]; then
-    echo "## Backend: Gradle"
-    echo "Detected: \`${GRADLE#"$TARGET"/}\`"
+    echo "## Backend : Gradle"
+    echo "Détecté : \`${GRADLE#"$TARGET"/}\`"
     echo "- \`./gradlew test\`"
     echo "- \`./gradlew build\`"
-    if gradle_has_plugin "checkstyle"; then
-      echo "- \`./gradlew checkstyleMain checkstyleTest\`"
-    else
-      echo "- checkstyle plugin not found in $GRADLE - add it to enable this gate."
-    fi
-    if gradle_has_plugin "spotbugs"; then
-      echo "- \`./gradlew spotbugsMain\`"
-    else
-      echo "- spotbugs plugin not found in $GRADLE - add it to enable this gate."
-    fi
-    if gradle_has_plugin "jacoco"; then
-      echo "- \`./gradlew jacocoTestReport\`"
-    else
-      echo "- jacoco plugin not found in $GRADLE - add it for coverage reports."
-    fi
+    if gradle_has "checkstyle"; then echo "- \`./gradlew checkstyleMain checkstyleTest\`"; else echo "- plugin checkstyle absent de ${GRADLE#"$TARGET"/} : l'ajouter pour activer ce contrôle."; fi
+    if gradle_has "spotbugs"; then echo "- \`./gradlew spotbugsMain\`"; else echo "- plugin spotbugs absent de ${GRADLE#"$TARGET"/} : l'ajouter pour activer ce contrôle."; fi
+    if gradle_has "jacoco"; then echo "- \`./gradlew jacocoTestReport\`"; else echo "- plugin jacoco absent de ${GRADLE#"$TARGET"/} : l'ajouter pour mesurer la couverture."; fi
+    gradle_has "spotless" && echo "- \`./gradlew spotlessCheck\`"
     echo
   fi
-
   if [ -z "$POM" ] && [ -z "$GRADLE" ]; then
     echo "## Backend"
-    echo "No pom.xml or build.gradle(.kts) found at the detected locations - no backend build tool detected."
+    echo "Aucun pom.xml ni build.gradle(.kts) à la racine ou sous backend/ : aucun outil de build backend détecté."
     echo
   fi
-
   if [ -n "$PKG" ]; then
-    echo "## Frontend: $PACKAGE_MANAGER"
-    echo "Detected: \`${PKG#"$TARGET"/}\`"
     case "$PACKAGE_MANAGER" in
       pnpm) INSTALL_CMD="pnpm install --frozen-lockfile"; RUN_PREFIX="pnpm run" ;;
       yarn) INSTALL_CMD="yarn install --frozen-lockfile"; RUN_PREFIX="yarn" ;;
       *) INSTALL_CMD="npm ci"; RUN_PREFIX="npm run" ;;
     esac
+    echo "## Frontend : $PACKAGE_MANAGER"
+    echo "Détecté : \`${PKG#"$TARGET"/}\`"
     echo "- \`$INSTALL_CMD\`"
-    if npm_has_script "lint"; then
-      echo "- \`$RUN_PREFIX lint\`"
-    else
-      echo "- no \"lint\" script found in package.json - add one to enable this gate."
-    fi
-    if npm_has_script "test"; then
-      echo "- \`$RUN_PREFIX test -- --watch=false\` (adapt the flag to the actual test runner)"
-    else
-      echo "- no \"test\" script found in package.json."
-    fi
-    if npm_has_script "build"; then
-      echo "- \`$RUN_PREFIX build\`"
-    else
-      echo "- no \"build\" script found in package.json."
-    fi
+    if npm_has_script "lint"; then echo "- \`$RUN_PREFIX lint\`"; else echo "- aucun script « lint » dans package.json : en ajouter un pour activer ce contrôle."; fi
+    if npm_has_script "test"; then echo "- \`$RUN_PREFIX test -- --watch=false\` (adapter l'option au lanceur de tests réel)"; else echo "- aucun script « test » dans package.json."; fi
+    if npm_has_script "build"; then echo "- \`$RUN_PREFIX build\`"; else echo "- aucun script « build » dans package.json."; fi
     [ -f "$PKG_DIR/tsconfig.json" ] && echo "- \`npx tsc --noEmit\`"
     echo
   else
     echo "## Frontend"
-    echo "No package.json found at the detected locations - no frontend package manager detected."
+    echo "Aucun package.json à la racine ou sous frontend/ : aucun gestionnaire de paquets frontend détecté."
     echo
   fi
-
   echo "## CI"
-  if [ "${#CI_SYSTEMS[@]}" -gt 0 ]; then
-    echo "Detected in this repository:"
-    for c in "${CI_SYSTEMS[@]}"; do
-      echo "- $c"
-    done
+  if [ -n "$CI_LIST" ]; then
+    echo "Détectée dans ce dépôt :"
+    printf '%s\n' "$CI_LIST" | sed 's/^/- /'
   else
-    echo "No CI configuration file detected in this repository. Add one and wire the commands above into it before treating any gate as enforced - see \`quality-gates/pipeline-policy.md\`."
+    echo "Aucun fichier de configuration de CI détecté. En ajouter un (modèles : \`engineering-framework/integrations/ci/\`) avant de considérer un contrôle comme appliqué."
   fi
   echo
-
-  echo "## Security and supply chain (not auto-detected - wire deliberately)"
-  echo "- \`trivy fs --scanners vuln,misconfig,secret .\`"
-  echo "- \`trivy image <image:tag>\`"
-  echo "- \`zap-baseline.py -t <authorized-staging-url>\` (authorized target only)"
-  echo "- SonarQube/SonarCloud scan through the configured CI integration."
-  echo "- Generate and archive an SBOM with the selected supported tool."
+  echo "## Sécurité et chaîne logicielle (non détectées : à brancher délibérément)"
+  echo "- \`python3 engineering-framework/tools/engstd.py gate\` exécute Semgrep, Trivy, Gitleaks, ZAP ou SonarQube s'ils sont installés ; un outil absent donne NOT_RUN."
+  echo "- \`trivy image <image:tag>\` pour les images de conteneur."
+  echo "- Analyse dynamique uniquement sur une cible autorisée (\`params.dast_target_url\` dans \`engineering-framework/project/quality-gates.yml\`)."
   echo
+  echo "## Règles"
+  echo "- Épingler les versions des outils en CI."
+  echo "- Conserver les rapports lisibles par machine comme artefacts de CI."
+  echo "- Bloquer sur des seuils convenus, pas sur chaque avertissement informatif."
+  echo "- Ne jamais afficher de secret dans les journaux de CI."
+} >"$PLAN/commands.out"
+write_file "engineering-framework/quality-gates/commands.md" "$PLAN/commands.out"
 
-  echo "## Rules"
-  echo "- Pin tool versions in CI where feasible."
-  echo "- Preserve machine-readable reports as CI artifacts."
-  echo "- Fail builds on agreed thresholds, not every informational warning."
-  echo "- Baseline existing legacy findings; prevent new Critical/High findings first."
-  echo "- Never print secret values in CI logs."
-} > "$CMDS"
-echo "Generated engineering-framework/quality-gates/commands.md from what was detected in this repository."
+# Journal d'installation (non critique) puis fin de la transaction.
+{
+  echo "Installation engineering-standards : $TRANSITION"
+  echo "Date : $(date -u +%Y-%m-%dT%H:%M:%SZ) ; installateur : install.sh $INSTALLER_VERSION"
+  echo "Source : $SRC_ORIGIN ($REF, commit $SRC_COMMIT)"
+  echo "Packs : $PACKS ; option --on-modified : $OPT_ON_MODIFIED"
+  echo "Fichiers sauvegardés ici avant remplacement ou suppression (arborescence relative au projet)."
+  echo "Opérations :"
+  cat "$JOURNAL"
+} >"$TARGET/$BACKUP_REL/install.log" 2>/dev/null || warn "journal d'installation non écrit"
+APPLYING=0
+trap - INT TERM HUP
 
-echo "Done. Installed into: $TARGET"
-echo "Added: .claude/skills/, engineering-framework/ (including an auto-generated quality-gates/commands.md), a pointer block in CLAUDE.md, and a .gitignore block so none of this reaches the remote."
+say "Installation terminée : engineering-standards $SRC_VERSION dans $TARGET"
+say "Sauvegardes et journal : $BACKUP_REL/"
+if [ "$OPT_ON_MODIFIED" = "keep" ] && [ "$N_CONFLICT" -gt 0 ]; then
+  say "Fichiers modifiés conservés : comparer avec la nouvelle version (dépôt engineering-standards, tag $REF)."
+fi
+if [ "$PROFILE_ACTION" = "create" ]; then
+  say "Compléter les champs métier et sécurité de engineering-framework/project/project-profile.yml (REPLACE_ME)."
+elif ! grep -q '^profile_version:[[:space:]]*2' "$PROFILE" 2>/dev/null; then
+  say "Profil au format 1.x : voir « python3 engineering-framework/tools/engstd.py profile migrate --output <fichier> »."
+fi
+PY=""
+for candidate in python3 python; do
+  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>/dev/null; then
+    PY="$candidate"
+    break
+  fi
+done
+if [ -z "$PY" ]; then
+  say "Python 3.9+ introuvable : les skills fonctionneront en mode manuel (sans le moteur engstd)."
+elif ! "$PY" -c 'import yaml' 2>/dev/null; then
+  say "PyYAML absent : le moteur engstd ne pourra pas s'exécuter (installer PyYAML, par exemple « $PY -m pip install --user PyYAML »)."
+else
+  say "Moteur : $PY engineering-framework/tools/engstd.py --help"
+fi
+exit 0

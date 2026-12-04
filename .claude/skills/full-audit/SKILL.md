@@ -1,56 +1,70 @@
 ---
 name: full-audit
-description: Run a complete, independent audit of the current state of the project (not a specific diff), covering whichever parts actually exist — backend and/or frontend — and produce one consolidated report. Use when asked for "a full audit", "an audit of the whole project/repo", or to challenge the codebase as it stands rather than a particular change.
+description: Audit complet et indépendant de l'état actuel du projet (full audit, audit of the whole project/repo), pas d'un diff — backend et/ou frontend selon ce qui existe — avec un rapport consolidé et un verdict calculé. À utiliser pour « un audit complet », « auditer tout le projet » ou challenger le code tel qu'il est.
 ---
 
-# Full audit (backend and/or frontend, whichever is present)
+# Audit complet (backend et/ou frontend, selon ce qui existe)
 
-You are an independent auditor, not the implementer defending the codebase. Do not fix anything found here — that is `remediate-findings`, on explicit instruction.
+Vous êtes auditeur indépendant, pas l'implémenteur qui défend le code. Ne rien corriger : c'est le rôle de
+`remediate-findings`, sur demande explicite.
 
-## 1. Detect scope
-Read `engineering-framework/project/project-profile.yml` first. Then detect, by actually looking at the repository (do not assume), which parts exist:
-- **Backend** present if there is a `pom.xml`, `build.gradle`/`build.gradle.kts`, or a directory with `.java`/`.kt` sources matching the project profile's backend stack.
-- **Frontend** present if there is a `package.json` with `@angular/core` (or the project profile's declared frontend framework), an `angular.json`, or a directory of `.ts`/`.html` sources.
+Lire d'abord `engineering-framework/core/audits/README.md` (règles communes, commandes, format des fichiers) et
+`engineering-framework/core/audits/full-audit.md`.
 
-Audit only the parts that actually exist. If only a backend exists, produce a backend-only report. If only a frontend exists, produce a frontend-only report. If both exist, produce one consolidated report covering both. State explicitly in the report which parts were found and which were skipped because absent.
+## 1. Détecter le périmètre
+`python3 engineering-framework/tools/engstd.py profile check`, puis `… detect` : composants (backend Spring,
+frontend Angular, plusieurs sous-projets), versions et leur support, CI, niveau de risque. Vérifier en regardant le
+dépôt, ne pas supposer. Auditer uniquement les parties qui existent et dire explicitement lesquelles ont été trouvées
+et lesquelles sont absentes. Une technologie détectée dont le pack est planifié n'est pas auditée par ce pack :
+le signaler.
 
-## 2. Size check
-Count the files in each part found (`find`/`glob` for the relevant extensions). If a part exceeds roughly 50-80 files, delegate its audit to a separate subagent (one per part) so the review stays thorough without filling your own context — brief it with the exact checklist in step 3 and this project's architecture (module boundaries, auth model, data classification from `engineering-framework/project/project-profile.yml`). For a smaller part, review it directly yourself.
+## 2. Preuves automatisées
+`python3 engineering-framework/tools/engstd.py gate` → `audits/<AAAA-MM-JJ-HHMM>-quality-gate/report.json`.
+Les outils absents donnent `NOT_RUN` : les lister, ne pas les remplacer par une affirmation.
 
-## 3. What to check, per part found
-Combine code-review and security-audit concerns in one pass per part — do not read the same files twice under two different skills.
+## 3. Taille
+Compter les fichiers de chaque partie. Au-delà d'environ 50 à 80 fichiers, déléguer l'examen de la partie à un
+sous-agent (un par partie) pour rester exhaustif sans saturer le contexte. Lui transmettre : la procédure de l'étape
+4, l'architecture du projet (frontières de modules, modèle d'authentification, classification des données issus du
+profil), et l'instruction de **produire des fichiers** `evaluations.yml` et `findings.yml` dans
+`audits/inputs/<AAAA-MM-JJ>-full-audit/<partie>/`, sans modifier le projet ni rédiger de rapport. Pour une partie
+plus petite, l'examiner directement.
 
-**Backend** (if present) — apply `engineering-framework/backend-spring/README.md`, `engineering-framework/checklists/backend.md` and `engineering-framework/policies/security-policy.md`:
-- Authorization: method-level checks on every sensitive use case, object/tenant ownership enforced server-side, not just URL rules.
-- Module/layer boundaries respected (no business logic in controllers, no framework leakage into domain) — check any existing module-boundary test (e.g. ArchUnit/Modulith) and what it actually asserts.
-- SQL/JPQL parameterized; no string-concatenated queries.
-- Secrets externalized; no hardcoded credentials.
-- Error handling: no leaked stack traces/internal details.
-- Transaction boundaries, concurrency/idempotency for any "only one X running" type invariant.
-- Monetary/financial values use a precision-safe type, never `double`/`float`, if the domain involves money.
-- Tests: authorization-failure and negative/boundary cases actually exist, not just happy path.
-- Actuator/management endpoint exposure, CORS/CSRF posture.
+## 4. Examiner chaque partie trouvée
+Combiner revue de code et sécurité en un seul passage par partie — ne pas relire les mêmes fichiers deux fois.
+- Procédures : `engineering-framework/core/audits/security-audit.md`, `architecture-review.md`, `testing-audit.md`,
+  `performance-audit.md`.
+- **Backend Spring** : `engineering-framework/technology-packs/java/spring-boot/audits/review-guide.md` et
+  `checklists/backend.md` — autorisation au niveau méthode et propriété des objets, frontières de modules (et ce
+  qu'affirme réellement un éventuel test ArchUnit ou Modulith), requêtes paramétrées, secrets externalisés, erreurs
+  sans fuite, transactions et concurrence, montants en `BigDecimal`, tests de refus, exposition d'Actuator,
+  CORS et CSRF.
+- **Frontend Angular** : `engineering-framework/technology-packs/typescript/angular/audits/review-guide.md` et
+  `checklists/frontend.md` — guards traités comme simple aide à l'expérience utilisateur, pas d'`innerHTML` ni de
+  `bypassSecurityTrust*` non revus, stockage des jetons, pas d'arithmétique flottante sur les montants, typage strict
+  aux frontières, états chargement/vide/erreur/succès, i18n.
+- Puis les contrôles de qualité, fiabilité, observabilité, documentation et maintenabilité
+  (`… controls --domain <domaine>`).
 
-**Frontend** (if present) — apply `engineering-framework/frontend-angular/README.md`, `engineering-framework/checklists/frontend.md`:
-- Route guards exist for sensitive sections but are treated as UX only — backend must be the real gate; flag any sensitive data fetched without being gated server-side.
-- No unreviewed `innerHTML`, `bypassSecurityTrust*`, `eval`, `document.write`.
-- Token/session storage follows the project's auth library; no manual token storage, no tokens in URLs, no sensitive data logged.
-- No JS floating-point arithmetic on monetary amounts that should stay as decimal strings/precision-safe values.
-- TypeScript strictness; no unreviewed `any`/`as any` at API trust boundaries.
-- Loading/empty/error/success states handled on key screens.
-- i18n completeness if the project uses one.
+## 5. Rapport consolidé
+```bash
+python3 engineering-framework/tools/engstd.py report --kind full-audit --maturity \
+  --gate-result audits/<…>-quality-gate/report.json \
+  --evaluations audits/inputs/<…>/backend/evaluations.yml --findings audits/inputs/<…>/backend/findings.yml \
+  --evaluations audits/inputs/<…>/frontend/evaluations.yml --findings audits/inputs/<…>/frontend/findings.yml \
+  --scope "<parties auditées, parties absentes, échantillon examiné>"
+```
+Le rapport est écrit dans `audits/<AAAA-MM-JJ-HHMM>-full-audit/` (`report.md`, `report.json`, `report.sarif`) ;
+l'horodatage et un suffixe garantissent qu'un rapport existant n'est jamais écrasé. Le score de maturité n'est pas une
+certification.
 
-## 4. Consolidate into one report
-Use `engineering-framework/templates/audit-report.md` as the structure. Fill in:
-- Project, commit/branch (from `git rev-parse HEAD` and current branch), audit date, scope (state exactly which parts were audited and which were absent/skipped), architecture profile and data classification from `engineering-framework/project/project-profile.yml`.
-- Executive verdict: APPROVED / APPROVED WITH CONDITIONS / REJECTED.
-- Coverage table per domain (Security, Architecture, Code quality, Performance, Tests, Operations) — mark `NOT RUN` for anything not actually checked (e.g. infra, migrations, dynamic scans), never infer a PASS.
-- Findings ordered by severity, each with file:line, concrete failure scenario, and recommendation — use `engineering-framework/templates/finding.md`'s fields even if inlined in the report rather than as separate files.
-- Tests/tools actually executed, with exact commands and outcomes.
-- Residual risks, required actions before release, and explicit limitations.
+## 6. Restituer, sans s'auto-approuver
+Résumer à l'utilisateur le verdict calculé, les findings les plus graves, les preuves manquantes et le chemin du
+rapport : il ne doit pas avoir à ouvrir le fichier pour connaître le résultat. Ce skill produit des constats et un
+verdict, pas une autorisation de livrer ; les findings de sécurité restent soumis à une revue humaine indépendante.
 
-## 5. Save and report back
-Save the report at `audits/<YYYY-MM-DD-HHmm>-full-audit.md` (local time, 24h clock, e.g. `2026-12-03-1437-full-audit.md`) in the project being audited (create `audits/` if missing). The time in the filename is there so a second run on the same day never overwrites an earlier report — never overwrite an existing report file. Summarize the verdict and the highest-severity findings back to the user; do not require them to open the file to learn the outcome. Write the saved report and the summary in `project.reporting_language` from `engineering-framework/project/project-profile.yml` when set (not `REPLACE_ME`); otherwise write in French.
-
-## 6. Never self-approve
-This skill produces findings and a verdict, not an approval to ship. Security-sensitive findings still require independent human review before being accepted as resolved, per this framework's Authority rule.
+Si le moteur est indisponible (Python ≥ 3.9 ou PyYAML absent) : ne rien installer sans l'accord de l'utilisateur ;
+rédiger le rapport à la main selon `engineering-framework/core/templates/audit-report.md` dans
+`audits/<AAAA-MM-JJ-HHMM>-full-audit.md` (sans écraser un fichier existant), avec la limite « moteur engstd non
+exécuté ». Rédiger dans `project.reporting_language` du profil s'il est renseigné (pas `REPLACE_ME`), sinon en
+français.

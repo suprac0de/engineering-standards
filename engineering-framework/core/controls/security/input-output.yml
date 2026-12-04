@@ -1,0 +1,204 @@
+schema_version: 1
+controls:
+  - id: SEC-INPUT-001
+    title: Validation des entrées dans une couche de confiance
+    description: Toute donnée non fiable est validée côté serveur selon des règles positives (listes blanches, formats, bornes, contraintes métier).
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      Les entrées (corps, paramètres, en-têtes, fichiers, messages, réponses de services externes) sont
+      validées côté serveur ; la validation côté client n'est qu'un confort d'utilisation.
+    verification:
+      mode: manual
+      method: Vérifier la présence de contraintes de validation sur les DTO d'entrée et dans le domaine, et les tests de valeurs invalides et limites.
+      expected_evidence: [validation_constraints, negative_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V2.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V2.2.2}
+      - {source: CWE, id: CWE-20}
+      - {source: OWASP-CHEATSHEETS, id: Input_Validation_Cheat_Sheet}
+    remediation: Ajouter des contraintes déclaratives sur les DTO, des invariants dans le domaine, et des tests de rejet.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-INJ-001
+    title: Requêtes de données paramétrées
+    description: Aucune donnée non fiable n'est concaténée dans une requête SQL, HQL/JPQL, NoSQL ou équivalente.
+    domain: security
+    severity: critical
+    applicability: {level: conditional, components: [backend], features_any: [database]}
+    requirement: Les requêtes utilisent exclusivement des paramètres liés, un ORM ou un constructeur de requêtes sûr ; les noms dynamiques (tri, colonnes) passent par une liste blanche.
+    verification:
+      mode: automated_and_manual
+      method: Analyse statique (SAST) puis revue des requêtes natives et dynamiques restantes.
+      expected_evidence: [sast_report, code_review_trace]
+      checks: [core.sast.semgrep]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V1.2.4}
+      - {source: CWE, id: CWE-89}
+      - {source: OWASP-CHEATSHEETS, id: SQL_Injection_Prevention_Cheat_Sheet}
+    remediation: Remplacer la concaténation par des paramètres liés ; utiliser une liste blanche pour les identifiants dynamiques.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-INJ-002
+    title: Pas d'injection de commandes ni d'évaluation dynamique d'entrées
+    description: Les appels système et les moteurs d'expression ou de gabarit ne reçoivent pas de données non fiables non maîtrisées.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: >-
+      Pas d'appel shell construit à partir d'entrées ; arguments passés en liste ; pas d'évaluation dynamique
+      (eval, langages d'expression, gabarits construits) à partir d'entrées non fiables.
+    verification:
+      mode: automated_and_manual
+      method: SAST et recherche ciblée des API d'exécution de processus, d'évaluation d'expressions et de gabarits.
+      expected_evidence: [sast_report, code_review_trace]
+      checks: [core.sast.semgrep]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V1.2.5}
+      - {source: OWASP-ASVS-5.0.0, id: V1.3.2}
+      - {source: OWASP-ASVS-5.0.0, id: V1.3.7}
+      - {source: CWE, id: CWE-78}
+      - {source: CWE, id: CWE-95}
+      - {source: OWASP-CHEATSHEETS, id: OS_Command_Injection_Defense_Cheat_Sheet}
+    remediation: Utiliser des API à arguments séparés, valider par liste blanche, supprimer toute évaluation dynamique d'entrée.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-XSS-001
+    title: Rendu sûr du contenu et encodage de sortie
+    description: Le contenu non fiable est rendu comme du texte ou encodé selon son contexte ; les API DOM dangereuses ne sont pas utilisées sans revue.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [frontend, backend]}
+    requirement: >-
+      Encodage contextuel systématique (mécanismes du framework) ; pas d'insertion HTML brute ni de
+      contournement de l'assainissement sans exception revue ; HTML riche assaini par une bibliothèque reconnue.
+    verification:
+      mode: automated_and_manual
+      method: SAST et recherche des API d'insertion HTML brute et de contournement du sanitizer ; revue de chaque occurrence.
+      expected_evidence: [sast_report, code_review_trace]
+      checks: [core.sast.semgrep]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V1.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V1.3.1}
+      - {source: OWASP-ASVS-5.0.0, id: V3.2.2}
+      - {source: CWE, id: CWE-79}
+      - {source: OWASP-CHEATSHEETS, id: Cross_Site_Scripting_Prevention_Cheat_Sheet}
+    remediation: Rendre en texte, s'appuyer sur l'échappement du framework, assainir le HTML riche, retirer les contournements non justifiés.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-DESER-001
+    title: Désérialisation et analyse XML sûres
+    description: Les données non fiables ne sont pas désérialisées vers des types arbitraires et les analyseurs XML n'interprètent pas d'entités externes.
+    domain: security
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: Désérialisation limitée à des types attendus (liste blanche) ; résolution d'entités externes XML désactivée ; pas de sérialisation native de la plateforme sur des données non fiables.
+    verification:
+      mode: automated_and_manual
+      method: SAST et revue de la configuration des désérialiseurs (typage polymorphe) et des analyseurs XML.
+      expected_evidence: [sast_report, parser_configuration]
+      checks: [core.sast.semgrep]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V1.5.1}
+      - {source: OWASP-ASVS-5.0.0, id: V1.5.2}
+      - {source: CWE, id: CWE-502}
+      - {source: CWE, id: CWE-611}
+      - {source: OWASP-CHEATSHEETS, id: Deserialization_Cheat_Sheet}
+      - {source: OWASP-CHEATSHEETS, id: XML_External_Entity_Prevention_Cheat_Sheet}
+    remediation: Désactiver le typage polymorphe par défaut, restreindre les types, durcir les fabriques d'analyseurs XML.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-SSRF-001
+    title: Appels sortants restreints (SSRF)
+    description: Les URL ou destinations influencées par un utilisateur ne permettent pas d'atteindre des ressources internes non prévues.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [outbound-http, webhooks]}
+    requirement: Destinations sortantes validées par liste blanche (protocole, hôte, port) ; redirections non suivies sauf besoin explicite ; réseau sortant restreint.
+    verification:
+      mode: manual
+      method: Identifier les appels sortants dont la destination dépend d'une entrée et vérifier la liste blanche et la politique de redirection.
+      expected_evidence: [code_review_trace, network_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V1.3.6}
+      - {source: OWASP-ASVS-5.0.0, id: V15.3.2}
+      - {source: OWASP-ASVS-5.0.0, id: V13.2.4}
+      - {source: OWASP-API-TOP10-2023, id: "API7:2023"}
+      - {source: CWE, id: CWE-918}
+      - {source: OWASP-CHEATSHEETS, id: Server_Side_Request_Forgery_Prevention_Cheat_Sheet}
+    remediation: Introduire une liste blanche de destinations, désactiver le suivi des redirections et filtrer le trafic sortant au niveau réseau.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-FILE-001
+    title: Traitement sûr des fichiers fournis par les utilisateurs
+    description: Les fichiers reçus sont limités en taille et en type, stockés hors des zones exécutables, et nommés par le serveur.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [file-upload]}
+    requirement: >-
+      Taille maximale ; extension et contenu vérifiés ; noms et chemins générés côté serveur ; stockage non
+      exécutable ; autorisation au téléchargement ; en-têtes de téléchargement sûrs.
+    verification:
+      mode: manual
+      method: Revoir le flux d'upload et de téléchargement de bout en bout et les tests de fichiers invalides, trop gros ou à chemin manipulé.
+      expected_evidence: [code_review_trace, negative_tests]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V5.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V5.2.2}
+      - {source: OWASP-ASVS-5.0.0, id: V5.3.1}
+      - {source: OWASP-ASVS-5.0.0, id: V5.3.2}
+      - {source: CWE, id: CWE-434}
+      - {source: CWE, id: CWE-22}
+      - {source: OWASP-CHEATSHEETS, id: File_Upload_Cheat_Sheet}
+    remediation: Ajouter limites, validation de contenu, renommage serveur, stockage isolé et en-têtes `Content-Disposition`/`Content-Type` stricts.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-WEBHOOK-001
+    title: Authenticité et anti-rejeu des callbacks entrants
+    description: Les webhooks et callbacks reçus de tiers sont authentifiés et protégés contre le rejeu.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [webhooks]}
+    requirement: Signature ou authentification mutuelle vérifiée avant traitement ; horodatage ou identifiant unique contrôlé contre le rejeu ; traitement idempotent.
+    verification:
+      mode: manual
+      method: Vérifier la vérification de signature, la fenêtre temporelle, le stockage des identifiants déjà traités et les tests associés.
+      expected_evidence: [code_review_trace, negative_tests]
+    references:
+      - {source: CWE, id: CWE-345}
+      - {source: CWE, id: CWE-294}
+      - {source: OWASP-API-TOP10-2023, id: "API10:2023"}
+    remediation: Vérifier la signature HMAC/asymétrique, rejeter les messages hors fenêtre et dédupliquer par identifiant.
+    status: implemented
+    since: 2.0.0
+
+  - id: SEC-BIZ-001
+    title: Intégrité des flux métier à forte valeur
+    description: Les flux à forte valeur respectent l'ordre des étapes, sont transactionnels et résistent aux doubles soumissions et aux accès concurrents.
+    domain: security
+    severity: high
+    applicability: {level: conditional, components: [backend], features_any: [payments]}
+    requirement: >-
+      Étapes imposées côté serveur ; opérations atomiques (tout ou rien) ; verrous ou contraintes empêchant la
+      double réservation ou le double débit ; limites métier appliquées et journalisées.
+    verification:
+      mode: manual
+      method: Modéliser les abus du flux (rejeu, concurrence, saut d'étape) et vérifier les protections et leurs tests.
+      expected_evidence: [threat_model, concurrency_tests, code_review_trace]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V2.3.1}
+      - {source: OWASP-ASVS-5.0.0, id: V2.3.3}
+      - {source: OWASP-ASVS-5.0.0, id: V2.3.4}
+      - {source: OWASP-API-TOP10-2023, id: "API6:2023"}
+      - {source: OWASP-CHEATSHEETS, id: Transaction_Authorization_Cheat_Sheet}
+    remediation: Utiliser des contraintes en base, des clés d'idempotence et une machine à états côté serveur ; tester les scénarios concurrents.
+    status: implemented
+    since: 2.0.0

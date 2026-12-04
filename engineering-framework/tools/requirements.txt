@@ -1,0 +1,3 @@
+# Dépendance d'exécution du moteur engstd (Python >= 3.9).
+# Plage large pour s'adapter aux environnements des projets ; la CI du framework épingle une version exacte.
+PyYAML>=5.4,<7
