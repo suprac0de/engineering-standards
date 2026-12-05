@@ -1,0 +1,75 @@
+# Journal des modifications
+
+Toutes les évolutions notables du framework sont consignées ici. Format inspiré de
+[Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage sémantique, voir
+[`docs/development/versioning.md`](docs/development/versioning.md).
+
+Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
+peut changer le résultat d'un projet qui met à jour) et « Migration ».
+
+## [2.0.0] — non publiée (en préparation)
+
+Refonte en **Engineering Standards Platform**. Version majeure : l'installateur exige `--allow-major` pour mettre à
+jour une installation 1.x. Guide : [`docs/getting-started/migration-1.x-to-2.0.md`](docs/getting-started/migration-1.x-to-2.0.md).
+
+### Ajouts
+- **Catalogue de contrôles** (`engineering-framework/core/controls/`) : chaque exigence définie une seule fois, avec un
+  identifiant stable (`SEC-AUTHZ-002`…), sa sévérité, son applicabilité, sa vérification, ses preuves et ses
+  références (OWASP ASVS 5.0.0, API Security Top 10 2023, CWE, NIST SSDF 1.1, ISO/IEC 25010:2023), sur dix domaines.
+- **Schémas JSON** pour tous les fichiers de données et validateur intégré (`engstd validate`).
+- **Packs technologiques** : `java/spring-boot` et `typescript/angular` implémentés ; `python/django`, `dart/flutter`,
+  `typescript/react` et `javascript/nodejs` déclarés planifiés (détectés et signalés, aucun contrôle propre).
+- **Profils d'architecture** : monolithe, monolithe modulaire, microservices, hybride, serverless ; fitness functions
+  exécutables (`engstd fitness`) et exemples ArchUnit / dependency-cruiser.
+- **Moteur `engstd`** (Python 3.9 ou plus récent, PyYAML) : `detect`, `controls --explain`, `gate`, `report --kind`,
+  `assess`, `fitness`, `profile check|migrate`, `exceptions`, `validate`, `render`, `version`. Rapports Markdown, JSON
+  et SARIF 2.1.0 ; sorties d'outils expurgées des secrets.
+- **Quality gates exécutables** avec politiques `default`, `strict` et `internal`, choisies selon le niveau de risque.
+- **Modèle de risque** explicable et **modèle de maturité** (indicateur de pilotage, pas une certification).
+- **Exceptions datées et expirables**, approbations humaines, findings standardisés.
+- **Skills** : `project-assessment`, `performance-audit`, `testing-audit`, `ai-code-challenge` (12 skills distribuées) ;
+  `standards-maintenance`, interne au dépôt.
+- **Installateurs** : options de version (`--version`, `--ref`, `--source`, `--update`, `--allow-major`,
+  `--expected-commit`), `--packs`, `--dry-run`, `--on-modified`, `--track-project-config` ; verrou de version par
+  projet, manifeste d'installation, détection des modifications locales (y compris sur une installation 1.x),
+  sauvegarde et restauration automatique en cas d'échec ; miroir par `ENGSTD_INSTALL_REPO_URL`.
+- **Modèles de CI** pour les projets (GitHub Actions, GitLab CI) et **CI du dépôt** (Linux, macOS, Windows ;
+  Python 3.9 et 3.13) ; Dependabot.
+- Tests automatisés : catalogue, moteur, rapports, détection, installateurs (dont parité `install.sh` /
+  `install.ps1`), modèles de CI, documentation.
+- `VERSION`, ce journal, politique de versionnage et guide de migration.
+
+### Modifications
+- Vocabulaire unique : statuts `PASS`, `FAIL`, `WARNING`, `NOT_APPLICABLE`, `NOT_RUN`, `ERROR` ; verdicts `GO`,
+  `GO_WITH_CONDITIONS`, `NO_GO`, `INSUFFICIENT_EVIDENCE` (remplacent `APPROVED`, `REJECTED`, `REQUEST_CHANGES`,
+  `GO WITH CONDITIONS`, `NO-GO`…).
+- Politiques, procédures d'audit, modèles et checklists déplacés sous `engineering-framework/core/` et dans les packs ;
+  leurs anciens chemins sont des **fichiers de redirection** (conservés pendant toute la série 2.x).
+- Profil projet au format 2 (exposition réseau, type d'application, utilisateurs, environnements, fonctionnalités,
+  structure interne distincte du style d'architecture). Le format 1.x reste lu en compatibilité.
+- Les rapports produits par le moteur, dont celui de `full-audit`, sont des dossiers
+  (`audits/<AAAA-MM-JJ-HHMM>-<type>/report.{md,json,sarif}`).
+- Skills réécrites en français ; elles s'appuient sur le moteur et passent en mode manuel sans Python.
+- Politiques de sécurité et de qualité, checklist de mise en production, politique de pipeline, exemples de commandes
+  et registre des référentiels traduits en français ; chaque exigence renvoie aux identifiants de contrôles qui la
+  définissent.
+- Documentation réécrite : `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` et `docs/`.
+- Bloc `.gitignore` : `engineering-framework/*` au lieu de `engineering-framework/`.
+
+### Corrections
+- Détection de checkstyle : le plugin recherché est `maven-checkstyle-plugin`.
+
+### Effet sur les verdicts
+- Première version à calculer un verdict : un projet sans outils de sécurité (gitleaks, semgrep, trivy) ni build
+  exécutable obtient en général `INSUFFICIENT_EVIDENCE` au premier `engstd gate`.
+
+## 1.x — non versionnée (décembre 2026)
+
+Versions publiées sur `main` sans numéro ni tag. Principales étapes :
+
+- Skills de revue (`code-review`, `security-audit`, `architecture-review`, `release-readiness`, `remediate-findings`),
+  puis `full-audit`, et skills d'implémentation `spring-boot-baseline` et `angular-baseline`.
+- Installateurs `install.sh` et `install.ps1` au niveau du projet : contenu regroupé sous `engineering-framework/`,
+  bloc `CLAUDE.md`, bloc `.gitignore`, détection des versions et génération de `quality-gates/commands.md`.
+- Profil projet avec aide intégrée et `project.reporting_language` (français par défaut).
+- Critères SOLID/POO dans la politique de qualité et les skills.
