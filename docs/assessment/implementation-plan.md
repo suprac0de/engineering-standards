@@ -104,7 +104,7 @@ README, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, `docs/` (getting-started, contr
 
 1. Relancer l'installateur avec `--dry-run` : il affiche les fichiers 1.x reconnus, ceux qui sont personnalisés et le passage de version majeure.
 2. Relancer avec `--allow-major` (et `--on-modified keep` s'il y a des personnalisations à fusionner) : sauvegarde horodatée dans `engineering-framework/.backups/`.
-3. Exécuter `engstd profile migrate` pour voir les champs V2 manquants, puis `--write` pour les ajouter (sections ajoutées en fin de fichier, existant inchangé).
+3. Exécuter `engstd profile migrate` pour voir le profil converti et les points à revoir, puis `profile migrate --output <fichier>` pour l'écrire dans un nouveau fichier : profil 2 complet, valeurs 1.x reprises, sans les commentaires du fichier d'origine, qui n'est jamais modifié. Le relire, puis remplacer le profil à la main.
 4. Remplir les nouveaux champs de risque ; exécuter `engstd controls` pour revoir la sélection.
 
 Détails : [`docs/getting-started/migration-1.x-to-2.0.md`](../getting-started/migration-1.x-to-2.0.md).

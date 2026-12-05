@@ -134,7 +134,9 @@ Deux axes distincts dans le profil projet :
 - `architecture.style` — topologie : `monolith`, `modular-monolith`, `microservices`, `hybrid`, `serverless` ;
 - `architecture.internal_structure` — organisation interne : `layered`, `hexagonal`, `clean`, `none`.
 
-Les valeurs 1.x `layered` et `hexagonal` dans `style` sont acceptées, puis interprétées comme `monolith` + structure interne, avec un avertissement. Un style `hybrid` déclare ses contextes (`architecture.contexts`) : les contrôles des profils de chaque contexte s'ajoutent.
+Les valeurs 1.x `layered` et `hexagonal` dans `style` sont acceptées et reportées dans `internal_structure`, avec un avertissement ; `style` reste alors non défini (`REPLACE_ME`) plutôt que d'être supposé `monolith`, car une structure en couches ne dit rien de la topologie. Sans style renseigné, aucun contrôle de profil d'architecture n'est sélectionné et le moteur le signale.
+
+Un style `hybrid` sélectionne les contrôles `HYB-*` (dont la carte des contextes, déclarée et tenue par le projet) et les contrôles de communication inter-services du profil `microservices` déclarés applicables à `hybrid`. Le moteur ne sait pas quelles parties du dépôt relèvent de quel style : il n'existe pas de champ `architecture.contexts` en 2.0.
 
 Les **fitness functions** sont des contrôles d'architecture vérifiables en continu :
 - **exécutables** par le moteur (`engstd fitness`) à partir de `project/architecture-rules.yml` : modules (paquets Java ou chemins TypeScript), dépendances interdites, dépendances autorisées seulement, cycles, conventions de nommage ;

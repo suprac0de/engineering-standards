@@ -43,10 +43,14 @@ python3 engineering-framework/tools/engstd.py validate --strict
 cd tests && python3 -m unittest discover -s . -p "test_*.py"
 bash -n scripts/install.sh
 ```
-Puis : entrée dans `CHANGELOG.md` (section « Non publié »), documentation à jour (`README.md`, `docs/`), liste des
-skills synchronisée si un skill change (`README.md`, `engineering-framework/CLAUDE.md`,
-`engineering-framework/integrations/claude-code/integration.yml`, blocs émis par `scripts/install.sh` et
-`scripts/install.ps1`). Les deux installateurs évoluent ensemble.
+Sous Windows, désigner Git Bash pour les tests de `install.sh` : `ENGSTD_TEST_BASH="C:\Program Files\Git\bin\bash.exe"`.
+
+Puis : entrée dans `CHANGELOG.md` (section de la version en préparation), documentation à jour (`README.md`,
+`docs/`), liste des skills synchronisée si un skill change (`.claude/skills/<nom>/`,
+`engineering-framework/integrations/claude-code/integration.yml` et `claude-md-block.md`,
+`engineering-framework/CLAUDE.md`, `README.md` ; les installateurs lisent la liste dans `integration.yml`). Les deux
+installateurs évoluent ensemble : une modification de `scripts/install.sh` se reporte dans `scripts/install.ps1`, et
+inversement (test de parité).
 
 Rapporter les commandes exécutées et leurs résultats ; ce qui n'a pas été exécuté (par exemple PowerShell, macOS ou
 Windows indisponibles localement) est `NOT_RUN`. Ne commiter ni ne publier sans demande explicite.

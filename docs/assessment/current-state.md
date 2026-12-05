@@ -91,6 +91,7 @@ Gravité : **H** (élevée) / **M** (moyenne) / **F** (faible). Statut : **véri
 | I9 | **Échec de `git clone` non détecté par `install.ps1`** : avec Windows PowerShell 5.1, `$ErrorActionPreference = "Stop"` ne s'applique pas aux commandes natives. Un clone échoué produit une erreur secondaire peu claire au `Copy-Item`. | F | analyse statique | `install.ps1` l.91 |
 | I10 | **Fins de ligne** : sous Windows avec `core.autocrlf=true` (défaut de Git for Windows), `install.ps1` installe des fichiers en CRLF. Toute comparaison d'empreintes entre installations doit normaliser les fins de ligne. | F | analyse statique | `install.ps1` |
 | I11 | **Aucune vérification d'intégrité** au-delà de celle du transport git ; aucune possibilité d'épingler un commit attendu. | M | vérifié (lecture) | installateurs |
+| I12 | **Checkstyle jamais détecté sous Maven** : les deux scripts cherchent l'artefact `checkstyle-maven-plugin`, alors que le plugin s'appelle `maven-checkstyle-plugin`. Un projet Maven qui configure Checkstyle reçoit un `commands.md` qui l'invite à l'ajouter. Corrigé en 2.0 (constat fait pendant la mise en œuvre, après cet état des lieux). | F | vérifié (lecture) | `install.sh` l.254, `install.ps1` l.266 (commit `5d7ef8a`) |
 
 ### 3.4 Gouvernance du dépôt lui-même
 
