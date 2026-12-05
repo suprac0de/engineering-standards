@@ -102,6 +102,8 @@ if ($Help) { Show-Usage; exit 0 }
 if ($args.Count -gt 0) { Die 2 ("argument ou option inattendu : " + ($args -join ' ') + ' (voir -Help)') }
 
 # --- Validation des entrees ------------------------------------------------------------------------------------
+# Miroir du depot (option prise en charge, utilisee par les modeles de CI et les tests) : https:// ou file:// seulement.
+# La source utilisee est toujours affichee et enregistree dans le verrou ; -ExpectedCommit en verifie l'integrite.
 if ($env:ENGSTD_INSTALL_REPO_URL) {
     if ($env:ENGSTD_INSTALL_REPO_URL -cmatch '^(https|file)://') { $RepoUrl = $env:ENGSTD_INSTALL_REPO_URL }
     else { Die 2 'ENGSTD_INSTALL_REPO_URL doit commencer par https:// ou file://' }

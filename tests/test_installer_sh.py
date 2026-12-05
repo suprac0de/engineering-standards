@@ -11,7 +11,7 @@ import subprocess
 import unittest
 
 from installer_support import (BASH, GIT, INSTALL_SH, LAST_1X_COMMIT, REPO_ROOT, InstallerFixture, git_env,
-                               history_available, snapshot, symlinks_supported)
+                               history_available, remove_tree, snapshot, symlinks_supported)
 
 
 @unittest.skipUnless(BASH, "bash indisponible (sous Windows : désigner Git Bash par ENGSTD_TEST_BASH) : tests de install.sh NOT_RUN")
@@ -369,7 +369,7 @@ class VersionPolicyTest(InstallerTestCase):
         self.remote_install("--version", "2.0.0", "--expected-commit", self.git("rev-parse", "HEAD")[:12])
 
     def test_unreleased_branch_and_version_mismatch(self):
-        shutil.rmtree(os.path.join(self.repo, ".git"))
+        remove_tree(os.path.join(self.repo, ".git"))
         self.git("init", "-q", "-b", "main")
         self.publish("2.0.0", tag=False)
         out = self.remote_install()

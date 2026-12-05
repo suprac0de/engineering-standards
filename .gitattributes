@@ -1,0 +1,3 @@
+# Les scripts bash gardent des fins de ligne LF dans toute copie de travail, y compris sous Windows avec
+# core.autocrlf=true : une copie en CRLF échoue sous bash Linux, macOS ou WSL (Git Bash, lui, la tolère).
+*.sh text eol=lf

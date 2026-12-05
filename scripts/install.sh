@@ -31,7 +31,8 @@ export LC_ALL=C
 
 INSTALLER_VERSION="2.0.0"
 REPO_URL="https://github.com/suprac0de/engineering-standards.git"
-# Surcharge réservée aux tests de l'installateur et aux miroirs internes ; la source utilisée est toujours affichée.
+# Miroir du dépôt (option prise en charge, utilisée par les modèles de CI et les tests) : https:// ou file:// seulement.
+# La source utilisée est toujours affichée et enregistrée dans le verrou ; --expected-commit en vérifie l'intégrité.
 if [ -n "${ENGSTD_INSTALL_REPO_URL:-}" ]; then
   case "$ENGSTD_INSTALL_REPO_URL" in
     https://* | file://*) REPO_URL="$ENGSTD_INSTALL_REPO_URL" ;;
@@ -206,7 +207,8 @@ hash_file() { tr -d '\r' <"$1" | $SHA_CMD | awk '{print $1}'; }
 hash_rels() {
   local base="$1" list="$2" crs="$TMP/hash.cr" plain="$TMP/hash.plain"
   [ -s "$list" ] || return 0
-  (cd "$base" && tr '\n' '\0' <"$list" | xargs -0 grep -l "$CR" -- 2>/dev/null) >"$crs" || true
+  # -U : sous Git Bash, grep retire les CR en mode texte et ne trouverait jamais de fichier CRLF (sans effet ailleurs).
+  (cd "$base" && tr '\n' '\0' <"$list" | xargs -0 grep -lU "$CR" -- 2>/dev/null) >"$crs" || true
   without "$crs" "$list" >"$plain"
   if [ -s "$plain" ]; then
     (cd "$base" && tr '\n' '\0' <"$plain" | xargs -0 $SHA_CMD) | awk '{print substr($0, 1, 64) "  " substr($0, 67)}'
@@ -855,8 +857,14 @@ if [ "$PROFILE_ACTION" = "create" ]; then
   cp "$SRC/engineering-framework/project/project-profile.yml" "$PLAN/profile.out"
   set_field() { # remplace la valeur REPLACE_ME d'une clé unique ; les valeurs ont été validées
     [ -n "$2" ] || return 0
-    sed "s/^\([[:space:]]*$1:[[:space:]]*\)\"REPLACE_ME\"/\1\"$2\"/" "$PLAN/profile.out" >"$PLAN/profile.tmp" &&
-      mv "$PLAN/profile.tmp" "$PLAN/profile.out"
+    # awk plutôt que sed : octets préservés (CR d'un modèle en CRLF compris, comme install.ps1), y compris sous
+    # Git Bash, dont sed et awk retirent les CR en mode texte (BINMODE=3 : lecture binaire ; sans effet ailleurs).
+    # La valeur passe par l'environnement : aucun caractère n'y est interprété.
+    ENGSTD_FIELD_VALUE="$2" awk -v BINMODE=3 -v key="$1" '
+      match($0, "^[ \t]*" key ":[ \t]*\"REPLACE_ME\"") {
+        $0 = substr($0, 1, RLENGTH - 12) "\"" ENVIRON["ENGSTD_FIELD_VALUE"] "\"" substr($0, RLENGTH + 1)
+      }
+      { print }' "$PLAN/profile.out" >"$PLAN/profile.tmp" && mv "$PLAN/profile.tmp" "$PLAN/profile.out"
   }
   if [ -n "$BUILD_TOOL" ]; then
     set_field language "Java"
@@ -869,7 +877,7 @@ if [ "$PROFILE_ACTION" = "create" ]; then
   set_field typescript_version "$TS_VERSION"
   set_field package_manager "$PACKAGE_MANAGER"
   if [ -n "$CI_LIST" ]; then
-    set_field ci "$(printf '%s' "$CI_LIST" | tr '\n' ',' | sed -e 's/,$//' -e 's/,/, /g' -e 's/[\/&]/\\&/g')"
+    set_field ci "$(printf '%s' "$CI_LIST" | tr '\n' ',' | sed -e 's/,$//' -e 's/,/, /g')"
   fi
   write_file "engineering-framework/project/project-profile.yml" "$PLAN/profile.out"
 fi
@@ -887,7 +895,8 @@ apply_block() { # apply_block <fichier relatif> <action> <fichier bloc> <début>
       cat "$block" >>"$out"
       ;;
     replace)
-      awk -v blockfile="$block" -v s="$4" -v e="$5" '
+      # BINMODE=3 : CR des lignes existantes et du bloc conservés sous Git Bash, comme sous Linux et dans install.ps1.
+      awk -v BINMODE=3 -v blockfile="$block" -v s="$4" -v e="$5" '
         BEGIN { while ((getline line < blockfile) > 0) text = text line "\n" }
         { l = $0; sub(/\r$/, "", l); sub(/[ \t]+$/, "", l) }
         l == s { printf "%s", text; skip = 1; next }

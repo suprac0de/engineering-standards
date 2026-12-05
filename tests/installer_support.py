@@ -6,7 +6,9 @@ Tout se passe dans des dossiers temporaires : aucun projet utilisateur n'est lu 
 import hashlib
 import os
 import shutil
+import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -16,7 +18,8 @@ REPO_ROOT = os.path.dirname(FRAMEWORK_ROOT)
 INSTALL_SH = os.path.join(REPO_ROOT, "scripts", "install.sh")
 INSTALL_PS1 = os.path.join(REPO_ROOT, "scripts", "install.ps1")
 GIT = shutil.which("git")
-LAST_1X_COMMIT = "fad6eb0"
+# Dernier commit 1.x publié sur main : ce que les projets 1.x ont réellement installé.
+LAST_1X_COMMIT = "5d7ef8a"
 LEGACY_DIRS = ("policies", "checklists", "standards", "templates", "architecture", "quality-gates",
                "backend-spring", "frontend-angular", "audits")
 BACKUPS = os.path.join("engineering-framework", ".backups")
@@ -44,6 +47,21 @@ def find_powershell():
 
 BASH = find_bash()
 POWERSHELL = find_powershell()
+
+
+def remove_tree(path, ignore_errors=False):
+    """shutil.rmtree qui supprime aussi les fichiers en lecture seule (objets git sous Windows)."""
+    def retry(function, target, _info):
+        os.chmod(target, stat.S_IWRITE)
+        function(target)
+    try:
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(path, onexc=retry)
+        else:
+            shutil.rmtree(path, onerror=retry)
+    except OSError:
+        if not ignore_errors:
+            raise
 
 
 def git_env():
@@ -111,7 +129,7 @@ class InstallerFixture(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="engstd-installer-")
-        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.addCleanup(remove_tree, self.tmp, True)
         self.source = self.make_source()
         self.target = os.path.join(self.tmp, "projet")
         os.makedirs(self.target)
