@@ -35,6 +35,7 @@ jobs:
     permissions:
       contents: read
       security-events: write # envoi du rapport SARIF vers GitHub code scanning
+      actions: read # exigé par upload-sarif dans un dépôt privé ; sans effet dans un dépôt public
     steps:
       - name: Récupérer le projet
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
