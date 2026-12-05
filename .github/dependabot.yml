@@ -1,0 +1,16 @@
+# Mises à jour proposées (jamais fusionnées automatiquement) des actions épinglées par SHA et de PyYAML.
+# Une montée d'action doit aussi être reportée dans engineering-framework/integrations/ci/github-actions.yml :
+# tests/test_ci_templates.py échoue tant que les deux SHA diffèrent.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: pip
+    directory: /engineering-framework/tools
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
