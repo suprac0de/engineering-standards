@@ -2,7 +2,7 @@
 
 Cadre de gouvernance de la qualité et de la sécurité pour le développement assisté par IA : un **catalogue de
 contrôles** versionné, des **packs technologiques**, des **profils d'architecture**, un **moteur de contrôle**
-(`engstd`) qui calcule des verdicts à partir de preuves, et des **skills Claude Code** pour implémenter et auditer.
+(`engstd`) qui calcule des verdicts à partir de preuves, et des **skills Claude Code** pour développer et auditer.
 
 - Technologies prises en charge : **Java / Spring Boot / Spring Security** et **Angular / TypeScript**. Les packs
   Django, Flutter, React et Node.js sont **planifiés, non fonctionnels** : seuls les contrôles universels s'appliquent
@@ -68,7 +68,7 @@ fichiers modifiés localement ; `4` politique de version ; `5` échec pendant l'
 
 ### Ce que l'installation ajoute au projet
 
-- `.claude/skills/<skill>/` : les 12 skills distribuées. Les autres skills du projet ne sont pas touchées.
+- `.claude/skills/<skill>/` : les 21 skills distribuées. Les autres skills du projet ne sont pas touchées.
 - `engineering-framework/` : Core, packs, profils d'architecture, moteur, intégrations, et `project/` :
   - `project-profile.yml` : créé s'il manque, **jamais écrasé** ; versions et outils détectés pré-remplis ;
   - `framework.lock` : version, tag et commit installés.
@@ -94,7 +94,7 @@ Aucune commande de désinstallation n'est fournie. À la main, depuis la racine 
 
 1. Sauvegarder `engineering-framework/project/` s'il contient des décisions à conserver (profil, exceptions, ADR
    d'acceptation de risque).
-2. Supprimer `engineering-framework/` et, dans `.claude/skills/`, les dossiers des 12 skills listées ci-dessous.
+2. Supprimer `engineering-framework/` et, dans `.claude/skills/`, les dossiers des 21 skills listées ci-dessous.
 3. Retirer de `CLAUDE.md` le bloc entre `<!-- engineering-framework:start -->` et `<!-- engineering-framework:end -->`,
    et de `.gitignore` le bloc entre `# engineering-framework:start` et `# engineering-framework:end`.
 4. Les rapports dans `audits/` appartiennent au projet : les garder ou les supprimer selon vos règles.
@@ -103,6 +103,15 @@ Aucune commande de désinstallation n'est fournie. À la main, depuis la racine 
 
 | Skill | Rôle | Quand l'invoquer |
 |---|---|---|
+| `development-workflow` | Point d'entrée d'une tâche de développement : classe la tâche (type, taille, signaux), en déduit workflow, skills, audits et contrôles (`engstd route`) | au début de toute tâche de développement non triviale |
+| `requirements-engineer` | Critères d'acceptation, cas limites, règles d'accès, questions ouvertes | avant de concevoir une tâche `standard` ou `complex` |
+| `feature-architect` | Impacts, options comparées, solution, risques, stratégie de tests, ADR | avant d'implémenter une tâche `standard` ou `complex` |
+| `api-designer` | Contrat d'API : sémantique HTTP, erreurs, autorisation par opération, pagination, compatibilité | avant d'implémenter un endpoint ou un DTO |
+| `database-engineer` | Schéma, contraintes, index, migrations compatibles et réversibles | avant un changement de schéma ou de données |
+| `secure-coding-guardian` | Pratiques de sécurité pendant l'écriture du code | sur un changement qui touche une frontière de confiance |
+| `test-engineer` | Stratégie et écriture des tests : cas négatifs, refus d'accès, non-régression | pendant l'implémentation |
+| `documentation-engineer` | Documentation d'API, de configuration, de déploiement, ADR | quand un comportement, un contrat ou la configuration change |
+| `feature-completion` | Vérifications de fin de tâche, compte rendu de livraison, audits recommandés | avant de rendre une tâche |
 | `spring-boot-baseline` | Implémenter du backend Java / Spring Boot / Spring Security selon le socle du framework | pendant l'écriture de code backend |
 | `angular-baseline` | Implémenter du frontend Angular / TypeScript selon le socle du framework | pendant l'écriture de code frontend |
 | `code-review` | Revue indépendante d'un diff ou d'une fonctionnalité | avant de fusionner |
@@ -116,11 +125,13 @@ Aucune commande de désinstallation n'est fournie. À la main, depuis la racine 
 | `release-readiness` | Verdict de mise en production d'un commit ou d'un build précis | avant une mise en production |
 | `remediate-findings` | Corriger des findings explicitement sélectionnés, avec tests de non-régression | après un audit |
 
-Les deux premières **écrivent du code** ; `remediate-findings` corrige ce qu'on lui désigne ; les autres
-**challengent** sans rien modifier. L'agent qui implémente ne s'auto-approuve jamais.
+Les skills de développement et les deux skills technologiques **préparent ou écrivent du code** et ne concluent
+jamais à la conformité ; `remediate-findings` corrige ce qu'on lui désigne ; les skills d'audit **challengent** sans
+rien modifier. L'agent qui implémente ne s'auto-approuve jamais.
 
 Utilisation : taper `/nom-de-la-skill` dans Claude Code, **avec un périmètre** (un module, un diff, « le backend »).
-Parcours type d'une fonctionnalité : `spring-boot-baseline` / `angular-baseline` → `code-review` (et
+Parcours type d'une fonctionnalité : `development-workflow` (classification et routage) → skills de développement
+retenues et `spring-boot-baseline` / `angular-baseline` → `feature-completion` → `code-review` (et
 `ai-code-challenge` si le code vient d'un agent) → `security-audit` si l'authentification, l'autorisation ou des
 données sensibles sont touchées → `remediate-findings` sur les findings retenus → `release-readiness`.
 
@@ -164,7 +175,7 @@ engineering-framework/      racine distribuée (installée telle quelle dans les
   tools/                    moteur engstd
   project/                  modèle du profil projet
   CLAUDE.md                 règles d'ingénierie pour les projets adoptants
-.claude/skills/             skills Claude Code (12 distribuées + standards-maintenance, interne)
+.claude/skills/             skills Claude Code (21 distribuées + standards-maintenance, interne)
 scripts/                    install.sh, install.ps1, empreintes des fichiers 1.x
 docs/                       architecture, diagnostic, migration, versionnage (non installé)
 tests/                      tests automatisés et projets de démonstration (non installé)

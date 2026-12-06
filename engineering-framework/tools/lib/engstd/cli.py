@@ -26,6 +26,7 @@ from .projectfiles import load_approvals, load_evaluations, load_findings, load_
 from .render_md import render_markdown
 from .render_sarif import render_sarif
 from .report import KINDS, build_report, validate_report, write_report
+from .routing import SIZES, route
 from .session import Session
 from .yamlio import dump_json, load_json, write_text
 
@@ -139,6 +140,98 @@ def cmd_controls(args):
             _print("    pourquoi : %s" % entry["justification"])
             for assumption in entry["assumptions"]:
                 _print("    hypothèse : %s" % assumption)
+    return 0
+
+
+def _split_values(values):
+    """Valeurs d'une option répétable, chacune pouvant être une liste séparée par des virgules."""
+    result = []
+    for value in values or []:
+        result.extend(v.strip() for v in value.split(",") if v.strip())
+    return result
+
+
+def _route_list(routing):
+    _print("Tailles :")
+    for size in routing["sizes"]:
+        _print("  %-9s %s" % (size["id"], size["description"]))
+    _print("Types de tâche :")
+    for task in routing["task_types"]:
+        minimum = (" (taille minimale : %s)" % task["min_size"]) if task.get("min_size") else ""
+        _print("  %-21s %s%s" % (task["id"], task["title"], minimum))
+    _print("Signaux :")
+    for signal in routing["signals"]:
+        minimum = (" (taille minimale : %s)" % signal["min_size"]) if signal.get("min_size") else ""
+        _print("  %-21s %s%s" % (signal["id"], signal["title"], minimum))
+
+
+def cmd_route(args):
+    if args.list:
+        catalog = load_catalog(ProjectPaths(args.project, args.framework).framework_root)
+        if catalog.errors or catalog.routing is None:
+            raise ConfigError("catalogue invalide (%d erreur(s)) : exécuter `engstd validate`" % len(catalog.errors))
+        if args.json:
+            _print(json.dumps({key: catalog.routing[key] for key in ("sizes", "task_types", "signals", "technologies")},
+                              ensure_ascii=False, indent=2))
+        else:
+            _route_list(catalog.routing)
+        return 0
+    if not args.type or not args.size:
+        raise ConfigError("--type et --size sont obligatoires (ou --list pour la liste des valeurs)")
+    session = _session(args)
+    result = route(session.catalog.routing, args.type, args.size, _split_values(args.signal),
+                   components=_split_values(args.component) or None, detection=session.detection,
+                   selection=session.selection)
+    if args.json:
+        _print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    cls = result["classification"]
+    requested = "" if cls["size"] == cls["size_requested"] else " (demandée : %s)" % cls["size_requested"]
+    _print("Classification : %s — %s, taille %s%s" % (cls["type"], cls["type_title"], cls["size"], requested))
+    for reason in cls["size_reasons"]:
+        _print("  · %s" % reason)
+    _print("Signaux : %s" % (", ".join(cls["signals"]) or "aucun"))
+    workflow = session.paths.rel(os.path.join(session.paths.framework_root, result["workflow"]["file"]))
+    if result["workflow"]["follow"]:
+        _print("Workflow : %s" % workflow)
+    else:
+        _print("Workflow : non requis pour une tâche triviale (règles de CLAUDE.md) — référence : %s" % workflow)
+
+    def items(title, entries, empty):
+        _print("%s :" % title)
+        if not entries:
+            _print("  %s" % empty)
+        for entry in entries:
+            _print("  - %s" % entry["id"] + (" — %s" % "; ".join(entry["reasons"]) if args.explain else ""))
+
+    items("Skills", result["skills"], "aucune skill de développement")
+    _print("Skills technologiques :")
+    if not result["technology_skills"]:
+        _print("  aucune")
+    for tech in result["technology_skills"]:
+        where = (" — %s" % ", ".join(tech["paths"])) if tech["paths"] else ""
+        condition = "" if tech["applies"] == "yes" else " (si le changement touche ce code)"
+        _print("  - %s [%s, %s]%s%s" % (tech["id"], tech["component"], tech["pack"], condition, where))
+        if args.explain:
+            _print("      pourquoi : %s" % tech["reason"])
+    items("Audits recommandés en fin de tâche (revue indépendante, jamais par l'implémenteur)", result["audits"], "aucun")
+    _print("Contrôles à garder en vue :")
+    if not result["controls"]:
+        _print("  aucun contrôle désigné par les signaux")
+    for control in result["controls"]:
+        state = {True: "applicable", False: "non applicable au projet", None: "applicabilité inconnue"}[control["applicable"]]
+        _print("  - %s [%s] %s" % (control["id"], state, control["title"] or "")
+               + (" — %s" % control["reason"] if args.explain else ""))
+    _print("Points de décision humaine :")
+    if not result["human_checkpoints"]:
+        _print("  aucun en plus des règles générales (opérations destructives, sécurité, architecture)")
+    for text in result["human_checkpoints"]:
+        _print("  - %s" % text)
+    if result["warnings"]:
+        _print("Avertissements :")
+    for warning in result["warnings"]:
+        _print("  ! %s" % warning)
     return 0
 
 
@@ -365,6 +458,16 @@ def build_parser():
     p.add_argument("--domain", help="filtrer par domaine (security, testing…)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_controls)
+
+    p = sub.add_parser("route", parents=[common], help="workflow, skills, audits et contrôles pour une tâche de développement classée")
+    p.add_argument("--type", help="type de tâche (feature, bug-fix, api… ; --list pour la liste)")
+    p.add_argument("--size", choices=SIZES, help="taille estimée de la tâche")
+    p.add_argument("--signal", action="append", default=[], help="caractéristique du changement (répétable ou liste séparée par des virgules)")
+    p.add_argument("--component", action="append", default=[], help="composant touché : backend, frontend, mobile, infrastructure (répétable)")
+    p.add_argument("--explain", action="store_true", help="afficher la raison de chaque élément")
+    p.add_argument("--list", action="store_true", help="lister les tailles, types de tâche et signaux")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_route)
 
     def run_options(p, kinds=False):
         p.add_argument("--policy", help="politique : default, strict, internal (défaut : profil, sinon selon le risque)")

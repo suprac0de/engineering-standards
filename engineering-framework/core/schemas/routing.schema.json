@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Table de routage du développement (core/development/routing.yml)",
+  "type": "object",
+  "required": ["schema_version", "sizes", "skills", "audits", "task_types", "signals", "technologies"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "sizes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "description", "follow_workflow"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "#/$defs/size"},
+          "title": {"type": "string", "minLength": 2},
+          "description": {"type": "string", "minLength": 10},
+          "follow_workflow": {"type": "boolean"}
+        }
+      }
+    },
+    "skills": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/identifier"}},
+    "audits": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/identifier"}},
+    "task_types": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "workflow", "skills"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "#/$defs/identifier"},
+          "title": {"type": "string", "minLength": 2},
+          "workflow": {"type": "string", "pattern": "^core/development/workflows/[a-z0-9-]+\\.md$"},
+          "min_size": {"$ref": "#/$defs/size"},
+          "code_change": {"type": "boolean"},
+          "skills": {"$ref": "#/$defs/per_size"},
+          "audits": {"$ref": "#/$defs/per_size"}
+        }
+      }
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "matrix_row", "audits", "controls"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "#/$defs/identifier"},
+          "title": {"type": "string", "minLength": 2},
+          "matrix_row": {"type": "string", "minLength": 2},
+          "min_size": {"$ref": "#/$defs/size"},
+          "skills": {"$ref": "#/$defs/names"},
+          "audits": {"$ref": "#/$defs/names"},
+          "controls": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/control_id"}},
+          "human_checkpoints": {"$ref": "#/$defs/texts"}
+        }
+      }
+    },
+    "technologies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["component", "pack", "skill"],
+        "additionalProperties": false,
+        "properties": {
+          "component": {"enum": ["backend", "frontend", "mobile", "infrastructure"]},
+          "pack": {"type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$"},
+          "skill": {"$ref": "#/$defs/identifier"}
+        }
+      }
+    },
+    "human_checkpoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "trivial": {"$ref": "#/$defs/texts"},
+        "small": {"$ref": "#/$defs/texts"},
+        "standard": {"$ref": "#/$defs/texts"},
+        "complex": {"$ref": "#/$defs/texts"}
+      }
+    }
+  },
+  "$defs": {
+    "size": {"enum": ["trivial", "small", "standard", "complex"]},
+    "identifier": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "control_id": {"type": "string", "pattern": "^[A-Z]+(-[A-Z0-9]+)+-[0-9]{3}$"},
+    "names": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/identifier"}},
+    "texts": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 10}},
+    "per_size": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "trivial": {"$ref": "#/$defs/names"},
+        "small": {"$ref": "#/$defs/names"},
+        "standard": {"$ref": "#/$defs/names"},
+        "complex": {"$ref": "#/$defs/names"}
+      }
+    }
+  }
+}

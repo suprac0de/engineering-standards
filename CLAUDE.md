@@ -44,13 +44,17 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
 - `engineering-framework/core/` — aussi `policies/`, `checklists/`, `audits/` (procédures), `templates/`,
   `quality-gates/` (checks et politiques `default`, `strict`, `internal`), `risk/`, `maturity/`, `standards/`
   (sources normatives épinglées, `references.yml`), `schemas/` (schémas JSON de tous les fichiers YAML).
+- `engineering-framework/core/development/` — couche développement : `routing.yml` (type, taille et signaux d'une
+  tâche → workflow, skills, audits, contrôles ; signaux alignés sur `core/audits/change-risk-matrix.md`, vérifié par
+  `tests/test_routing.py`), `workflows/`, `guides/`, `principles/`. Architecture :
+  `docs/architecture/development-framework.md`.
 - `engineering-framework/technology-packs/` — `java/spring-boot` (`SPRING-*`) et `typescript/angular` (`NG-*`)
   implémentés ; `python/django`, `dart/flutter`, `typescript/react`, `javascript/nodejs` **planifiés** : détectés
   seulement, sans contrôle ni check.
 - `engineering-framework/architecture-profiles/` — `monolith` (`MONO`), `modular-monolith` (`MODMONO`),
   `microservices` (`MSVC`), `hybrid` (`HYB`), `serverless` (`SLS`) ; `fitness/` pour les fitness functions.
 - `engineering-framework/tools/engstd.py` et `tools/lib/engstd/` — moteur : `validate`, `detect`, `controls`, `gate`,
-  `report`, `assess`, `fitness`, `profile check|migrate`, `exceptions`, `render`, `version`. Python 3.9 ou plus récent
+  `report`, `assess`, `fitness`, `profile check|migrate`, `exceptions`, `render`, `route`, `version`. Python 3.9 ou plus récent
   et PyYAML (`tools/requirements.txt` ; `requirements-ci.txt` avec empreintes).
 - `engineering-framework/integrations/` — `claude-code/` (liste des skills, bloc `CLAUDE.md`) et `ci/` (modèles
   GitHub Actions et GitLab CI pour les projets).
@@ -58,7 +62,7 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
   (vérifié par `tests/test_catalog.py`) : modifier les deux ensemble.
 - `engineering-framework/{policies,checklists,standards,templates,architecture,quality-gates,backend-spring,frontend-angular,audits}/`
   — fichiers de redirection 1.x vers les nouveaux emplacements. Ne jamais les supprimer en 2.x.
-- `.claude/skills/` — 12 skills distribuées et `standards-maintenance` (interne).
+- `.claude/skills/` — 21 skills distribuées et `standards-maintenance` (interne).
 - `scripts/` — installateurs, `legacy-checksums.txt` (empreintes de toutes les versions 1.x des fichiers installés,
   pour reconnaître un fichier personnalisé) et `dev/generate_legacy_checksums.py`.
 - `tests/` — `unittest`, fixtures sous `tests/fixtures/` (projets de démonstration).

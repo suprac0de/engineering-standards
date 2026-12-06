@@ -23,8 +23,11 @@ Chemins relatifs à ce dossier.
   (`SEC-AUTHZ-002`, `TST-NEG-001`…), sa sévérité, son applicabilité, sa vérification et ses références.
 - `core/policies/` — politiques de qualité et de sécurité (matrice de tests d'autorisation, exceptions de risque,
   conception objet) ; `core/checklists/production.md`.
+- `core/development/` — développement : table de routage (`routing.yml`), workflows par type de tâche, guides
+  (besoin, conception, API, données, codage sécurisé, tests, documentation) et principes avec leurs limites.
 - `core/audits/` — procédures d'audit (règles communes dans `core/audits/README.md`) et matrice de risque des
-  changements ; `core/templates/` — modèles de finding, de rapport, d'ADR et exemples de fichiers projet.
+  changements ; `core/templates/` — modèles de compte rendu de livraison, de finding, de rapport, d'ADR et exemples
+  de fichiers projet.
 - `core/quality-gates/` — checks automatisés et politiques de gate (`default`, `strict`, `internal`) ;
   `core/risk/` — modèle de risque ; `core/maturity/` — modèle de maturité ; `core/standards/` — sources normatives
   épinglées (OWASP ASVS 5.0.0, API Security Top 10, NIST SSDF 1.1, ISO/IEC 25010:2023…), prioritaires sur toute
@@ -43,15 +46,21 @@ Chemins relatifs à ce dossier.
 ## Moteur `engstd`
 Python 3.9 ou plus récent et PyYAML. Depuis la racine du projet :
 `python3 engineering-framework/tools/engstd.py <commande>` — `detect` (technologies, risque), `controls --explain`
-(contrôles applicables et pourquoi), `gate` (checks automatisés et verdict), `report --kind <audit>`, `assess`
-(maturité), `fitness`, `profile check|migrate`, `exceptions`, `validate`. Verdicts : `GO`, `GO_WITH_CONDITIONS`,
+(contrôles applicables et pourquoi), `route` (workflow, skills, audits et contrôles d'une tâche de développement
+classée), `gate` (checks automatisés et verdict), `report --kind <audit>`, `assess` (maturité), `fitness`,
+`profile check|migrate`, `exceptions`, `validate`. Verdicts : `GO`, `GO_WITH_CONDITIONS`,
 `NO_GO`, `INSUFFICIENT_EVIDENCE`. Statuts : `PASS`, `FAIL`, `WARNING`, `NOT_APPLICABLE`, `NOT_RUN`, `ERROR`. Sans
 Python, travailler avec les mêmes documents et marquer `NOT_RUN` ce qui exige le moteur ; ne rien installer sans
 l'accord de l'utilisateur.
 
 ## Skills (`.claude/skills/` à la racine du projet, pas dans ce dossier)
-Implémentation : `spring-boot-baseline`, `angular-baseline` — écrire du code selon le socle du framework ; elles
-exigent toujours l'exécution des vraies commandes de vérification.
+Développement : `development-workflow` est le point d'entrée d'une tâche non triviale — il classe la tâche (type,
+taille, signaux), l'annonce, interroge `engstd route` et suit le workflow retenu, qui sollicite au besoin
+`requirements-engineer`, `feature-architect`, `api-designer`, `database-engineer`, `secure-coding-guardian`,
+`test-engineer`, `documentation-engineer` et, pour clore, `feature-completion`. Aucune de ces skills ne conclut à la
+conformité.
+Implémentation par technologie : `spring-boot-baseline`, `angular-baseline` — écrire du code selon le socle du
+framework ; elles exigent toujours l'exécution des vraies commandes de vérification.
 Revue indépendante (jamais d'auto-approbation, aucune correction sans demande explicite) : `code-review`,
 `security-audit`, `architecture-review`, `performance-audit`, `testing-audit`, `ai-code-challenge` (code produit par
 une IA), `full-audit` (état complet du projet), `project-assessment` (état des lieux et maturité),
@@ -67,9 +76,10 @@ jamais affirmer qu'un code est sûr, prêt pour la production, testé ou conform
 2. Identifier l'invariant métier, les frontières de confiance, la sensibilité des données et les contrats d'API ou
    d'interface touchés.
 3. Examiner les conventions et versions existantes. Ne pas mettre à jour un framework ni remplacer une bibliothèque
-   sans demande ou justification.
-4. Annoncer un plan court pour un travail non trivial. Demander avant toute migration destructive, suppression de
-   données, affaiblissement de la sécurité ou changement d'architecture d'ampleur.
+   sans demande ou justification (`MNT-DEPS-001`).
+4. Pour un travail non trivial, classer la tâche et annoncer la classification et un plan court
+   (`development-workflow`). Demander avant toute migration destructive, suppression de données, affaiblissement de
+   la sécurité ou changement d'architecture d'ampleur.
 
 ## Implémentation
 - Préférer le plus petit changement cohérent ; préserver le comportement existant sauf si l'exigence le change.
@@ -96,6 +106,8 @@ jamais affirmer qu'un code est sûr, prêt pour la production, testé ou conform
   revue indépendante.
 
 ## Compte rendu obligatoire
+Modèle complet : `core/templates/delivery-report.md` (état `READY_FOR_REVIEW`, `INCOMPLETE` ou `BLOCKED`, jamais
+« conforme »). Au minimum :
 1. Résumé du changement.
 2. Fichiers modifiés.
 3. Décisions importantes de conception et de sécurité.

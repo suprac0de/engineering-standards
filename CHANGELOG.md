@@ -7,6 +7,34 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [Non publié] — prévu pour 2.1.0
+
+Engineering Development Framework : une couche **développement** s'ajoute aux audits existants, sans les modifier.
+Architecture : [`docs/architecture/development-framework.md`](docs/architecture/development-framework.md).
+
+### Ajouts
+- **Routage du développement** : table `engineering-framework/core/development/routing.yml` (types de tâche, tailles,
+  signaux alignés sur la matrice de risque des changements, skills technologiques), schéma
+  `core/schemas/routing.schema.json`, validée par `engstd validate`, et commande `engstd route` (workflow, skills,
+  audits recommandés, contrôles et points de décision humaine d'une tâche classée, avec leurs raisons).
+- **Workflows** (`core/development/workflows/`) : nouvelle fonctionnalité, correction d'anomalie, refactoring,
+  modernisation, API, base de données, correctif de sécurité, performance, dette technique, revue de code, fin de
+  tâche ; étapes annotées par taille.
+- **Guides** (`core/development/guides/`) et **principes** avec leurs limites (`core/development/principles/`).
+- **Modèle de compte rendu de livraison** `core/templates/delivery-report.md`, états `READY_FOR_REVIEW`,
+  `INCOMPLETE`, `BLOCKED`.
+- **Skills** : `development-workflow`, `requirements-engineer`, `feature-architect`, `api-designer`,
+  `database-engineer`, `secure-coding-guardian`, `test-engineer`, `documentation-engineer`, `feature-completion`
+  (21 skills distribuées).
+
+### Modifications
+- `engineering-framework/CLAUDE.md` et le bloc `CLAUDE.md` des projets citent les skills de développement, la
+  commande `route` et le modèle de compte rendu.
+- En-tête des skills : `argument-hint` autorisé en plus de `name` et `description`.
+
+### Effet sur les verdicts
+Aucun : le catalogue de contrôles, les checks et les politiques de gate sont inchangés.
+
 ## [2.0.0] — non publiée (en préparation)
 
 Refonte en **Engineering Standards Platform**. Version majeure : l'installateur exige `--allow-major` pour mettre à

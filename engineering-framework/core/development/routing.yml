@@ -1,0 +1,267 @@
+# Table de routage du développement — lue par `engstd route` et, sans Python, par la skill development-workflow.
+#
+# Le modèle classe la demande (type, taille, signaux) et annonce cette classification ; la table en déduit, de façon
+# déterministe et explicable, le workflow à suivre, les skills à solliciter, les audits à recommander en fin de tâche,
+# les contrôles à garder en vue et les points de décision humaine.
+#
+# Les signaux reprennent une à une les lignes de core/audits/change-risk-matrix.md (`matrix_row`) : mêmes contrôles,
+# vérifiés par tests/test_routing.py. Toute modification de la matrice se reporte ici, et inversement.
+#
+# Architecture : docs/architecture/development-framework.md (§9). Schéma : core/schemas/routing.schema.json.
+
+schema_version: 1
+
+# Tailles, de la plus petite à la plus grande. Une taille absente d'une liste `skills` vaut liste vide.
+sizes:
+  - id: trivial
+    title: Triviale
+    description: Texte, libellé, configuration non sensible ou renommage local ; aucune logique métier, aucun contrat modifié.
+    follow_workflow: false
+  - id: small
+    title: Petite
+    description: Changement local à un composant, sans contrat, schéma ni mécanisme de sécurité modifié.
+    follow_workflow: true
+  - id: standard
+    title: Standard
+    description: Plusieurs fichiers ou un contrat (API, DTO, événement) ; comportement visible par un utilisateur ou un consommateur.
+    follow_workflow: true
+  - id: complex
+    title: Complexe
+    description: Plusieurs composants, données, sécurité, migration, nouvelle dépendance structurante ou décision d'architecture.
+    follow_workflow: true
+
+# Skills de développement, dans l'ordre où un workflow les sollicite (ordre d'affichage de `engstd route`).
+skills: [requirements-engineer, feature-architect, api-designer, database-engineer, secure-coding-guardian,
+         test-engineer, documentation-engineer, code-review, feature-completion]
+
+# Audits recommandables en fin de tâche (skills d'audit existantes, core/audits/).
+audits: [code-review, security-audit, architecture-review, performance-audit, testing-audit, ai-code-challenge,
+         release-readiness]
+
+task_types:
+  - id: feature
+    title: Nouvelle fonctionnalité
+    workflow: core/development/workflows/feature-development.md
+    skills:
+      small: [test-engineer]
+      standard: [requirements-engineer, feature-architect, test-engineer, feature-completion]
+      complex: [requirements-engineer, feature-architect, secure-coding-guardian, test-engineer, documentation-engineer, feature-completion]
+    audits:
+      standard: [code-review]
+      complex: [code-review]
+  - id: bug-fix
+    title: Correction d'anomalie
+    workflow: core/development/workflows/bug-fixing.md
+    skills:
+      small: [test-engineer]
+      standard: [test-engineer, feature-completion]
+      complex: [feature-architect, test-engineer, feature-completion]
+    audits:
+      standard: [code-review]
+      complex: [code-review]
+  - id: refactoring
+    title: Refactoring
+    workflow: core/development/workflows/refactoring.md
+    skills:
+      small: [test-engineer]
+      standard: [test-engineer, feature-completion]
+      complex: [feature-architect, test-engineer, documentation-engineer, feature-completion]
+    audits:
+      standard: [code-review]
+      complex: [code-review, architecture-review]
+  - id: legacy-modernization
+    title: Modernisation d'un existant
+    workflow: core/development/workflows/legacy-modernization.md
+    min_size: standard
+    skills:
+      standard: [feature-architect, test-engineer, documentation-engineer, feature-completion]
+      complex: [requirements-engineer, feature-architect, test-engineer, documentation-engineer, feature-completion]
+    audits:
+      standard: [code-review]
+      complex: [architecture-review, code-review]
+  - id: api
+    title: Développement ou évolution d'API
+    workflow: core/development/workflows/api-development.md
+    min_size: small
+    skills:
+      small: [api-designer, test-engineer]
+      standard: [requirements-engineer, api-designer, secure-coding-guardian, test-engineer, documentation-engineer, feature-completion]
+      complex: [requirements-engineer, feature-architect, api-designer, secure-coding-guardian, test-engineer, documentation-engineer, feature-completion]
+    audits:
+      small: [code-review]
+      standard: [code-review]
+      complex: [code-review]
+  - id: database
+    title: Changement de schéma ou de données
+    workflow: core/development/workflows/database-change.md
+    min_size: small
+    skills:
+      small: [database-engineer, test-engineer]
+      standard: [database-engineer, test-engineer, documentation-engineer, feature-completion]
+      complex: [feature-architect, database-engineer, test-engineer, documentation-engineer, feature-completion]
+    audits:
+      small: [code-review]
+      standard: [code-review]
+      complex: [architecture-review, code-review]
+  - id: security-fix
+    title: Correction de sécurité
+    workflow: core/development/workflows/security-fix.md
+    min_size: small
+    skills:
+      small: [secure-coding-guardian, test-engineer, feature-completion]
+      standard: [secure-coding-guardian, test-engineer, feature-completion]
+      complex: [feature-architect, secure-coding-guardian, test-engineer, feature-completion]
+    audits:
+      small: [security-audit]
+      standard: [security-audit]
+      complex: [security-audit]
+  - id: performance
+    title: Optimisation de performance
+    workflow: core/development/workflows/performance-optimization.md
+    min_size: small
+    skills:
+      small: [test-engineer]
+      standard: [test-engineer, feature-completion]
+      complex: [feature-architect, test-engineer, documentation-engineer, feature-completion]
+    audits:
+      standard: [code-review]
+      complex: [performance-audit, code-review]
+  - id: technical-debt
+    title: Réduction de dette technique
+    workflow: core/development/workflows/technical-debt-reduction.md
+    skills:
+      small: [test-engineer]
+      standard: [test-engineer, feature-completion]
+      complex: [feature-architect, test-engineer, documentation-engineer, feature-completion]
+    audits:
+      standard: [code-review]
+      complex: [code-review]
+  - id: review
+    title: Revue de code demandée
+    workflow: core/development/workflows/code-review.md
+    code_change: false
+    skills:
+      trivial: [code-review]
+      small: [code-review]
+      standard: [code-review]
+      complex: [code-review]
+  - id: completion
+    title: Vérification de fin de tâche
+    workflow: core/development/workflows/feature-completion.md
+    code_change: false
+    skills:
+      trivial: [feature-completion]
+      small: [feature-completion]
+      standard: [feature-completion]
+      complex: [feature-completion]
+
+# Signaux : caractéristiques du changement qui ajoutent des skills, relèvent la taille minimale, recommandent un audit
+# et désignent les contrôles à garder en vue. Une ligne par ligne de la matrice de risque des changements.
+signals:
+  - id: ui-text
+    title: Texte, style ou libellé sans logique
+    matrix_row: Texte, style, libellé d'interface sans logique
+    audits: [code-review]
+    controls: [CQ-BUILD-001, NG-I18N-001, NG-A11Y-001]
+  - id: frontend-feature
+    title: Fonctionnalité frontend ou consommation d'API
+    matrix_row: Nouvelle fonctionnalité Angular ou consommation d'API
+    min_size: small
+    skills: [test-engineer]
+    audits: [code-review]
+    controls: [NG-SEC-001, NG-SEC-002, NG-STATE-001, ARC-CONTRACT-001, TST-NEG-001]
+  - id: api-endpoint
+    title: Nouvel endpoint ou DTO
+    matrix_row: Nouvel endpoint ou DTO
+    min_size: small
+    skills: [api-designer, secure-coding-guardian, test-engineer]
+    audits: [code-review]
+    controls: [SEC-INPUT-001, SEC-AUTHZ-001, SEC-AUTHZ-002, SEC-AUTHZ-004, TST-AUTHZ-001, DOC-API-001]
+  - id: authentication
+    title: Authentification, session, jetons, rôles
+    matrix_row: Authentification, session, JWT, rôles
+    min_size: standard
+    skills: [feature-architect, secure-coding-guardian, test-engineer]
+    audits: [security-audit]
+    controls: [SEC-AUTHN-001, SEC-SESS-001, SEC-TOKEN-001, SEC-THREAT-001, SPRING-SEC-001, SPRING-SEC-006]
+    human_checkpoints:
+      - Faire valider la conception du mécanisme d'authentification ou de session avant l'implémentation.
+  - id: multi-tenant
+    title: Multi-tenant, propriété des données
+    matrix_row: Multi-tenant, propriété des données
+    min_size: standard
+    skills: [secure-coding-guardian, test-engineer]
+    audits: [security-audit]
+    controls: [SEC-AUTHZ-002, SEC-AUTHZ-003, TST-AUTHZ-001]
+  - id: database-migration
+    title: Schéma de base de données, migration
+    matrix_row: Schéma de base de données, migration
+    min_size: small
+    skills: [database-engineer, test-engineer]
+    audits: [architecture-review]
+    controls: [TST-MIG-001, ARC-DATA-001, REL-BACKUP-001, REL-ROLLBACK-001]
+    human_checkpoints:
+      - Faire valider la stratégie de migration et de retour arrière avant toute migration destructive.
+  - id: file-transfer
+    title: Upload ou téléchargement de fichiers
+    matrix_row: Upload ou téléchargement de fichiers
+    min_size: standard
+    skills: [secure-coding-guardian, test-engineer]
+    audits: [security-audit]
+    controls: [SEC-FILE-001, SEC-AUTHZ-002, PERF-RES-001]
+  - id: payment
+    title: Paiement, flux financier
+    matrix_row: Paiement, flux financier
+    min_size: standard
+    skills: [requirements-engineer, feature-architect, secure-coding-guardian, test-engineer]
+    audits: [security-audit]
+    controls: [SEC-BIZ-001, REL-IDEMP-001, CQ-MONEY-001, SEC-AUDIT-001, SEC-THREAT-001]
+    human_checkpoints:
+      - Faire valider les règles métier, l'idempotence et le rapprochement avant l'implémentation.
+  - id: external-integration
+    title: Intégration externe, webhook
+    matrix_row: Intégration externe, webhook
+    min_size: standard
+    skills: [secure-coding-guardian, test-engineer]
+    audits: [security-audit]
+    controls: [SEC-WEBHOOK-001, SEC-SSRF-001, REL-TIMEOUT-001, SEC-DATA-001]
+  - id: infrastructure
+    title: Infrastructure, déploiement, secrets
+    matrix_row: Infrastructure, déploiement, secrets
+    min_size: small
+    skills: [secure-coding-guardian]
+    audits: [security-audit, release-readiness]
+    controls: [SEC-SECRET-002, SEC-CONF-001, DSO-IAC-001, DSO-CONTAINER-001, DSO-PIPE-001]
+    human_checkpoints:
+      - Ne rien appliquer à un environnement partagé sans accord explicite.
+  - id: new-service
+    title: Nouveau service ou architecture événementielle
+    matrix_row: Nouveau service ou architecture événementielle
+    min_size: complex
+    skills: [requirements-engineer, feature-architect, documentation-engineer]
+    audits: [architecture-review]
+    controls: [ARC-SIMPLE-001, ARC-ADR-001, MSVC-JUSTIFY-001, MSVC-RESIL-001, MSVC-MSG-001, MSVC-TRACE-001]
+    human_checkpoints:
+      - Faire valider le découpage et l'ADR avant de créer le service.
+  - id: ai-generated
+    title: Code produit ou fortement assisté par une IA
+    matrix_row: Code produit ou fortement assisté par une IA
+    audits: [ai-code-challenge]
+    controls: []
+
+# Skills technologiques : ajoutées quand le changement touche du code d'un composant dont le pack est implémenté.
+technologies:
+  - component: backend
+    pack: java/spring-boot
+    skill: spring-boot-baseline
+  - component: frontend
+    pack: typescript/angular
+    skill: angular-baseline
+
+# Points de décision humaine par taille (en plus de ceux des signaux).
+human_checkpoints:
+  standard:
+    - Confirmer la classification et les critères d'acceptation avant d'implémenter.
+  complex:
+    - Faire valider les exigences et les critères d'acceptation.
+    - Faire valider la conception retenue (ADR si la décision est structurante) avant d'implémenter.
