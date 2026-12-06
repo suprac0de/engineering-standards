@@ -10,11 +10,13 @@ ne remplace pas une revue indépendante (`DSO-REVIEW-001`).
 
 1. Avant d'écrire du code, lire `engineering-framework/project/project-profile.yml`,
    `engineering-framework/technology-packs/java/spring-boot/README.md`,
-   `engineering-framework/core/policies/quality-policy.md` et `engineering-framework/core/policies/security-policy.md`.
+   `engineering-framework/core/policies/quality-policy.md` et `engineering-framework/core/policies/security-policy.md`,
+   puis les guides du pack utiles à la tâche (table ci-dessous), en commençant par leur section « Versions ».
    Respecter la version réelle de Java et de Spring Boot et le style d'architecture du projet
    (`engineering-framework/architecture-profiles/README.md`) ; ne pas supposer de valeurs par défaut. `REPLACE_ME`
-   signifie « non défini ». `python3 engineering-framework/tools/engstd.py controls --explain` liste les contrôles
-   applicables au projet.
+   signifie « non défini » : une version inconnue est signalée comme hypothèse, et seules les API communes à la plage
+   du pack sont utilisées. `python3 engineering-framework/tools/engstd.py controls --explain` liste les contrôles
+   applicables au projet. Pour une tâche non triviale, `development-workflow` classe la tâche et choisit le workflow.
 2. Placer le changement dans la bonne couche : API/web (mapping HTTP, validation, mapping de réponse uniquement) →
    application (cas d'usage, frontières transactionnelles, orchestration) → domaine (règles métier, indépendantes du
    framework quand c'est raisonnable) → infrastructure (JPA, dépôts, messagerie, API externes). Pas de logique métier
@@ -52,7 +54,18 @@ ne remplace pas une revue indépendante (`DSO-REVIEW-001`).
 12. Si un changement affaiblit un contrôle de sécurité existant (désactiver CSRF, élargir CORS, relâcher une
     autorisation), s'arrêter et demander une approbation explicite — ne pas la déduire de la description du ticket.
 
+## Charger à la demande
+| Guide (`engineering-framework/technology-packs/java/spring-boot/development/`) | Quand |
+|---|---|
+| `README.md` | toujours : carte des guides et règles communes |
+| `java.md` | modèle, types, exceptions, concurrence, montants, dates, API Java sensibles |
+| `spring-boot.md` | configuration, couche web, clients HTTP, exécution asynchrone, Actuator, arrêt |
+| `spring-security.md` | règle d'accès, authentification, jetons, CSRF, CORS, sessions |
+| `spring-testing.md` | écrire ou modifier des tests |
+| `persistence.md` | entités, requêtes, transactions, verrous, migrations |
+
 ## Compte rendu
+Modèle complet : `engineering-framework/core/templates/delivery-report.md`.
 Ce qui a changé, les couches touchées, pourquoi le contrôle d'autorisation et de propriété est correct dans ce cas, les
 commandes de vérification exécutées avec leurs résultats, les vérifications `NOT_RUN` et les limites. Rédiger dans
 `project.reporting_language` du profil s'il est renseigné (pas `REPLACE_ME`), sinon en français.

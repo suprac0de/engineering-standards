@@ -8,8 +8,8 @@ produisent la preuve. Référence complète (structure, convention d'ajout, vers
 
 | Pack | Statut | Composant | Contrôles | Documentation |
 |---|---|---|---|---|
-| `java/spring-boot` | **implémenté** | backend | 13 `SPRING-*` | [README](../../engineering-framework/technology-packs/java/spring-boot/README.md) |
-| `typescript/angular` | **implémenté** | frontend | 11 `NG-*` | [README](../../engineering-framework/technology-packs/typescript/angular/README.md) |
+| `java/spring-boot` | **implémenté** | backend | 13 `SPRING-*` | [README](../../engineering-framework/technology-packs/java/spring-boot/README.md), [guides de développement](../../engineering-framework/technology-packs/java/spring-boot/development/README.md) |
+| `typescript/angular` | **implémenté** | frontend | 11 `NG-*` | [README](../../engineering-framework/technology-packs/typescript/angular/README.md), [guides de développement](../../engineering-framework/technology-packs/typescript/angular/development/README.md) |
 | `python/django` | planifié | backend | — | [README](../../engineering-framework/technology-packs/python/django/README.md) |
 | `dart/flutter` | planifié | mobile | — | [README](../../engineering-framework/technology-packs/dart/flutter/README.md) |
 | `typescript/react` | planifié | frontend | — | [README](../../engineering-framework/technology-packs/typescript/react/README.md) |
@@ -45,6 +45,15 @@ Angular, multi-stack, Django planifié, pile inconnue, plusieurs fichiers de con
 - Un check de build réussi signifie que la commande du projet a réussi avec sa propre configuration (règles, seuils) ;
   le pack ne juge pas cette configuration.
 - Sans la chaîne de build (JDK, Node) sur le poste ou dans l'image de CI, les checks du pack sont `NOT_RUN`.
+
+## Guides de développement
+
+Les packs implémentés fournissent des guides de développement (`development/`) : Java, Spring Boot, Spring Security,
+tests Spring et persistance pour `java/spring-boot` ; TypeScript, Angular, sécurité Angular et tests Angular pour
+`typescript/angular`. Chacun commence par une section « Versions » (plages prises en charge, différences entre
+versions majeures, conduite à tenir si la version est inconnue) et cite la documentation officielle consultée. Ils
+sont chargés à la demande par `spring-boot-baseline` et `angular-baseline` et, pour leur partie, par les skills de
+développement du Core. Les packs planifiés n'ont pas de guide.
 
 ## Ajouter un pack ou faire passer un pack planifié à « implémenté »
 

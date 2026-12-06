@@ -1,6 +1,6 @@
 # Technology Pack `typescript/angular`
 
-**Statut : implémenté** — version du pack 2.0.0. Angular ≥ 16, TypeScript ≥ 5.0 (voir `pack.yml`).
+**Statut : implémenté** — version du pack 2.1.0. Angular ≥ 16, TypeScript ≥ 5.0 (voir `pack.yml`).
 
 Ce pack raffine les contrôles universels du Core pour Angular et fournit les vérifications npm/pnpm/yarn exécutées par `engstd gate`. Chaque contrôle `NG-*` déclare le contrôle du Core qu'il raffine (`refines`).
 
@@ -11,6 +11,7 @@ Ce pack raffine les contrôles universels du Core pour Angular et fournit les v�
 | Vérifications automatisées | [`quality-gates/checks.yml`](quality-gates/checks.yml) |
 | Checklist de sortie | [`checklists/frontend.md`](checklists/frontend.md) |
 | Guide de revue | [`audits/review-guide.md`](audits/review-guide.md) |
+| Guides de développement (TypeScript, Angular, sécurité, tests) | [`development/`](development/README.md) |
 
 ## Détection
 Un composant est détecté dans tout dossier (profondeur ≤ 3, hors `node_modules/`, `dist/`…) contenant `angular.json`, ou un `package.json` qui déclare `@angular/core`. Le gestionnaire de paquets est déduit du lockfile : `pnpm-lock.yaml`, puis `yarn.lock`, sinon npm.
@@ -30,6 +31,9 @@ Un composant est détecté dans tout dossier (profondeur ≤ 3, hors `node_modul
 Le moteur n'installe jamais les dépendances : exécuter `npm ci` (ou l'équivalent) avant `engstd gate`, en local comme en CI.
 
 ## Guide d'implémentation (repris de la baseline 1.x)
+
+Résumé par thème ; le détail, avec les différences entre versions et les sources, est dans les
+[guides de développement](development/README.md).
 
 ### Architecture — `ARC-LAYER-001`, `CQ-DUP-001`
 - Organiser par fonctionnalité métier lorsque c'est adapté, plutôt que par seul type technique.

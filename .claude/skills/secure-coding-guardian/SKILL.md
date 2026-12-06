@@ -27,8 +27,10 @@ mesures prises et ce qui reste à vérifier. Un changement sensible appelle un a
 |---|---|
 | `engineering-framework/core/development/guides/secure-coding.md` | toujours |
 | `engineering-framework/core/policies/security-policy.md` | exigences de sécurité, matrice d'autorisation, exceptions |
-| `engineering-framework/technology-packs/java/spring-boot/README.md` | code Spring Boot ou Spring Security |
-| `engineering-framework/technology-packs/typescript/angular/README.md` | code Angular |
+| `engineering-framework/technology-packs/java/spring-boot/development/spring-security.md` | code Spring Boot ou Spring Security |
+| `engineering-framework/technology-packs/java/spring-boot/development/java.md` | API Java sensibles (désérialisation, XML, processus, fichiers, aléa) |
+| `engineering-framework/technology-packs/typescript/angular/development/angular-security.md` | code Angular |
+| `engineering-framework/technology-packs/typescript/angular/development/typescript.md` | données reçues et typage aux frontières |
 | `engineering-framework/core/audits/change-risk-matrix.md` | contrôles minimaux selon le type de changement |
 
 ## Règles

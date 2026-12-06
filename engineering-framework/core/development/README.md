@@ -38,8 +38,10 @@ Principes :
 [operability.md](principles/operability.md) ·
 [evolution.md](principles/evolution.md).
 
-Les précisions propres à une technologie sont dans les packs (`technology-packs/<langage>/<framework>/`), chargées par
-les skills technologiques (`spring-boot-baseline`, `angular-baseline`).
+Les précisions propres à une technologie sont dans les guides de développement des packs
+(`technology-packs/<langage>/<framework>/development/`), chacun ouvert par une section « Versions » : chargés par
+les skills technologiques (`spring-boot-baseline`, `angular-baseline`) et, pour leur partie, par les skills de
+développement du Core.
 
 ## Règles de rédaction
 

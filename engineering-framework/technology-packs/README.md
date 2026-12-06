@@ -26,7 +26,10 @@ technology-packs/<langage>/<technologie>/
 ├── controls/controls.yml        # contrôles <PREFIXE>-* — schéma core/schemas/control.schema.json
 ├── quality-gates/checks.yml     # vérifications — schéma core/schemas/checks.schema.json
 ├── checklists/<composant>.md    # checklist de sortie (facultatif)
-└── audits/review-guide.md       # où regarder lors d'une revue (facultatif)
+├── audits/review-guide.md       # où regarder lors d'une revue (facultatif)
+└── development/                 # guides de développement chargés par la skill technologique (facultatif)
+    ├── README.md                # carte des guides : à charger quand, skills qui les chargent
+    └── <sujet>.md               # commence par « ## Versions », finit par « ## Sources »
 ```
 
 L'identifiant du pack (`id`) doit être égal au chemin `<langage>/<technologie>`.
@@ -52,6 +55,11 @@ L'identifiant du pack (`id`) doit être égal au chemin `<langage>/<technologie>
    - `result.pass_exit_codes` / `fail_exit_codes` explicites (ou `fail_exit_code_min` pour un outil dont le code de sortie compte les violations) : tout autre code donne `ERROR` ;
    - lier chaque check à ses contrôles (`controls`) et, réciproquement, citer le check dans `verification.checks` du contrôle si le contrôle est `automated`.
 4. **Documenter** : `README.md` (statut, détection, tableau des checks, limites), puis checklist et guide de revue.
+   Les guides de développement (`development/`) peuvent précéder les contrôles, y compris pour un pack planifié :
+   chaque guide commence par une section « Versions » (plages prises en charge, différences entre versions majeures,
+   conduite à tenir si la version est inconnue) et finit par « Sources » (documentation officielle citée, date de
+   consultation) ; il cite des contrôles existants sans définir d'exigence. Les déclarer dans `documents` de
+   `pack.yml` et les relier à une skill.
 5. **Valider** : `python3 engineering-framework/tools/engstd.py validate` doit afficher 0 erreur.
 6. **Tester** : ajouter un projet de démonstration sous `tests/fixtures/` et des tests de détection et d'exécution (outils simulés).
 7. **Passer à `status: implemented`** seulement quand contrôles, checks, documentation et tests existent, puis augmenter `version` et ajouter une entrée au `CHANGELOG.md`.

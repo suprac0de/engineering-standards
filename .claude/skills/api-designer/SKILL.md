@@ -27,8 +27,9 @@ skill technologique (`spring-boot-baseline`, `angular-baseline` côté consommat
 |---|---|
 | `engineering-framework/core/development/guides/api-design.md` | toujours |
 | `engineering-framework/core/policies/security-policy.md` | règles d'autorisation, matrice de tests |
-| `engineering-framework/technology-packs/java/spring-boot/README.md` | API Spring (sécurité, erreurs) |
-| `engineering-framework/technology-packs/typescript/angular/README.md` | consommation de l'API côté Angular |
+| `engineering-framework/technology-packs/java/spring-boot/development/spring-boot.md` | API Spring : DTO, validation, erreurs, versionnement |
+| `engineering-framework/technology-packs/java/spring-boot/development/spring-security.md` | règles d'accès des endpoints Spring |
+| `engineering-framework/technology-packs/typescript/angular/development/angular.md` | consommation de l'API côté Angular (HttpClient, intercepteurs) |
 
 ## Règles
 - Aucun endpoint sans règle d'accès explicite ; le refus est le défaut.

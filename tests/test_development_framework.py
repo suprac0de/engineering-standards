@@ -14,6 +14,10 @@ SKILLS_DIR = os.path.join(REPO_ROOT, ".claude", "skills")
 PRINCIPLE_FIELDS = ["**Objet**", "**Quand l'appliquer**", "**Quand s'en abstenir**",
                     "**Risques d'une application mécanique**", "**Contrôles liés**"]
 CONTROL_ID = re.compile(r"`([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+-[0-9]{3})`")
+PACK_GUIDES = {
+    "java/spring-boot": ["java.md", "spring-boot.md", "spring-security.md", "spring-testing.md", "persistence.md"],
+    "typescript/angular": ["typescript.md", "angular.md", "angular-security.md", "angular-testing.md"],
+}
 
 
 def read(path):
@@ -51,6 +55,44 @@ class DevelopmentContentTest(unittest.TestCase):
             self.assertEqual([], sorted(c for c in cited if c not in self.catalog.controls), path)
             relative = "engineering-framework/core/development/guides/%s" % os.path.basename(path)
             self.assertIn("`%s`" % relative, skills_text, "guide chargé par aucune skill : %s" % relative)
+
+    def test_pack_development_guides_open_with_versions_and_are_loaded(self):
+        technology_skill = dict((t["pack"], t["skill"]) for t in self.catalog.routing["technologies"])
+        skill_texts = dict((os.path.basename(os.path.dirname(p)), read(p))
+                           for p in glob.glob(os.path.join(SKILLS_DIR, "*", "SKILL.md")))
+        for pack_id, expected in sorted(PACK_GUIDES.items()):
+            development = os.path.join(FRAMEWORK_ROOT, "technology-packs", *(pack_id.split("/") + ["development"]))
+            prefix = "engineering-framework/technology-packs/%s/development/" % pack_id
+            found = sorted(os.path.basename(p) for p in glob.glob(os.path.join(development, "*.md")))
+            self.assertEqual(sorted(expected + ["README.md"]), found, pack_id)
+            documents = self.catalog.packs[pack_id].get("documents", [])
+            self.assertEqual([], [n for n in found if "development/" + n not in documents], pack_id)
+            baseline = skill_texts[technology_skill[pack_id]]
+            self.assertIn(prefix, baseline)
+            index = read(os.path.join(development, "README.md"))
+            listed = {}
+            for name in expected:
+                where = "%s/%s" % (pack_id, name)
+                text = read(os.path.join(development, name))
+                headings = re.findall(r"^## (.+)$", text, flags=re.M)
+                self.assertEqual(("Versions", "Sources"), (headings[0], headings[-1]), where)
+                sources = text.split("\n## Sources\n", 1)[1]
+                self.assertRegex(sources, r"Consultées le [0-9]{4}-[0-9]{2}-[0-9]{2}", where)
+                self.assertIn("https://", sources, where)
+                cited = set(CONTROL_ID.findall(text))
+                self.assertTrue(cited, where)
+                self.assertEqual([], sorted(c for c in cited if c not in self.catalog.controls), where)
+                rows = [line for line in index.splitlines() if line.startswith("| [`%s`](%s)" % (name, name))]
+                self.assertEqual(1, len(rows), "%s absent de la carte des guides" % where)
+                listed[name] = set(re.findall(r"`([a-z0-9-]+)`", rows[0].split("|")[3]))
+                self.assertIn(technology_skill[pack_id], listed[name], where)
+                self.assertIn("`%s`" % name, baseline, "%s absent de %s" % (where, technology_skill[pack_id]))
+            # La colonne « Skills qui le chargent » est exacte dans les deux sens.
+            for skill, text in sorted(skill_texts.items()):
+                if skill == technology_skill[pack_id]:
+                    continue
+                for name in expected:
+                    self.assertEqual(skill in listed[name], (prefix + name) in text, "%s : %s" % (skill, name))
 
     def test_delivery_report_template_has_the_end_states(self):
         text = read(os.path.join(FRAMEWORK_ROOT, "core", "templates", "delivery-report.md"))

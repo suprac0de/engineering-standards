@@ -26,11 +26,17 @@ Architecture : [`docs/architecture/development-framework.md`](docs/architecture/
 - **Skills** : `development-workflow`, `requirements-engineer`, `feature-architect`, `api-designer`,
   `database-engineer`, `secure-coding-guardian`, `test-engineer`, `documentation-engineer`, `feature-completion`
   (21 skills distribuées).
+- **Guides de développement des packs** (`technology-packs/<pack>/development/`), rédigés à partir de la
+  documentation officielle (citée, consultée le 2026-12-06) et ouverts par une section « Versions » :
+  `java/spring-boot` (Java, Spring Boot, Spring Security, tests Spring, persistance) et `typescript/angular`
+  (TypeScript, Angular, sécurité Angular, tests Angular). Packs en version 2.1.0.
 
 ### Modifications
 - `engineering-framework/CLAUDE.md` et le bloc `CLAUDE.md` des projets citent les skills de développement, la
   commande `route` et le modèle de compte rendu.
 - En-tête des skills : `argument-hint` autorisé en plus de `name` et `description`.
+- `spring-boot-baseline` et `angular-baseline` chargent les guides de développement de leur pack ; les skills de
+  développement renvoient aux guides du pack plutôt qu'à son `README.md`.
 
 ### Effet sur les verdicts
 Aucun : le catalogue de contrôles, les checks et les politiques de gate sont inchangés.

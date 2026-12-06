@@ -24,7 +24,7 @@ environnement partagé.
 | Fichier | Quand |
 |---|---|
 | `engineering-framework/core/development/guides/database.md` | toujours |
-| `engineering-framework/technology-packs/java/spring-boot/README.md` | JPA, transactions Spring, outils de migration |
+| `engineering-framework/technology-packs/java/spring-boot/development/persistence.md` | JPA, Spring Data, transactions Spring, Flyway, Liquibase |
 | `engineering-framework/architecture-profiles/README.md` | propriété des données selon le style d'architecture |
 
 ## Règles

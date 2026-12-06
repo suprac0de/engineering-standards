@@ -1,7 +1,7 @@
 schema_version: 1
 id: typescript/angular
 title: TypeScript / Angular
-version: 2.0.0
+version: 2.1.0
 status: implemented
 component: frontend
 control_prefix: NG
@@ -28,7 +28,15 @@ tools:
   - {name: Prettier, purpose: "Formatage vérifié", url: "https://prettier.io/"}
   - {name: npm audit, purpose: "Dépendances vulnérables (npm uniquement)", url: "https://docs.npmjs.com/cli/commands/npm-audit"}
   - {name: dependency-cruiser, purpose: "Règles d'architecture des imports", url: "https://github.com/sverweij/dependency-cruiser"}
-documents: [README.md, checklists/frontend.md, audits/review-guide.md]
+documents:
+  - README.md
+  - checklists/frontend.md
+  - audits/review-guide.md
+  - development/README.md
+  - development/typescript.md
+  - development/angular.md
+  - development/angular-security.md
+  - development/angular-testing.md
 limitations:
   - "Les checks exigent des dépendances installées (`node_modules`) : le moteur n'exécute jamais `npm install` ; sans elles, les checks sont NOT_RUN."
   - "`angular.test` lance `<pm> run test -- --watch=false` ; selon le lanceur (Karma, Jest) et le gestionnaire (pnpm, yarn), adapter la commande via `overrides`."

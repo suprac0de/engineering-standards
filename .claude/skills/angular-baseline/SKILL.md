@@ -8,10 +8,13 @@ description: Implémenter du code frontend Angular/TypeScript selon le socle d'a
 Vous implémentez, vous n'auditez pas. Utilisez `code-review` ou `security-audit` pour challenger le résultat : ce skill
 ne remplace pas une revue indépendante (`DSO-REVIEW-001`).
 
-1. Avant d'écrire du code, lire `engineering-framework/project/project-profile.yml` et
-   `engineering-framework/technology-packs/typescript/angular/README.md`. Respecter la version réelle d'Angular et de
-   TypeScript et les motifs établis (standalone ou NgModules, signals ou RxJS, avec ou sans zone.js) : ne pas
-   introduire un second motif à côté d'un motif établi sans raison (`MNT-CONSIST-001`).
+1. Avant d'écrire du code, lire `engineering-framework/project/project-profile.yml`,
+   `engineering-framework/technology-packs/typescript/angular/README.md`, puis les guides du pack utiles à la tâche
+   (table ci-dessous), en commençant par leur section « Versions ». Respecter la version réelle d'Angular et de
+   TypeScript (la seconde est imposée par la première) et les motifs établis (standalone ou NgModules, signals ou
+   RxJS, avec ou sans zone.js) : ne pas introduire un second motif à côté d'un motif établi sans raison
+   (`MNT-CONSIST-001`). Une version inconnue est signalée comme hypothèse. Pour une tâche non triviale,
+   `development-workflow` classe la tâche et choisit le workflow.
 2. Organiser par fonctionnalité métier quand le projet le fait déjà. Les composants portent la présentation et
    l'interaction ; les services ou façades coordonnent le comportement applicatif. Garder des DTO et contrats d'API
    explicites ; ne jamais dupliquer dans le navigateur une décision qui appartient au backend (éligibilité, limite,
@@ -53,7 +56,17 @@ ne remplace pas une revue indépendante (`DSO-REVIEW-001`).
 13. Si un changement affaiblit la sécurité existante (assouplir la CSP, ajouter un `bypassSecurityTrust*`, changer le
     stockage d'un jeton), s'arrêter et demander une approbation explicite — ne pas la déduire du ticket.
 
+## Charger à la demande
+| Guide (`engineering-framework/technology-packs/typescript/angular/development/`) | Quand |
+|---|---|
+| `README.md` | toujours : carte des guides et règles communes |
+| `typescript.md` | types, options du compilateur, données reçues, états, nombres et montants |
+| `angular.md` | composants, injection, signals, gabarits, HTTP, formulaires, détection des changements |
+| `angular-security.md` | rendu de contenu, URL, CSP, XSRF, jetons, dépendances, rendu serveur |
+| `angular-testing.md` | écrire ou modifier des tests |
+
 ## Compte rendu
+Modèle complet : `engineering-framework/core/templates/delivery-report.md`.
 Ce qui a changé, les fonctionnalités et couches touchées, comment le backend reste l'autorité pour tout ce que
 l'interface vérifie aussi, les commandes de vérification exécutées avec leurs résultats, les vérifications `NOT_RUN`
 et les limites. Rédiger dans `project.reporting_language` du profil s'il est renseigné (pas `REPLACE_ME`), sinon en

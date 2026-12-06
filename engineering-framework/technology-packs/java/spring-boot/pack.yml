@@ -1,7 +1,7 @@
 schema_version: 1
 id: java/spring-boot
 title: Java / Spring Boot / Spring Security
-version: 2.0.0
+version: 2.1.0
 status: implemented
 component: backend
 control_prefix: SPRING
@@ -37,7 +37,16 @@ tools:
   - {name: OWASP Dependency-Check, purpose: "Dépendances vulnérables (si failBuildOnCVSS est configuré)", url: "https://dependency-check.github.io/DependencyCheck/"}
   - {name: ArchUnit / Spring Modulith, purpose: "Fitness functions d'architecture dans les tests", url: "https://www.archunit.org/"}
   - {name: JaCoCo, purpose: "Couverture de tests", url: "https://www.jacoco.org/jacoco/"}
-documents: [README.md, checklists/backend.md, audits/review-guide.md]
+documents:
+  - README.md
+  - checklists/backend.md
+  - audits/review-guide.md
+  - development/README.md
+  - development/java.md
+  - development/spring-boot.md
+  - development/spring-security.md
+  - development/spring-testing.md
+  - development/persistence.md
 limitations:
   - "Les checks Maven/Gradle n'analysent pas les résultats : PASS signifie que la commande a réussi avec la configuration du projet (seuils, règles)."
   - "Le check Dependency-Check n'est exécuté que si `failBuildOnCVSS` est configuré ; sinon il serait toujours vert et n'apporterait aucune preuve."

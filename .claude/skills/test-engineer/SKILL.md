@@ -27,8 +27,8 @@ réellement été exécuté.
 |---|---|
 | `engineering-framework/core/development/guides/testing.md` | toujours |
 | `engineering-framework/core/policies/security-policy.md` | matrice de tests d'autorisation |
-| `engineering-framework/technology-packs/java/spring-boot/README.md` | tests Spring (sécurité, persistance) |
-| `engineering-framework/technology-packs/typescript/angular/README.md` | tests Angular |
+| `engineering-framework/technology-packs/java/spring-boot/development/spring-testing.md` | tests Spring (niveaux, sécurité, persistance, migrations) |
+| `engineering-framework/technology-packs/typescript/angular/development/angular-testing.md` | tests Angular (composants, HTTP, routage) |
 
 ## Règles
 - Ne jamais supprimer, désactiver, ignorer ou affaiblir un test en échec pour obtenir un build vert.
