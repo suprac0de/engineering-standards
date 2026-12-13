@@ -1,8 +1,8 @@
 # Table de routage du développement — lue par `engstd route` et, sans Python, par la skill development-workflow.
 #
 # Le modèle classe la demande (type, taille, signaux) et annonce cette classification ; la table en déduit, de façon
-# déterministe et explicable, le workflow à suivre, les skills à solliciter, les angles de challenge, les audits à
-# recommander en fin de tâche, les contrôles à garder en vue et les points de décision humaine.
+# déterministe et explicable, le workflow à suivre, les skills à solliciter, les angles de challenge, les agents
+# proposés, les audits à recommander en fin de tâche, les contrôles à garder en vue et les points de décision humaine.
 #
 # Les signaux reprennent une à une les lignes de core/audits/change-risk-matrix.md (`matrix_row`) : mêmes contrôles,
 # vérifiés par tests/test_routing.py. Toute modification de la matrice se reporte ici, et inversement.
@@ -43,6 +43,18 @@ audits: [code-review, security-audit, architecture-review, performance-audit, te
 challenges:
   skill: engineering-challenge
   angles: [architecture, security, design, performance, tests, technical-debt]
+
+# Agents (.claude/agents/engineering-framework/<id>.md), facultatifs : proposés à partir de `min_size` ; sans eux, le
+# travail se fait dans la conversation principale. `with_challenges` : proposé seulement si des angles sont retenus.
+# Aucun agent ne modifie de fichier ni ne tient lieu de revue indépendante ; jamais pour une tâche triviale.
+agents:
+  - id: engineering-challenger
+    min_size: complex
+    with_challenges: true
+    usage: un agent par angle retenu, lancés en parallèle, en lecture seule ; la conversation principale consolide
+  - id: verification-runner
+    min_size: standard
+    usage: vérifications longues ou aux journaux volumineux (build complet, suite de tests), un seul à la fois
 
 task_types:
   - id: feature

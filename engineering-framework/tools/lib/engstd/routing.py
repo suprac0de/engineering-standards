@@ -1,8 +1,8 @@
 """Routage du développement : table core/development/routing.yml, validation croisée et sélection (`engstd route`).
 
 La classification (type de tâche, taille, signaux) est fournie par l'appelant ; ce module en déduit de façon
-déterministe le workflow, les skills, les angles de challenge, les audits recommandés, les contrôles à garder en vue et
-les points de décision humaine, avec la raison de chaque élément.
+déterministe le workflow, les skills, les angles de challenge, les agents proposés, les audits recommandés, les
+contrôles à garder en vue et les points de décision humaine, avec la raison de chaque élément.
 """
 
 import os
@@ -33,7 +33,7 @@ def load_routing(cat):
     if tuple(sizes) != SIZES:
         cat.error(location, "tailles attendues, dans cet ordre : %s (trouvées : %s)" % (", ".join(SIZES), ", ".join(sizes)))
 
-    for key in ("task_types", "signals"):
+    for key in ("task_types", "signals", "agents"):
         seen = set()
         for entry in data[key]:
             if entry["id"] in seen:
@@ -52,6 +52,10 @@ def load_routing(cat):
         for name in sorted(os.listdir(challenge_dir)):
             if name.endswith(".md") and name != "README.md" and name[:-3] not in angles:
                 cat.error(location, "angle de challenge absent de la table : %s/%s" % (CHALLENGES_DIR, name))
+
+    for agent in data["agents"]:
+        if agent["min_size"] == "trivial":
+            cat.error(location, "agent %s : jamais proposé pour une tâche triviale (min_size)" % agent["id"])
 
     def check_names(names, known, kind, owner):
         for name in names:
@@ -199,6 +203,17 @@ def route(routing, task_type, size, signals=(), components=None, detection=None,
     for item in challenges.items:
         item["file"] = "%s/%s.md" % (CHALLENGES_DIR, item["id"])
 
+    agents = []
+    for agent in routing["agents"]:
+        if SIZES.index(effective) < SIZES.index(agent["min_size"]):
+            continue
+        if agent.get("with_challenges") and not challenges.items:
+            continue
+        reason = "taille %s (proposé à partir de %s)" % (effective, agent["min_size"])
+        if agent.get("with_challenges"):
+            reason += ", angles de challenge retenus"
+        agents.append({"id": agent["id"], "usage": agent["usage"], "reasons": [reason]})
+
     audits = _Collector()
     for name in (task.get("audits") or {}).get(effective, []):
         audits.add(name, "type %s, taille %s" % (task_type, effective))
@@ -234,6 +249,7 @@ def route(routing, task_type, size, signals=(), components=None, detection=None,
         "technology_skills": technology,
         "challenge_skill": routing["challenges"]["skill"],
         "challenges": challenges.items,
+        "agents": agents,
         "audits": audits.items,
         "controls": controls,
         "human_checkpoints": checkpoints,

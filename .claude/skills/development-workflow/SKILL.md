@@ -30,13 +30,13 @@ python3 engineering-framework/tools/engstd.py route --type <type> --size <taille
 ```
 `python` ou `py -3` selon le poste ; `route --list` affiche les valeurs possibles. La sortie donne la taille
 effective (un type ou un signal peut la relever), le workflow, les skills, les skills technologiques, les angles de
-challenge, les audits recommandés, les contrôles à garder en vue et les points de décision humaine, chacun avec sa
-raison.
+challenge, les agents proposés, les audits recommandés, les contrôles à garder en vue et les points de décision
+humaine, chacun avec sa raison.
 
 Sans Python : lire `routing.yml` et appliquer la table à la main — taille effective = la plus grande entre la taille
 estimée et les `min_size` du type et des signaux ; skills du type à cette taille, plus celles des signaux ; angles
-de challenge du type à cette taille et des signaux (aucun si la tâche est `trivial`) ; audits du type et des signaux ;
-contrôles des signaux. Le signaler dans l'annonce.
+de challenge du type à cette taille et des signaux (aucun si la tâche est `trivial`) ; agents dont la `min_size` est
+atteinte ; audits du type et des signaux ; contrôles des signaux. Le signaler dans l'annonce.
 
 ## 3. Annoncer
 Présenter brièvement : classification et taille effective (et la raison d'un relèvement), workflow, skills retenues,
@@ -52,6 +52,9 @@ l'utilisateur confirme ou corrige la classification avant d'implémenter.
   `api-designer`, `database-engineer`, `secure-coding-guardian`, `test-engineer`, `documentation-engineer`) et la
   skill technologique du composant pour implémenter (`spring-boot-baseline`, `angular-baseline`). À l'étape
   « Challenger », appliquer chaque angle retenu avec `engineering-challenge`.
+- Agents proposés (facultatifs, s'ils sont installés sous `.claude/agents/engineering-framework/`) :
+  `engineering-challenger` pour les angles d'une tâche `complex`, `verification-runner` pour une vérification longue.
+  Leur donner tout le contexte (ils ne voient pas la conversation) ; vous seul modifiez les fichiers et consolidez.
 - Pack planifié ou technologie inconnue : aucune skill technologique ; appliquer les guides du Core et le signaler.
 - Reclasser si le travail révèle un nouveau signal ou une taille supérieure : relancer `route`, annoncer le changement.
 - S'arrêter à chaque point de décision humaine ; ne jamais déduire un accord d'un silence.

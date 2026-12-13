@@ -108,7 +108,10 @@ décisions D1 à D9 inchangées.
 
 ### DF8 — Hooks en Python, bibliothèque standard seulement
 - **Décision** : un script Python unique (`engineering-framework/integrations/claude-code/hooks/engstd_hook.py`),
-  sans dépendance hors bibliothèque standard, lancé par un petit script `sh` qui cherche `python3` puis `python`.
+  sans dépendance hors bibliothèque standard, lancé par un petit script `sh` qui cherche `python3` puis `python`
+  (3.9 ou plus récent). Commande des réglages :
+  `sh "${CLAUDE_PROJECT_DIR}/engineering-framework/integrations/claude-code/hooks/run-hook.sh" <événement>` ; passer
+  par `sh` évite de dépendre du bit d'exécution, perdu par certaines copies.
 - **Raisons** : lecture du JSON d'entrée native (pas de `jq`), un seul code pour trois systèmes, testable par
   `unittest` dans la CI Linux, macOS et Windows ; Python est déjà requis par le moteur (D2), et les hooks sont
   facultatifs comme lui. Sous Windows, Claude Code exécute les hooks avec Git Bash par défaut : prérequis documenté.
@@ -351,8 +354,11 @@ corriger. Le moteur rend la sélection déterministe et explicable une fois la c
 | Agent | Mission | Outils | Valeur |
 |---|---|---|---|
 | `engineering-challenger` | appliquer un angle de challenge à un changement décrit | `Read`, `Grep`, `Glob` | contexte neuf (moins de biais de confirmation que l'auteur), angles en parallèle, lecture seule garantie (pas de `Bash`) |
-| `verification-runner` | exécuter des commandes de vérification données et en rendre un résumé exact | `Bash`, `Read`, `Grep`, `Glob` | isole des journaux de build volumineux ; consignes : ne rien modifier, ne rien installer, ne rien corriger |
+| `verification-runner` | exécuter des commandes de vérification données et en rendre un résumé exact | `Bash`, `PowerShell`, `Read`, `Grep`, `Glob` | isole des journaux de build volumineux ; consignes : ne rien modifier, ne rien installer, ne rien corriger |
 
+- Proposition par le routage (`routing.yml`, liste `agents`) : `engineering-challenger` à partir de `complex` et
+  seulement si des angles sont retenus (`with_challenges`), `verification-runner` à partir de `standard` ; jamais pour
+  une tâche `trivial`. Les agents restent facultatifs : sans eux, le travail se fait dans la conversation principale.
 - L'agent intégré `Explore` de Claude Code sert à l'analyse d'impact sur un code volumineux : pas d'agent propre.
 - Pas d'agent pour l'analyse du besoin ni la conception : un subagent ne peut pas poser de question à l'utilisateur.
 - Pas d'agent « relecteur » : les skills d'audit existent ; l'indépendance réelle vient d'une revue humaine ou d'une
@@ -392,22 +398,26 @@ corriger. Le moteur rend la sélection déterministe et explicable une fois la c
 | Hook | Événement et outils | Effet |
 |---|---|---|
 | H1 secrets | `PreToolUse` sur `Write`, `Edit` | contenu ajouté analysé (clés privées, jetons à format reconnaissable, chaînes de connexion avec mot de passe) : demande de confirmation (`ask`) avec la raison et `SEC-SECRET-001` ; le secret n'est jamais affiché |
-| H2 commandes destructrices | `PreToolUse` sur `Bash`, `PowerShell` | `git push --force` et variantes, `git reset --hard`, `git clean -f`, suppression d'une branche principale, `rm -rf` hors dossier temporaire, `flyway clean`, `DROP`/`TRUNCATE` passés à un client SQL : `ask` avec la raison |
-| H3 fichiers protégés | `PreToolUse` sur `Write`, `Edit` | `engineering-framework/project/approvals.yml` et `exceptions.yml` (décisions humaines), fichiers installés du framework, migration versionnée déjà suivie par git : `ask` |
+| H2 commandes destructrices | `PreToolUse` sur `Bash`, `PowerShell` | `git push --force` et variantes, `git reset --hard`, `git clean -f`, `git branch -D`, suppression d'une branche principale, suppression récursive (`rm -r`, `Remove-Item -Recurse`) hors dossier temporaire, `flyway clean`, `liquibase drop-all`, `DROP`/`TRUNCATE` passés à un client SQL : `ask` avec la raison |
+| H3 fichiers protégés | `PreToolUse` sur `Write`, `Edit` | `engineering-framework/project/approvals.yml` et `exceptions.yml` (décisions humaines), fichiers installés du framework (manifeste d'installation), migration Flyway versionnée (`V…__….sql`) déjà suivie par git : `ask`. Les changelogs Liquibase ne sont pas couverts : y ajouter un changeset est un usage normal |
 | H4 dépendances | `PostToolUse` sur `Write`, `Edit` | modification de `pom.xml`, `build.gradle*`, `package.json`, `libs.versions.toml` : rappel en contexte (`MNT-DEPS-001`, `DSO-SCA-001`), sans blocage |
 
-Propriétés : aucun hook ne modifie un fichier, n'accède au réseau ni n'écrit de journal hors de sa sortie ; délai
-déclaré de 10 secondes ; décision `ask` plutôt que blocage, pour qu'un humain tranche ; un hook en erreur l'écrit sur
-sa sortie d'erreur (jamais de faux succès) ; chemins Windows normalisés. Le formatage et le lint après chaque
+Propriétés : aucun hook ne modifie un fichier, n'accède au réseau ni n'écrit de journal hors de sa sortie (seule
+commande lancée : `git ls-files`, en lecture, pour H3) ; délai déclaré de 10 secondes ; décision `ask` plutôt que
+blocage, pour qu'un humain tranche ; un hook en erreur l'écrit sur sa sortie d'erreur avec le code 1, affiché comme
+un échec non bloquant (jamais de faux succès) ; chemins Windows normalisés. H1 ne reconnaît que des formats de secret
+précis : la liste plus large du masquage des rapports (`redact.py`) donnerait une demande de confirmation à chaque
+`password=` écrit. Le formatage et le lint après chaque
 modification ne sont pas activés par défaut (coût, outils propres à chaque projet) : une recette documentée permet de
 les ajouter.
 
 ## 13. Permissions
 
 Le fragment `settings.fragment.json` ne propose que des règles `ask` :
-- `Bash(git push *)`, `Bash(git reset --hard *)`, `Bash(git clean *)`, `Bash(git branch -D *)` ;
-- `Read(./.env)`, `Read(./.env.*)`, `Read(**/*.pem)`, `Read(**/*.key)` (et non `deny`, pour ne pas interdire la
-  lecture d'un `.env.example`) ;
+- `Bash(git push)`, `Bash(git push *)`, `Bash(git reset --hard)`, `Bash(git reset --hard *)`, `Bash(git clean *)`,
+  `Bash(git branch -D *)`, et les mêmes sous `PowerShell(...)` ;
+- `Read(.env)`, `Read(.env.*)`, `Read(*.pem)`, `Read(*.key)` — une règle `ask` vaut à toute profondeur — (et non
+  `deny`, pour ne pas interdire la lecture d'un `.env.example`) ;
 - `Edit(/engineering-framework/project/approvals.yml)`, `Edit(/engineering-framework/project/exceptions.yml)`.
 
 Aucune règle `allow`, aucun `defaultMode`, aucune désactivation de mode : ces choix appartiennent à l'équipe ou à

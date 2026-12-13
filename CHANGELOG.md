@@ -34,10 +34,25 @@ Architecture : [`docs/architecture/development-framework.md`](docs/architecture/
   documentation officielle (citée, consultée le 2026-12-06) et ouverts par une section « Versions » :
   `java/spring-boot` (Java, Spring Boot, Spring Security, tests Spring, persistance) et `typescript/angular`
   (TypeScript, Angular, sécurité Angular, tests Angular). Packs en version 2.1.0.
+- **Agents** (`.claude/agents/engineering-framework/`) : `engineering-challenger` (un angle de challenge, outils de
+  lecture seulement) et `verification-runner` (exécute les vérifications données, ne modifie rien) ; proposés par
+  `engstd route` (rubrique « Agents proposés ») à partir d'une taille de tâche, jamais obligatoires.
+- **Rules à portée de chemin** (`.claude/rules/engineering-framework/`) : Java et Spring, TypeScript, Angular, base de
+  données, tests, sécurité ; chargées seulement pour les fichiers correspondants.
+- **Hooks et permissions proposés** (`integrations/claude-code/hooks/`, `settings.fragment.json`) : demande de
+  confirmation pour un contenu ressemblant à un secret, une commande destructrice ou un fichier protégé ; rappel après
+  la modification d'un manifeste de dépendances ; règles `ask` seulement. Jamais activés par l'installateur : la
+  commande `engstd claude-settings` affiche la fusion proposée, l'écrit avec `--write` après sauvegarde, et la retire
+  avec `--remove`.
 
 ### Modifications
 - `engineering-framework/CLAUDE.md` et le bloc `CLAUDE.md` des projets citent les skills de développement, la
   commande `route` et le modèle de compte rendu.
+- Le bloc `CLAUDE.md` des projets **importe** `engineering-framework/CLAUDE.md` (ligne `@engineering-framework/CLAUDE.md`)
+  au lieu d'en demander la lecture, et cite agents, rules et `engstd claude-settings`.
+- Installateurs (`install.sh`, `install.ps1`) : installent les agents et rules déclarés dans `integration.yml` (listes
+  facultatives : une source antérieure à 2.1 s'installe toujours) ; le bloc `.gitignore` y ajoute leurs dossiers et
+  `.claude/settings.local.json`.
 - En-tête des skills : `argument-hint` autorisé en plus de `name` et `description`.
 - `spring-boot-baseline` et `angular-baseline` chargent les guides de développement de leur pack ; les skills de
   développement renvoient aux guides du pack plutôt qu'à son `README.md`.

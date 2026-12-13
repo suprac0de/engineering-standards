@@ -21,7 +21,8 @@ CONTROL_REF_EXEMPT = {"docs/controls/legacy-mapping.md"}
 
 def _installed(path):
     relative = os.path.relpath(path, REPO_ROOT).replace(os.sep, "/")
-    return relative.startswith("engineering-framework/") or relative.startswith(".claude/skills/")
+    return relative.startswith(("engineering-framework/", ".claude/skills/", ".claude/agents/engineering-framework/",
+                                ".claude/rules/engineering-framework/"))
 
 
 def markdown_files():
@@ -49,7 +50,7 @@ class DocumentationTest(unittest.TestCase):
                 if not os.path.exists(resolved):
                     broken.append("%s -> %s" % (os.path.relpath(path, REPO_ROOT), target))
                 elif _installed(path) and not _installed(resolved):
-                    # Seuls engineering-framework/ et .claude/skills/ sont installés dans les projets.
+                    # Seuls engineering-framework/ et les dossiers du framework sous .claude/ sont installés.
                     broken.append("%s -> %s (cible non installée dans les projets)" % (os.path.relpath(path, REPO_ROOT), target))
         self.assertEqual([], broken)
 

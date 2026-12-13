@@ -13,7 +13,7 @@ import json
 import os
 import sys
 
-from . import ENGINE_VERSION
+from . import ENGINE_VERSION, claude_settings
 from .catalog import load_catalog, summarize
 from .errors import ConfigError, DependencyError, EngstdError
 from .evaluate import audit_focus, decide, evaluate_controls
@@ -164,6 +164,9 @@ def _route_list(routing):
         minimum = (" (taille minimale : %s)" % signal["min_size"]) if signal.get("min_size") else ""
         _print("  %-21s %s%s" % (signal["id"], signal["title"], minimum))
     _print("Angles de challenge (skill %s) : %s" % (routing["challenges"]["skill"], ", ".join(routing["challenges"]["angles"])))
+    _print("Agents proposés (facultatifs) :")
+    for agent in routing["agents"]:
+        _print("  %-21s à partir de la taille %s : %s" % (agent["id"], agent["min_size"], agent["usage"]))
 
 
 def cmd_route(args):
@@ -173,7 +176,7 @@ def cmd_route(args):
             raise ConfigError("catalogue invalide (%d erreur(s)) : exécuter `engstd validate`" % len(catalog.errors))
         if args.json:
             _print(json.dumps({key: catalog.routing[key] for key in ("sizes", "task_types", "signals", "challenges",
-                                                                     "technologies")},
+                                                                     "agents", "technologies")},
                               ensure_ascii=False, indent=2))
         else:
             _route_list(catalog.routing)
@@ -219,6 +222,11 @@ def cmd_route(args):
             _print("      pourquoi : %s" % tech["reason"])
     items("Angles de challenge pendant le développement (skill %s)" % result["challenge_skill"], result["challenges"],
           "aucun pour une tâche triviale" if cls["size"] == "trivial" else "aucun")
+    _print("Agents proposés (facultatifs ; sinon dans la conversation principale) :")
+    if not result["agents"]:
+        _print("  aucun")
+    for agent in result["agents"]:
+        _print("  - %s : %s" % (agent["id"], agent["usage"]) + (" — %s" % "; ".join(agent["reasons"]) if args.explain else ""))
     items("Audits recommandés en fin de tâche (revue indépendante, jamais par l'implémenteur)", result["audits"], "aucun")
     _print("Contrôles à garder en vue :")
     if not result["controls"]:
@@ -430,6 +438,51 @@ def cmd_exceptions(args):
     return 1 if any(e["state"] != "active" for e in session.exceptions) else 0
 
 
+def cmd_claude_settings(args):
+    paths = ProjectPaths(args.project, args.framework)
+    fragment = claude_settings.load_fragment(paths.framework_root)
+    path = os.path.join(paths.project_root, claude_settings.SHARED_FILE if args.shared else claude_settings.LOCAL_FILE)
+    current = claude_settings.read_settings(path)
+    if args.remove:
+        result, changes = claude_settings.remove(current, fragment)
+        notes = []
+    else:
+        result, changes, notes = claude_settings.merge(current, fragment)
+    backup, written = None, False
+    if args.write and changes:
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        backup = claude_settings.write_settings(path, result, os.path.join(paths.project_root, "engineering-framework",
+                                                                           ".backups"), stamp)
+        written = True
+    if args.json:
+        _print(json.dumps({"file": paths.rel(path), "shared": args.shared, "changes": changes, "notes": notes,
+                           "settings": result, "written": written, "backup": paths.rel(backup) if backup else None},
+                          ensure_ascii=False, indent=2))
+        return 0
+    scope = "partagé avec l'équipe" if args.shared else "personnel, exclu de git par le bloc .gitignore du framework"
+    _print("Fichier : %s (%s)%s" % (paths.rel(path), scope, "" if current is not None else " — absent"))
+    _print("Changements %s :" % ("appliqués" if written else "proposés"))
+    if not changes:
+        _print("  aucun : %s" % ("aucune entrée du framework à retirer" if args.remove else "réglages déjà à jour"))
+    for change in changes:
+        _print("  %s" % change)
+    for note in notes:
+        _print("  remarque : %s" % note)
+    if args.write:
+        if written:
+            _print("Écrit : %s%s" % (paths.rel(path), (" ; sauvegarde : %s" % paths.rel(backup)) if backup else ""))
+        else:
+            _print("Rien à écrire.")
+    else:
+        _print("Réglages résultants :")
+        sys.stdout.write(claude_settings.render(result))
+        _print("Aperçu seulement : relancer avec --write pour appliquer (le fichier existant est d'abord sauvegardé).")
+    if not args.remove:
+        _print("Prérequis des hooks : sh et Python 3.9 ou plus récent (sous Windows : Git Bash). Les hooks et ces "
+               "règles ne sont pas une frontière de sécurité.")
+    return 0
+
+
 # -- analyseur ------------------------------------------------------------------------------------
 
 def build_parser():
@@ -527,6 +580,15 @@ def build_parser():
     p.add_argument("--as-of", type=_date)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_exceptions)
+
+    p = sub.add_parser("claude-settings", parents=[common],
+                       help="hooks et permissions Claude Code proposés : aperçu, écriture (--write) ou retrait (--remove)")
+    p.add_argument("--shared", action="store_true",
+                   help="fichier partagé .claude/settings.json (défaut : .claude/settings.local.json, personnel)")
+    p.add_argument("--write", action="store_true", help="écrire le résultat, après sauvegarde du fichier existant")
+    p.add_argument("--remove", action="store_true", help="retirer les entrées identiques à celles du framework")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_claude_settings)
     return parser
 
 

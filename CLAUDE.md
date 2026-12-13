@@ -16,12 +16,15 @@ contribution ; `docs/` la documentation détaillée.
 ## Ce qui est installé dans un projet
 `scripts/install.sh` et `scripts/install.ps1` installent, depuis un tag publié du dépôt GitHub
 (`suprac0de/engineering-standards`) ou un miroir (`ENGSTD_INSTALL_REPO_URL`) :
-- les skills déclarées dans `engineering-framework/integrations/claude-code/integration.yml`, sous `.claude/skills/` ;
+- les skills, agents et rules déclarés dans `engineering-framework/integrations/claude-code/integration.yml`, sous
+  `.claude/skills/`, `.claude/agents/engineering-framework/` et `.claude/rules/engineering-framework/` ;
 - le contenu de `engineering-framework/`, `project/` excepté : le profil est créé s'il manque, jamais écrasé ;
 - `engineering-framework/project/framework.lock` (version, commit, packs) et `engineering-framework/.install-manifest`
   (empreintes) ;
-- un bloc balisé dans le `CLAUDE.md` du projet (contenu : `integrations/claude-code/claude-md-block.md`) et dans son
-  `.gitignore` ; le reste de ces fichiers n'est jamais modifié.
+- un bloc balisé dans le `CLAUDE.md` du projet (contenu : `integrations/claude-code/claude-md-block.md`, qui importe
+  `engineering-framework/CLAUDE.md`) et dans son `.gitignore` ; le reste de ces fichiers n'est jamais modifié.
+  Aucun fichier de réglages de Claude Code n'est modifié : hooks et permissions proposés passent par
+  `engstd claude-settings` (`integrations/claude-code/settings.fragment.json`).
 
 Ne sont pas installés : `README.md`, `docs/`, `tests/`, `scripts/`, `.github/`, `.gitlab-ci.yml` et la skill interne
 `standards-maintenance` (liste `internal_skills` d'`integration.yml`). Par défaut, les installateurs installent ce
@@ -54,15 +57,18 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
 - `engineering-framework/architecture-profiles/` — `monolith` (`MONO`), `modular-monolith` (`MODMONO`),
   `microservices` (`MSVC`), `hybrid` (`HYB`), `serverless` (`SLS`) ; `fitness/` pour les fitness functions.
 - `engineering-framework/tools/engstd.py` et `tools/lib/engstd/` — moteur : `validate`, `detect`, `controls`, `gate`,
-  `report`, `assess`, `fitness`, `profile check|migrate`, `exceptions`, `render`, `route`, `version`. Python 3.9 ou plus récent
+  `report`, `assess`, `fitness`, `profile check|migrate`, `exceptions`, `render`, `route`, `claude-settings`, `version`.
+  Python 3.9 ou plus récent
   et PyYAML (`tools/requirements.txt` ; `requirements-ci.txt` avec empreintes).
-- `engineering-framework/integrations/` — `claude-code/` (liste des skills, bloc `CLAUDE.md`) et `ci/` (modèles
-  GitHub Actions et GitLab CI pour les projets).
+- `engineering-framework/integrations/` — `claude-code/` (listes des skills, agents et rules, bloc `CLAUDE.md`, hooks
+  `hooks/`, réglages proposés `settings.fragment.json`) et `ci/` (modèles GitHub Actions et GitLab CI pour les
+  projets).
 - `engineering-framework/project/project-profile.yml` — copie exacte de `core/templates/project-profile.yml`
   (vérifié par `tests/test_catalog.py`) : modifier les deux ensemble.
 - `engineering-framework/{policies,checklists,standards,templates,architecture,quality-gates,backend-spring,frontend-angular,audits}/`
   — fichiers de redirection 1.x vers les nouveaux emplacements. Ne jamais les supprimer en 2.x.
-- `.claude/skills/` — 22 skills distribuées et `standards-maintenance` (interne).
+- `.claude/skills/` — 22 skills distribuées et `standards-maintenance` (interne) ; `.claude/agents/engineering-framework/`
+  (2 agents) et `.claude/rules/engineering-framework/` (6 rules) distribués. Ils sont actifs aussi dans ce dépôt.
 - `scripts/` — installateurs, `legacy-checksums.txt` (empreintes de toutes les versions 1.x des fichiers installés,
   pour reconnaître un fichier personnalisé) et `dev/generate_legacy_checksums.py`.
 - `tests/` — `unittest`, fixtures sous `tests/fixtures/` (projets de démonstration).
@@ -90,12 +96,13 @@ cd tests && python3 -m unittest discover -s . -p "test_*.py"
 - Sous Windows : `python` au lieu de `python3`, et `ENGSTD_TEST_BASH="C:\Program Files\Git\bin\bash.exe"` pour que
   les tests de `install.sh` s'exécutent (sinon ils sont ignorés : `NOT_RUN`) ; `ENGSTD_TEST_POWERSHELL` choisit
   `pwsh` ou `powershell` (5.1). Sous Git Bash, les tests des installateurs prennent plusieurs minutes.
-- Les tests des installateurs copient `engineering-framework/` et `.claude/skills/` au début de chaque test et
-  exécutent `scripts/` directement : ne pas modifier ces dossiers pendant qu'ils s'exécutent.
+- Les tests des installateurs copient `engineering-framework/` et `.claude/{skills,agents,rules}/` au début de chaque
+  test et exécutent `scripts/` directement : ne pas modifier ces dossiers pendant qu'ils s'exécutent.
 - Tout se fait dans des dossiers temporaires : ne jamais exécuter un installateur ni le moteur en écriture sur un
   projet réel pour tester.
 - Un test ignoré faute d'outil (bash, PowerShell, liens symboliques, `jsonschema`) est `NOT_RUN` dans le compte rendu.
-- Les faux secrets de `tests/test_fitness_cli.py` sont volontaires (test du masquage).
+- Les faux secrets de `tests/test_fitness_cli.py` (test du masquage) et de `tests/test_hooks.py` (détection des
+  hooks, construits par concaténation) sont volontaires.
 
 ## Installateurs
 `install.sh` et `install.ps1` sont deux implémentations du **même** comportement : toute modification se fait dans
@@ -115,8 +122,10 @@ les deux, et le test de parité exige des arborescences installées identiques o
 `$InstallerVersion` (`install.ps1`) sont égaux, et `CHANGELOG.md` a une section pour cette version
 (`tests/test_versioning.py`). Règles : `docs/development/versioning.md`. Un tag publié n'est jamais déplacé.
 
-## Ajouter, renommer ou retirer une skill
-Mettre à jour ensemble : le dossier `.claude/skills/<nom>/` (frontmatter `name` et `description` seulement),
+## Ajouter, renommer ou retirer une skill, un agent ou une rule
+Agent ou rule : le fichier, sa liste dans `integration.yml` (et `routing.yml` pour un agent proposé par le routage),
+le bloc `CLAUDE.md` pour un agent (vérifié par `tests/test_claude_components.py`). Skill : mettre à jour ensemble le
+dossier `.claude/skills/<nom>/` (frontmatter `name`, `description` et, au besoin, `argument-hint`),
 `engineering-framework/integrations/claude-code/integration.yml`, `claude-md-block.md`,
 `engineering-framework/CLAUDE.md` et le tableau du `README.md` (vérifié par `tests/test_integration_claude.py`). Les
 installateurs lisent la liste dans `integration.yml` : rien n'y est codé en dur.

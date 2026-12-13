@@ -21,6 +21,11 @@ indépendante (`DSO-REVIEW-001`).
   style d'architecture, versions ; `REPLACE_ME` signifie « non défini »), ADR concernés.
 
 ## 2. Examiner, un angle à la fois
+Tâche `complex` avec plusieurs angles : si l'agent `engineering-challenger` est installé
+(`.claude/agents/engineering-framework/`), en lancer un par angle, en parallèle ; leur donner l'angle, l'objectif, les
+critères d'acceptation et le diff ou la liste des fichiers (ils n'exécutent pas de commande), puis consolider leurs
+réponses au format de l'étape 3. Sinon, et pour les autres tailles, examiner vous-même.
+
 Lire `engineering-framework/core/development/challenges/README.md` (règles et format), puis le fichier de l'angle.
 Pour chaque question de l'angle, chercher la preuve dans l'objet : lire le code avant d'affirmer. Lecture seule :
 aucune modification, aucune installation, aucune commande qui écrit. Une vérification qui n'a pas été exécutée est

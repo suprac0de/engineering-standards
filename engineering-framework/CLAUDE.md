@@ -38,7 +38,8 @@ Chemins relatifs à ce dossier.
   `dart/flutter`, `typescript/react` et `javascript/nodejs` sont **planifiés, non fonctionnels**.
 - `architecture-profiles/` — monolithe, monolithe modulaire, microservices, hybride, serverless ; fitness functions
   (`architecture-profiles/fitness/`).
-- `tools/engstd.py` — moteur de contrôle ; `integrations/` — intégration Claude Code et modèles de CI.
+- `tools/engstd.py` — moteur de contrôle ; `integrations/` — intégration Claude Code (listes, hooks, réglages
+  proposés) et modèles de CI.
 - `project/` — fichiers propres au projet : `project-profile.yml` (source de vérité), et selon les besoins
   `exceptions.yml`, `quality-gates.yml`, `approvals.yml`, `architecture-rules.yml`, `framework.lock`.
 - Les chemins de la version 1.x (`policies/`, `checklists/`, `templates/`, `backend-spring/`…) sont des fichiers de
@@ -49,7 +50,8 @@ Python 3.9 ou plus récent et PyYAML. Depuis la racine du projet :
 `python3 engineering-framework/tools/engstd.py <commande>` — `detect` (technologies, risque), `controls --explain`
 (contrôles applicables et pourquoi), `route` (workflow, skills, audits et contrôles d'une tâche de développement
 classée), `gate` (checks automatisés et verdict), `report --kind <audit>`, `assess` (maturité), `fitness`,
-`profile check|migrate`, `exceptions`, `validate`. Verdicts : `GO`, `GO_WITH_CONDITIONS`,
+`profile check|migrate`, `exceptions`, `validate`, `claude-settings` (hooks et permissions proposés, écrits
+seulement avec `--write`). Verdicts : `GO`, `GO_WITH_CONDITIONS`,
 `NO_GO`, `INSUFFICIENT_EVIDENCE`. Statuts : `PASS`, `FAIL`, `WARNING`, `NOT_APPLICABLE`, `NOT_RUN`, `ERROR`. Sans
 Python, travailler avec les mêmes documents et marquer `NOT_RUN` ce qui exige le moteur ; ne rien installer sans
 l'accord de l'utilisateur.
@@ -63,6 +65,9 @@ conformité.
 Challenge : `engineering-challenge` questionne une décision ou un changement pendant le développement, selon les
 angles retenus par le routage (architecture, sécurité, conception, performance, tests, dette technique) ; des
 observations hiérarchisées, sans verdict, qui ne remplacent pas un audit.
+Agents (`.claude/agents/engineering-framework/`), proposés par `engstd route` : `engineering-challenger` (un angle,
+lecture seule) et `verification-runner` (exécute les vérifications données) ; seule la conversation principale
+modifie des fichiers, et un agent ne tient jamais lieu de revue indépendante.
 Implémentation par technologie : `spring-boot-baseline`, `angular-baseline` — écrire du code selon le socle du
 framework ; elles exigent toujours l'exécution des vraies commandes de vérification.
 Revue indépendante (jamais d'auto-approbation, aucune correction sans demande explicite) : `code-review`,

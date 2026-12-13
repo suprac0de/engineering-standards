@@ -47,10 +47,12 @@ bash -n scripts/install.sh
   `engineering-framework/integrations/claude-code/integration.yml`. Ajouter ou renommer une skill impose de mettre à
   jour, ensemble : le dossier `.claude/skills/<nom>/`, `integration.yml`, `claude-md-block.md`,
   `engineering-framework/CLAUDE.md` et le tableau du `README.md` (vérifié par `tests/test_integration_claude.py`).
-  Frontmatter limité à `name` et `description`.
+  Frontmatter limité à `name`, `description` et, au besoin, `argument-hint`. Agents et rules : listes `agents` et
+  `rules` du même fichier ; en-têtes, outils autorisés et cohérence vérifiés par `tests/test_claude_components.py`.
 - **Chemins 1.x** : ne jamais supprimer un fichier de redirection en 2.x.
 - **Secrets** : aucun secret réel, même dans les tests. Les faux secrets de `tests/test_fitness_cli.py` (clé AWS
-  d'exemple, en-tête de clé privée tronqué) servent à tester le masquage.
+  d'exemple, en-tête de clé privée tronqué) servent à tester le masquage ; ceux de `tests/test_hooks.py`, construits
+  par concaténation, à tester la détection des hooks.
 - **Actions GitHub** : épinglées par SHA de commit avec la version en commentaire ; un même SHA dans
   `.github/workflows/ci.yml` et dans `engineering-framework/integrations/ci/github-actions.yml`.
 - **Compatibilité** : respecter [`docs/development/versioning.md`](docs/development/versioning.md). Un changement

@@ -20,6 +20,8 @@ Skill : `engineering-challenge`.
   d'autres ; l'implémenteur peut en ajouter s'il doute d'une décision.
 - Sur une **conception** (avant d'implémenter, surtout pour `complex`) ou sur un **diff** (après les tests, avant la
   clôture). L'étape « Challenger » des workflows précise le moment.
+- Dans la conversation, ou, pour une tâche `complex`, par l'agent `engineering-challenger` (un par angle, en
+  parallèle, en lecture seule) quand il est installé ; la conversation principale consolide leurs observations.
 
 ## Challenge et audit
 | | Challenge (couche B) | Audit (couche C) |

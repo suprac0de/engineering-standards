@@ -229,6 +229,22 @@ class RouteSelectionTest(unittest.TestCase):
         self.assertEqual(["type feature, taille complex", "signal payment"], tests["reasons"])
         self.assertEqual("core/development/challenges/tests.md", tests["file"])
 
+    def test_agents_by_case(self):
+        cases = [
+            (("bug-fix", "small"), []),
+            (("feature", "trivial", ["ai-generated"]), []),
+            (("feature", "standard", ["api-endpoint"]), ["verification-runner"]),
+            (("feature", "complex", ["authentication"]), ["engineering-challenger", "verification-runner"]),
+            # Taille complex sans angle retenu : pas de challenger.
+            (("review", "complex"), ["verification-runner"]),
+        ]
+        for args, expected in cases:
+            self.assertEqual(expected, self.ids(route(self.routing, *args)["agents"]), args)
+        challenger = route(self.routing, "refactoring", "complex")["agents"][0]
+        self.assertEqual(["taille complex (proposé à partir de complex), angles de challenge retenus"],
+                         challenger["reasons"])
+        self.assertIn("lecture seule", challenger["usage"])
+
     def test_review_and_completion_select_no_technology_skill(self):
         for task_type in ("review", "completion"):
             result = route(self.routing, task_type, "standard", components=["backend"])
@@ -380,6 +396,15 @@ class MutatedRoutingTest(IsolatedTestCase):
     def test_angle_for_a_trivial_task(self):
         self.replace("    challenges:\n      complex: [tests]\n", "    challenges:\n      trivial: [tests]\n")
         self.assertError("angles de challenge déclarés pour une tâche triviale")
+
+    def test_agent_for_a_trivial_task(self):
+        self.replace("  - id: verification-runner\n    min_size: standard\n",
+                     "  - id: verification-runner\n    min_size: trivial\n")
+        self.assertError("agent verification-runner : jamais proposé pour une tâche triviale")
+
+    def test_duplicate_agent(self):
+        self.replace("  - id: verification-runner\n", "  - id: engineering-challenger\n")
+        self.assertError("agents : identifiant dupliqué engineering-challenger")
 
     def test_angles_below_minimum_size(self):
         self.replace("    challenges:\n      small: [security]\n", "    challenges:\n      trivial: [design]\n      small: [security]\n")

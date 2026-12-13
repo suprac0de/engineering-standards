@@ -69,11 +69,19 @@ fichiers modifiés localement ; `4` politique de version ; `5` échec pendant l'
 ### Ce que l'installation ajoute au projet
 
 - `.claude/skills/<skill>/` : les 22 skills distribuées. Les autres skills du projet ne sont pas touchées.
+- `.claude/agents/engineering-framework/` : 2 agents (`engineering-challenger`, `verification-runner`) ;
+  `.claude/rules/engineering-framework/` : 6 rules à portée de chemin (Java et Spring, TypeScript, Angular, base de
+  données, tests, sécurité). Les agents et rules propres au projet ne sont pas touchés.
 - `engineering-framework/` : Core, packs, profils d'architecture, moteur, intégrations, et `project/` :
   - `project-profile.yml` : créé s'il manque, **jamais écrasé** ; versions et outils détectés pré-remplis ;
   - `framework.lock` : version, tag et commit installés.
-- Un bloc balisé dans `CLAUDE.md` (pointeur vers `engineering-framework/CLAUDE.md`) et dans `.gitignore`
-  (`engineering-framework/*`, skills distribuées, `audits/`). Le reste de ces fichiers n'est jamais modifié.
+- Un bloc balisé dans `CLAUDE.md` (qui importe `engineering-framework/CLAUDE.md`) et dans `.gitignore`
+  (`engineering-framework/*`, skills, agents et rules distribués, `.claude/settings.local.json`, `audits/`). Le reste
+  de ces fichiers n'est jamais modifié.
+
+L'installation ne modifie aucun fichier de réglages de Claude Code. Hooks (secrets, commandes destructrices,
+fichiers protégés, dépendances) et permissions `ask` proposés : `engstd claude-settings` en affiche la fusion,
+`--write` l'applique après sauvegarde ([détails](engineering-framework/integrations/claude-code/README.md)).
 
 Garanties : un fichier du framework modifié localement n'est jamais écrasé ni supprimé en silence ; chaque fichier
 remplacé est sauvegardé dans `engineering-framework/.backups/<horodatage>/` ; en cas d'échec pendant l'écriture,
@@ -94,10 +102,14 @@ Aucune commande de désinstallation n'est fournie. À la main, depuis la racine 
 
 1. Sauvegarder `engineering-framework/project/` s'il contient des décisions à conserver (profil, exceptions, ADR
    d'acceptation de risque).
-2. Supprimer `engineering-framework/` et, dans `.claude/skills/`, les dossiers des 22 skills listées ci-dessous.
-3. Retirer de `CLAUDE.md` le bloc entre `<!-- engineering-framework:start -->` et `<!-- engineering-framework:end -->`,
+2. Si `engstd claude-settings --write` a été utilisé, retirer ses entrées :
+   `python3 engineering-framework/tools/engstd.py claude-settings --remove --write` (ajouter `--shared` pour
+   `.claude/settings.json`).
+3. Supprimer `engineering-framework/`, `.claude/agents/engineering-framework/`, `.claude/rules/engineering-framework/`
+   et, dans `.claude/skills/`, les dossiers des 22 skills listées ci-dessous.
+4. Retirer de `CLAUDE.md` le bloc entre `<!-- engineering-framework:start -->` et `<!-- engineering-framework:end -->`,
    et de `.gitignore` le bloc entre `# engineering-framework:start` et `# engineering-framework:end`.
-4. Les rapports dans `audits/` appartiennent au projet : les garder ou les supprimer selon vos règles.
+5. Les rapports dans `audits/` appartiennent au projet : les garder ou les supprimer selon vos règles.
 
 ## Skills (`.claude/skills/`)
 
@@ -130,6 +142,11 @@ Les skills de développement et les deux skills technologiques **préparent ou �
 jamais à la conformité ; `engineering-challenge` **questionne** les décisions pendant le développement, sans verdict
 ni modification ; `remediate-findings` corrige ce qu'on lui désigne ; les skills d'audit **évaluent** après coup sans
 rien modifier. L'agent qui implémente ne s'auto-approuve jamais.
+
+Agents (`.claude/agents/engineering-framework/`), proposés par `engstd route` et jamais obligatoires :
+`engineering-challenger` applique un angle de challenge en lecture seule (un agent par angle pour une tâche
+`complex`) ; `verification-runner` exécute les vérifications qu'on lui donne et en rend un résumé exact, sans rien
+modifier. Ni l'un ni l'autre ne tient lieu de revue indépendante.
 
 Utilisation : taper `/nom-de-la-skill` dans Claude Code, **avec un périmètre** (un module, un diff, « le backend »).
 Parcours type d'une fonctionnalité : `development-workflow` (classification et routage) → skills de développement
@@ -174,11 +191,12 @@ engineering-framework/      racine distribuée (installée telle quelle dans les
                             procédures d'audit, modèles, sources normatives épinglées
   technology-packs/         java/spring-boot, typescript/angular (+ packs planifiés)
   architecture-profiles/    profils d'architecture et fitness functions
-  integrations/             claude-code (skills, bloc CLAUDE.md), ci (modèles de pipeline)
+  integrations/             claude-code (listes, bloc CLAUDE.md, hooks, réglages proposés), ci (modèles de pipeline)
   tools/                    moteur engstd
   project/                  modèle du profil projet
   CLAUDE.md                 règles d'ingénierie pour les projets adoptants
 .claude/skills/             skills Claude Code (22 distribuées + standards-maintenance, interne)
+.claude/agents/, .claude/rules/   agents et rules distribués (sous-dossiers engineering-framework/)
 scripts/                    install.sh, install.ps1, empreintes des fichiers 1.x
 docs/                       architecture, diagnostic, migration, versionnage (non installé)
 tests/                      tests automatisés et projets de démonstration (non installé)

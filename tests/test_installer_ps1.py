@@ -46,7 +46,8 @@ class PowerShellInstallTest(PowerShellTestCase):
         for rel in ("engineering-framework/tools/engstd.py", "engineering-framework/VERSION",
                     "engineering-framework/.install-manifest", "engineering-framework/project/framework.lock",
                     "engineering-framework/project/project-profile.yml", "engineering-framework/quality-gates/commands.md",
-                    ".claude/skills/code-review/SKILL.md", "CLAUDE.md", ".gitignore"):
+                    ".claude/skills/code-review/SKILL.md", ".claude/agents/engineering-framework/engineering-challenger.md",
+                    ".claude/rules/engineering-framework/database.md", "CLAUDE.md", ".gitignore"):
             self.assertTrue(os.path.isfile(os.path.join(self.target, rel)), rel + "\n" + out)
         self.assertFalse(os.path.exists(os.path.join(self.target, ".claude", "skills", "standards-maintenance")))
         self.assertIn('java_version: "21"', self.read("engineering-framework/project/project-profile.yml"))

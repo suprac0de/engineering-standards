@@ -9,6 +9,8 @@
 
   Ajoute au projet cible :
     - .claude\skills\<skill>\          skills Claude Code distribuees (integrations/claude-code/integration.yml)
+    - .claude\agents\engineering-framework\, .claude\rules\engineering-framework\
+                                       agents et rules a portee de chemin (memes listes)
     - engineering-framework\           Core, packs, profils d'architecture, moteur engstd, integrations
     - engineering-framework\project\   profil (cree s'il manque, jamais ecrase) et framework.lock (version installee)
     - un bloc balise dans CLAUDE.md et dans .gitignore (le reste de ces fichiers n'est jamais modifie)
@@ -206,7 +208,10 @@ try {
 $FW = Join-Path $Target 'engineering-framework'
 $LockPath = Join-Rel $Target 'engineering-framework/project/framework.lock'
 $ManifestPath = Join-Rel $Target 'engineering-framework/.install-manifest'
-foreach ($rel in @('engineering-framework', 'engineering-framework/project', '.claude', '.claude/skills')) {
+$AgentsRel = '.claude/agents/engineering-framework'
+$RulesRel = '.claude/rules/engineering-framework'
+foreach ($rel in @('engineering-framework', 'engineering-framework/project', '.claude', '.claude/skills', '.claude/agents', $AgentsRel,
+        '.claude/rules', $RulesRel)) {
     if (Test-Link (Join-Rel $Target $rel)) { Die 2 "$rel est un lien symbolique : refus d'ecrire au travers (le remplacer par un dossier)" }
 }
 if ((Test-Path -LiteralPath $FW) -and -not (Test-Path -LiteralPath $FW -PathType Container)) {
@@ -304,7 +309,7 @@ if ($ExpectedCommit -and -not $SrcCommit.StartsWith($ExpectedCommit)) {
 if ($Kind -eq 'locked' -and $Lock['commit'] -and $Lock['commit'] -ne 'inconnu' -and $RefName -cmatch '^v[0-9]' -and $SrcCommit -ne $Lock['commit']) {
     Die 1 ("le tag $RefName pointe vers $SrcCommit alors que le verrou indique " + $Lock['commit'] + ' : tag deplace, installation refusee')
 }
-foreach ($dir in @('engineering-framework', '.claude/skills')) {
+foreach ($dir in @('engineering-framework', '.claude/skills', $AgentsRel, $RulesRel)) {
     $links = @(Get-ChildItem -LiteralPath (Join-Rel $Src $dir) -Recurse -Force -ErrorAction SilentlyContinue |
         Where-Object { @('SymbolicLink', 'Junction') -contains [string]$_.LinkType })
     if ($links.Count -gt 0) { Die 1 'la source contient des liens symboliques : installation refusee' }
@@ -347,6 +352,17 @@ if ($Skills.Count -eq 0) { Die 1 'integration.yml : aucune skill declaree' }
 foreach ($skill in $Skills) {
     if ($skill -cnotmatch '^[a-z0-9][a-z0-9-]*$') { Die 1 "integration.yml : identifiant de skill invalide : $skill" }
     if (-not (Test-Path -LiteralPath (Join-Rel $Src ".claude/skills/$skill/SKILL.md") -PathType Leaf)) { Die 1 "skill declaree mais absente de la source : $skill" }
+}
+# Agents et rules : listes facultatives (absentes des versions anterieures a 2.1).
+$Agents = Get-YamlList (Join-Rel $Src 'engineering-framework/integrations/claude-code/integration.yml') 'agents'
+foreach ($agent in $Agents) {
+    if ($agent -cnotmatch '^[a-z0-9][a-z0-9-]*$') { Die 1 "integration.yml : identifiant d'agent invalide : $agent" }
+    if (-not (Test-Path -LiteralPath (Join-Rel $Src "$AgentsRel/$agent.md") -PathType Leaf)) { Die 1 "agent declare mais absent de la source : $agent" }
+}
+$Rules = Get-YamlList (Join-Rel $Src 'engineering-framework/integrations/claude-code/integration.yml') 'rules'
+foreach ($rule in $Rules) {
+    if ($rule -cnotmatch '^[a-z0-9][a-z0-9-]*$') { Die 1 "integration.yml : identifiant de rule invalide : $rule" }
+    if (-not (Test-Path -LiteralPath (Join-Rel $Src "$RulesRel/$rule.md") -PathType Leaf)) { Die 1 "rule declaree mais absente de la source : $rule" }
 }
 
 $packsRoot = Join-Rel $Src 'engineering-framework/technology-packs'
@@ -392,10 +408,12 @@ foreach ($pack in $AvailablePacks) {
 foreach ($skill in $Skills) {
     $rawFiles += @(Get-RelFiles $Src ".claude/skills/$skill" | Where-Object { $_ -cnotmatch '(^|/)\.DS_Store$' })
 }
+foreach ($agent in $Agents) { $rawFiles += "$AgentsRel/$agent.md" }
+foreach ($rule in $Rules) { $rawFiles += "$RulesRel/$rule.md" }
 $rawFiles += 'engineering-framework/VERSION'
 $Files = Sort-Ordinal $rawFiles
 function Test-ValidRel([string]$rel) {
-    return ($rel -cmatch '^(engineering-framework|\.claude/skills)/[A-Za-z0-9._@+/-]+$') -and -not $rel.Contains('..') -and
+    return ($rel -cmatch '^(engineering-framework|\.claude/skills|\.claude/(agents|rules)/engineering-framework)/[A-Za-z0-9._@+/-]+$') -and -not $rel.Contains('..') -and
         -not $rel.Contains('//') -and -not $rel.StartsWith('engineering-framework/project/')
 }
 foreach ($rel in $Files) { if (-not (Test-ValidRel $rel)) { Die 1 "nom de fichier inattendu dans la source : $rel" } }
@@ -546,6 +564,9 @@ $gitLines = @($GitStart,
     (T '# Engineering Standards Platform : outillage local et rapports g\u00e9n\u00e9r\u00e9s, hors du d\u00e9p\u00f4t distant.'),
     (T '# Bloc g\u00e9r\u00e9 par l''installateur (remplac\u00e9 \u00e0 chaque installation) ; le reste du fichier n''est pas modifi\u00e9.'))
 foreach ($skill in $Skills) { $gitLines += ".claude/skills/$skill/" }
+if ($Agents.Count -gt 0) { $gitLines += "$AgentsRel/" }
+if ($Rules.Count -gt 0) { $gitLines += "$RulesRel/" }
+$gitLines += '.claude/settings.local.json'
 $gitLines += 'engineering-framework/*'
 if ($Track) {
     $gitLines += (T '# Configuration du projet versionn\u00e9e : profil, exceptions, verrou.')

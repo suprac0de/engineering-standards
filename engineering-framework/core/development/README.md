@@ -17,7 +17,7 @@ Une skill de développement ne conclut jamais à la conformité : elle produit u
 
 | Élément | Rôle | Chargé |
 |---|---|---|
-| [routing.yml](routing.yml) | table de routage : type et taille de tâche, signaux → workflow, skills, angles de challenge, audits, contrôles | par `engstd route` ou la skill `development-workflow` |
+| [routing.yml](routing.yml) | table de routage : type et taille de tâche, signaux → workflow, skills, angles de challenge, agents proposés, audits, contrôles | par `engstd route` ou la skill `development-workflow` |
 | [workflows/](workflows/README.md) | une procédure par type de tâche, étapes annotées par taille | au début d'une tâche non triviale |
 | [guides/](guides/) | une méthode par activité : besoin, conception, API, données, sécurité, tests, documentation | par la skill de l'activité, à la demande |
 | [principles/](principles/) | principes de conception, d'architecture, d'exploitation et d'évolution, avec leurs limites | pendant la conception ou un challenge |

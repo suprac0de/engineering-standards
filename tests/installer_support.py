@@ -138,12 +138,14 @@ class InstallerFixture(unittest.TestCase):
         raise NotImplementedError
 
     def make_source(self, name="source", version=None, extra=None, drop=()):
-        """Copie distribuable du dépôt (VERSION, engineering-framework, skills, empreintes 1.x), modifiable."""
+        """Copie distribuable du dépôt (VERSION, engineering-framework, skills, agents, rules, empreintes 1.x),
+        modifiable."""
         root = os.path.join(self.tmp, name)
         ignore = shutil.ignore_patterns("__pycache__", "*.pyc")
         shutil.copytree(os.path.join(REPO_ROOT, "engineering-framework"), os.path.join(root, "engineering-framework"),
                         ignore=ignore)
-        shutil.copytree(os.path.join(REPO_ROOT, ".claude", "skills"), os.path.join(root, ".claude", "skills"))
+        for sub in ("skills", "agents", "rules"):
+            shutil.copytree(os.path.join(REPO_ROOT, ".claude", sub), os.path.join(root, ".claude", sub))
         os.makedirs(os.path.join(root, "scripts"))
         shutil.copy(os.path.join(REPO_ROOT, "scripts", "legacy-checksums.txt"), os.path.join(root, "scripts"))
         with open(os.path.join(REPO_ROOT, "VERSION"), encoding="utf-8") as handle:
