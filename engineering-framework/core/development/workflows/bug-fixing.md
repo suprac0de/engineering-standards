@@ -25,7 +25,11 @@ un finding d'un rapport d'audit du framework (skill `remediate-findings`).
    l'exécuter sans accord.
 5. `[small+]` **Corriger** — plus petit changement qui traite la cause, avec la skill technologique du composant.
 6. `[small+]` **Vérifier** — le test de non-régression passe, les autres tests aussi ; relire le diff complet.
-7. `[small+]` **Clore** — compte rendu (cause, correction, test) ; à partir de `standard`, avec `feature-completion`.
+7. `[small+]` **Challenger** — appliquer avec `engineering-challenge` les angles retenus par le routage, sur le
+   diff ; pour `complex`, aussi sur la conception avant d'implémenter. Traiter, ou faire accepter explicitement par
+   l'utilisateur, toute observation `critical` ou `high` de confiance `high` ; aucun angle retenu : étape sans
+   objet.
+8. `[small+]` **Clore** — compte rendu (cause, correction, test) ; à partir de `standard`, avec `feature-completion`.
 
 ## Skills sollicitées
 | Taille | Skills |
@@ -36,6 +40,8 @@ un finding d'un rapport d'audit du framework (skill `remediate-findings`).
 
 Plus la skill technologique du composant touché et les skills des signaux. Audit recommandé à partir de `standard` :
 `code-review`.
+
+Angles de challenge (`engineering-challenge`) : `complex` : `tests`. S'y ajoutent ceux des signaux.
 
 ## Validations
 - Le test de non-régression échouait avant la correction et passe après (ou la vérification de remplacement est

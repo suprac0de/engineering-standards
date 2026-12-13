@@ -286,13 +286,16 @@ Total : 22 skills distribuées (12 existantes, 10 nouvelles) et 1 interne.
 
 - Six angles (`core/development/challenges/`) : `architecture`, `security`, `design`, `performance`, `tests`,
   `technical-debt`. Chacun liste ses questions (reprises de la mission §8), les preuves à examiner, les contrôles
-  liés, et ce qu'il **ne doit pas** signaler (préférences de style, optimisation sans mesure ni risque crédible).
+  liés, une sévérité indicative, et ce qu'il **ne doit pas** signaler (préférences de style, optimisation sans
+  mesure ni risque crédible).
 - Sortie : observations avec emplacement, constat, conséquence, sévérité (`critical`, `high`, `medium`, `low`, même
   échelle que le catalogue), confiance (`high`, `medium`, `low`), action suggérée, contrôle lié ou « non référencé ».
   Pas de verdict, pas de fichier écrit.
 - Exécution : par défaut dans la conversation (`/engineering-challenge <angle>`) ; pour un changement `complex`, le
   workflow lance un agent `engineering-challenger` par angle retenu, en parallèle, en lecture seule.
-- Le choix des angles vient du routage (§9) : aucun angle n'est lancé pour une tâche `trivial`.
+- Le choix des angles vient du routage (§9) : angles du type par taille, plus ceux des signaux ; aucun angle n'est
+  lancé pour une tâche `trivial`. Une observation `critical` ou `high` de confiance `high` bloque la clôture jusqu'à
+  ce qu'elle soit traitée ou explicitement acceptée par l'utilisateur ; `feature-completion` le vérifie.
 
 ## 8. Packs technologiques
 
@@ -339,8 +342,8 @@ corriger. Le moteur rend la sélection déterministe et explicable une fois la c
 | Bug simple | `bug-fix`, `small` | workflow bug-fixing, skill technologique, `test-engineer` si un test de reproduction est possible ; aucun challenger |
 | Fonctionnalité backend | `feature`, `standard`, signal endpoint | `requirements-engineer`, `feature-architect`, `api-designer`, `spring-boot-baseline`, `secure-coding-guardian`, `test-engineer`, angle `security`, `feature-completion` ; audit recommandé selon la matrice |
 | Fonctionnalité frontend | `feature`, `standard` | `requirements-engineer`, `feature-architect`, `angular-baseline`, `test-engineer`, `feature-completion` ; `secure-coding-guardian` si un signal de sécurité est présent |
-| Authentification | `feature` ou `security-fix`, `complex`, signal authentification | `feature-architect`, `spring-boot-baseline` (guide Spring Security), `angular-baseline` (guide sécurité) si le frontend est touché, `secure-coding-guardian`, angle `security` en agent, `test-engineer` ; audit `security-audit` |
-| Refactoring important | `refactoring`, `complex` | workflow refactoring, `feature-architect` si la structure change, skill technologique, angle `architecture`, `test-engineer` (tests de caractérisation) |
+| Authentification | `feature` ou `security-fix`, `complex`, signal authentification | `feature-architect`, `spring-boot-baseline` (guide Spring Security), `angular-baseline` (guide sécurité) si le frontend est touché, `secure-coding-guardian`, `test-engineer` ; angles `architecture`, `security`, `design`, `tests` (`feature`) ou `security`, `tests` (`security-fix`), en agents ; audit `security-audit` |
+| Refactoring important | `refactoring`, `complex` | workflow refactoring, `feature-architect` si la structure change, skill technologique, angles `architecture` et `design`, `test-engineer` (tests de caractérisation) |
 | Petite modification | `feature` ou `bug-fix`, `trivial` | skill technologique seulement si du code change ; ni workflow complet, ni challenger, ni agent |
 
 ## 10. Agents

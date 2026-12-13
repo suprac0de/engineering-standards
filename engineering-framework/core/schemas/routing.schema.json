@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Table de routage du développement (core/development/routing.yml)",
   "type": "object",
-  "required": ["schema_version", "sizes", "skills", "audits", "task_types", "signals", "technologies"],
+  "required": ["schema_version", "sizes", "skills", "audits", "challenges", "task_types", "signals", "technologies"],
   "additionalProperties": false,
   "properties": {
     "schema_version": {"const": 1},
@@ -23,6 +23,15 @@
     },
     "skills": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/identifier"}},
     "audits": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/identifier"}},
+    "challenges": {
+      "type": "object",
+      "required": ["skill", "angles"],
+      "additionalProperties": false,
+      "properties": {
+        "skill": {"$ref": "#/$defs/identifier"},
+        "angles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/identifier"}}
+      }
+    },
     "task_types": {
       "type": "array",
       "minItems": 1,
@@ -37,7 +46,8 @@
           "min_size": {"$ref": "#/$defs/size"},
           "code_change": {"type": "boolean"},
           "skills": {"$ref": "#/$defs/per_size"},
-          "audits": {"$ref": "#/$defs/per_size"}
+          "audits": {"$ref": "#/$defs/per_size"},
+          "challenges": {"$ref": "#/$defs/per_size"}
         }
       }
     },
@@ -53,6 +63,7 @@
           "matrix_row": {"type": "string", "minLength": 2},
           "min_size": {"$ref": "#/$defs/size"},
           "skills": {"$ref": "#/$defs/names"},
+          "challenges": {"$ref": "#/$defs/names"},
           "audits": {"$ref": "#/$defs/names"},
           "controls": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/control_id"}},
           "human_checkpoints": {"$ref": "#/$defs/texts"}

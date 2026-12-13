@@ -1,8 +1,8 @@
 # Table de routage du développement — lue par `engstd route` et, sans Python, par la skill development-workflow.
 #
 # Le modèle classe la demande (type, taille, signaux) et annonce cette classification ; la table en déduit, de façon
-# déterministe et explicable, le workflow à suivre, les skills à solliciter, les audits à recommander en fin de tâche,
-# les contrôles à garder en vue et les points de décision humaine.
+# déterministe et explicable, le workflow à suivre, les skills à solliciter, les angles de challenge, les audits à
+# recommander en fin de tâche, les contrôles à garder en vue et les points de décision humaine.
 #
 # Les signaux reprennent une à une les lignes de core/audits/change-risk-matrix.md (`matrix_row`) : mêmes contrôles,
 # vérifiés par tests/test_routing.py. Toute modification de la matrice se reporte ici, et inversement.
@@ -38,6 +38,12 @@ skills: [requirements-engineer, feature-architect, api-designer, database-engine
 audits: [code-review, security-audit, architecture-review, performance-audit, testing-audit, ai-code-challenge,
          release-readiness]
 
+# Angles de challenge (core/development/challenges/<angle>.md), dans l'ordre d'affichage, appliqués pendant le
+# développement par la skill `skill`. Jamais pour une tâche triviale : un type ne déclare pas d'angle pour `trivial`.
+challenges:
+  skill: engineering-challenge
+  angles: [architecture, security, design, performance, tests, technical-debt]
+
 task_types:
   - id: feature
     title: Nouvelle fonctionnalité
@@ -49,6 +55,8 @@ task_types:
     audits:
       standard: [code-review]
       complex: [code-review]
+    challenges:
+      complex: [architecture, design, tests]
   - id: bug-fix
     title: Correction d'anomalie
     workflow: core/development/workflows/bug-fixing.md
@@ -59,6 +67,8 @@ task_types:
     audits:
       standard: [code-review]
       complex: [code-review]
+    challenges:
+      complex: [tests]
   - id: refactoring
     title: Refactoring
     workflow: core/development/workflows/refactoring.md
@@ -69,6 +79,9 @@ task_types:
     audits:
       standard: [code-review]
       complex: [code-review, architecture-review]
+    challenges:
+      standard: [design]
+      complex: [architecture, design]
   - id: legacy-modernization
     title: Modernisation d'un existant
     workflow: core/development/workflows/legacy-modernization.md
@@ -79,6 +92,9 @@ task_types:
     audits:
       standard: [code-review]
       complex: [architecture-review, code-review]
+    challenges:
+      standard: [architecture, technical-debt]
+      complex: [architecture, technical-debt, tests]
   - id: api
     title: Développement ou évolution d'API
     workflow: core/development/workflows/api-development.md
@@ -91,6 +107,8 @@ task_types:
       small: [code-review]
       standard: [code-review]
       complex: [code-review]
+    challenges:
+      complex: [architecture, security]
   - id: database
     title: Changement de schéma ou de données
     workflow: core/development/workflows/database-change.md
@@ -103,6 +121,9 @@ task_types:
       small: [code-review]
       standard: [code-review]
       complex: [architecture-review, code-review]
+    challenges:
+      standard: [performance]
+      complex: [architecture, performance]
   - id: security-fix
     title: Correction de sécurité
     workflow: core/development/workflows/security-fix.md
@@ -115,6 +136,10 @@ task_types:
       small: [security-audit]
       standard: [security-audit]
       complex: [security-audit]
+    challenges:
+      small: [security]
+      standard: [security, tests]
+      complex: [security, tests]
   - id: performance
     title: Optimisation de performance
     workflow: core/development/workflows/performance-optimization.md
@@ -126,6 +151,10 @@ task_types:
     audits:
       standard: [code-review]
       complex: [performance-audit, code-review]
+    challenges:
+      small: [performance]
+      standard: [performance]
+      complex: [architecture, performance]
   - id: technical-debt
     title: Réduction de dette technique
     workflow: core/development/workflows/technical-debt-reduction.md
@@ -136,6 +165,9 @@ task_types:
     audits:
       standard: [code-review]
       complex: [code-review]
+    challenges:
+      standard: [technical-debt]
+      complex: [architecture, technical-debt]
   - id: review
     title: Revue de code demandée
     workflow: core/development/workflows/code-review.md
@@ -155,8 +187,8 @@ task_types:
       standard: [feature-completion]
       complex: [feature-completion]
 
-# Signaux : caractéristiques du changement qui ajoutent des skills, relèvent la taille minimale, recommandent un audit
-# et désignent les contrôles à garder en vue. Une ligne par ligne de la matrice de risque des changements.
+# Signaux : caractéristiques du changement qui ajoutent des skills et des angles de challenge, relèvent la taille
+# minimale, recommandent un audit et désignent les contrôles à garder en vue. Une ligne par ligne de la matrice de risque des changements.
 signals:
   - id: ui-text
     title: Texte, style ou libellé sans logique
@@ -175,6 +207,7 @@ signals:
     matrix_row: Nouvel endpoint ou DTO
     min_size: small
     skills: [api-designer, secure-coding-guardian, test-engineer]
+    challenges: [security]
     audits: [code-review]
     controls: [SEC-INPUT-001, SEC-AUTHZ-001, SEC-AUTHZ-002, SEC-AUTHZ-004, TST-AUTHZ-001, DOC-API-001]
   - id: authentication
@@ -182,6 +215,7 @@ signals:
     matrix_row: Authentification, session, JWT, rôles
     min_size: standard
     skills: [feature-architect, secure-coding-guardian, test-engineer]
+    challenges: [security]
     audits: [security-audit]
     controls: [SEC-AUTHN-001, SEC-SESS-001, SEC-TOKEN-001, SEC-THREAT-001, SPRING-SEC-001, SPRING-SEC-006]
     human_checkpoints:
@@ -191,6 +225,7 @@ signals:
     matrix_row: Multi-tenant, propriété des données
     min_size: standard
     skills: [secure-coding-guardian, test-engineer]
+    challenges: [security]
     audits: [security-audit]
     controls: [SEC-AUTHZ-002, SEC-AUTHZ-003, TST-AUTHZ-001]
   - id: database-migration
@@ -198,6 +233,7 @@ signals:
     matrix_row: Schéma de base de données, migration
     min_size: small
     skills: [database-engineer, test-engineer]
+    challenges: [performance, tests]
     audits: [architecture-review]
     controls: [TST-MIG-001, ARC-DATA-001, REL-BACKUP-001, REL-ROLLBACK-001]
     human_checkpoints:
@@ -207,6 +243,7 @@ signals:
     matrix_row: Upload ou téléchargement de fichiers
     min_size: standard
     skills: [secure-coding-guardian, test-engineer]
+    challenges: [security, performance]
     audits: [security-audit]
     controls: [SEC-FILE-001, SEC-AUTHZ-002, PERF-RES-001]
   - id: payment
@@ -214,6 +251,7 @@ signals:
     matrix_row: Paiement, flux financier
     min_size: standard
     skills: [requirements-engineer, feature-architect, secure-coding-guardian, test-engineer]
+    challenges: [security, tests]
     audits: [security-audit]
     controls: [SEC-BIZ-001, REL-IDEMP-001, CQ-MONEY-001, SEC-AUDIT-001, SEC-THREAT-001]
     human_checkpoints:
@@ -223,6 +261,7 @@ signals:
     matrix_row: Intégration externe, webhook
     min_size: standard
     skills: [secure-coding-guardian, test-engineer]
+    challenges: [security, performance]
     audits: [security-audit]
     controls: [SEC-WEBHOOK-001, SEC-SSRF-001, REL-TIMEOUT-001, SEC-DATA-001]
   - id: infrastructure
@@ -230,6 +269,7 @@ signals:
     matrix_row: Infrastructure, déploiement, secrets
     min_size: small
     skills: [secure-coding-guardian]
+    challenges: [security]
     audits: [security-audit, release-readiness]
     controls: [SEC-SECRET-002, SEC-CONF-001, DSO-IAC-001, DSO-CONTAINER-001, DSO-PIPE-001]
     human_checkpoints:
@@ -239,6 +279,7 @@ signals:
     matrix_row: Nouveau service ou architecture événementielle
     min_size: complex
     skills: [requirements-engineer, feature-architect, documentation-engineer]
+    challenges: [architecture]
     audits: [architecture-review]
     controls: [ARC-SIMPLE-001, ARC-ADR-001, MSVC-JUSTIFY-001, MSVC-RESIL-001, MSVC-MSG-001, MSVC-TRACE-001]
     human_checkpoints:
@@ -246,6 +287,7 @@ signals:
   - id: ai-generated
     title: Code produit ou fortement assisté par une IA
     matrix_row: Code produit ou fortement assisté par une IA
+    challenges: [tests]
     audits: [ai-code-challenge]
     controls: []
 

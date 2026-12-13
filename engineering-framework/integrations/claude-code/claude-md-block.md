@@ -8,6 +8,7 @@ Skills (`.claude/skills/`) :
 - point d'entrée d'une tâche de développement : `development-workflow` (classe la tâche, choisit workflow et skills) ;
 - développement : `requirements-engineer`, `feature-architect`, `api-designer`, `database-engineer`,
   `secure-coding-guardian`, `test-engineer`, `documentation-engineer`, `feature-completion` ;
+- challenge d'une décision ou d'un changement pendant le développement, sans verdict : `engineering-challenge` ;
 - implémentation par technologie : `spring-boot-baseline`, `angular-baseline` ;
 - revue indépendante, sans modification du code ni auto-approbation : `code-review`, `security-audit`,
   `architecture-review`, `performance-audit`, `testing-audit`, `ai-code-challenge`, `full-audit`,

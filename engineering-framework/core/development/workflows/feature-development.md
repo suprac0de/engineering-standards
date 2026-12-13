@@ -30,9 +30,13 @@ changer seulement un schéma ([database-change.md](database-change.md)).
    (`test-engineer`, `TST-NEG-001`, `TST-AUTHZ-001`).
 7. `[small+]` **Vérifier** — commandes ciblées puis plus larges (build, lint, tests, `engstd gate`) ; relire le diff
    complet.
-8. `[small+]` **Documenter** — documentation touchée par le changement (API, configuration, README) ; pour `complex`,
+8. `[small+]` **Challenger** — appliquer avec `engineering-challenge` les angles retenus par le routage, sur le
+   diff ; pour `complex`, aussi sur la conception avant d'implémenter. Traiter, ou faire accepter explicitement par
+   l'utilisateur, toute observation `critical` ou `high` de confiance `high` ; aucun angle retenu : étape sans
+   objet.
+9. `[small+]` **Documenter** — documentation touchée par le changement (API, configuration, README) ; pour `complex`,
    avec `documentation-engineer`.
-9. `[small+]` **Clore** — compte rendu selon `core/templates/delivery-report.md` ; à partir de `standard`, avec
+10. `[small+]` **Clore** — compte rendu selon `core/templates/delivery-report.md` ; à partir de `standard`, avec
    `feature-completion`, qui vérifie aussi les conditions de sortie et liste les audits recommandés.
 
 ## Skills sollicitées
@@ -45,6 +49,9 @@ changer seulement un schéma ([database-change.md](database-change.md)).
 S'y ajoutent la skill technologique du composant touché et les skills des signaux (`api-designer`,
 `database-engineer`…), listées par `engstd route --explain`. Audit recommandé à partir de `standard` : `code-review`,
 plus ceux des signaux.
+
+Angles de challenge (`engineering-challenge`) : `complex` : `architecture`, `design`, `tests`. S'y ajoutent ceux des
+signaux.
 
 ## Validations
 - Chaque critère d'acceptation est couvert par un test ou une vérification nommée.

@@ -1,8 +1,8 @@
 """Routage du développement : table core/development/routing.yml, validation croisée et sélection (`engstd route`).
 
 La classification (type de tâche, taille, signaux) est fournie par l'appelant ; ce module en déduit de façon
-déterministe le workflow, les skills, les audits recommandés, les contrôles à garder en vue et les points de décision
-humaine, avec la raison de chaque élément.
+déterministe le workflow, les skills, les angles de challenge, les audits recommandés, les contrôles à garder en vue et
+les points de décision humaine, avec la raison de chaque élément.
 """
 
 import os
@@ -12,6 +12,7 @@ from .errors import ConfigError
 SIZES = ("trivial", "small", "standard", "complex")
 COMPONENTS = ("backend", "frontend", "mobile", "infrastructure")
 ROUTING_FILE = os.path.join("core", "development", "routing.yml")
+CHALLENGES_DIR = "core/development/challenges"
 
 
 def load_routing(cat):
@@ -40,7 +41,17 @@ def load_routing(cat):
             seen.add(entry["id"])
 
     skills, audits = set(data["skills"]), set(data["audits"])
+    angles = set(data["challenges"]["angles"])
     tech_skills = set(tech["skill"] for tech in data["technologies"])
+
+    challenge_dir = os.path.join(cat.framework_root, *CHALLENGES_DIR.split("/"))
+    for angle in data["challenges"]["angles"]:
+        if not os.path.isfile(os.path.join(challenge_dir, angle + ".md")):
+            cat.error(location, "angle de challenge %s : fichier introuvable %s/%s.md" % (angle, CHALLENGES_DIR, angle))
+    if os.path.isdir(challenge_dir):
+        for name in sorted(os.listdir(challenge_dir)):
+            if name.endswith(".md") and name != "README.md" and name[:-3] not in angles:
+                cat.error(location, "angle de challenge absent de la table : %s/%s" % (CHALLENGES_DIR, name))
 
     def check_names(names, known, kind, owner):
         for name in names:
@@ -52,13 +63,19 @@ def load_routing(cat):
             check_names(names, skills, "skills", "type %s (%s)" % (task["id"], size))
         for size, names in (task.get("audits") or {}).items():
             check_names(names, audits, "audits", "type %s (%s)" % (task["id"], size))
+        for size, names in (task.get("challenges") or {}).items():
+            check_names(names, angles, "angles", "type %s (%s)" % (task["id"], size))
+            if size == "trivial":
+                cat.error(location, "type %s : angles de challenge déclarés pour une tâche triviale" % task["id"])
         if not os.path.isfile(os.path.join(cat.framework_root, task["workflow"])):
             cat.error(location, "type %s : workflow introuvable %s" % (task["id"], task["workflow"]))
         minimum = task.get("min_size")
         if minimum:
-            below = [size for size in task["skills"] if SIZES.index(size) < SIZES.index(minimum)]
-            if below:
-                cat.error(location, "type %s : skills déclarées sous la taille minimale %s (%s)" % (task["id"], minimum, ", ".join(below)))
+            for key in ("skills", "challenges"):
+                below = [size for size in (task.get(key) or {}) if SIZES.index(size) < SIZES.index(minimum)]
+                if below:
+                    cat.error(location, "type %s : %s déclarés sous la taille minimale %s (%s)"
+                              % (task["id"], key, minimum, ", ".join(below)))
 
     # Un projet peut n'installer qu'une partie des packs (`--packs`) : une référence à un pack absent n'y est pas une
     # erreur. Un identifiant inconnu d'un préfixe connu (Core, pack ou profil présent) en reste une ; un préfixe ou un
@@ -69,6 +86,7 @@ def load_routing(cat):
     for signal in data["signals"]:
         check_names(signal.get("skills", []), skills, "skills", "signal %s" % signal["id"])
         check_names(signal["audits"], audits, "audits", "signal %s" % signal["id"])
+        check_names(signal.get("challenges", []), angles, "angles", "signal %s" % signal["id"])
         for control_id in signal["controls"]:
             if control_id in cat.controls:
                 continue
@@ -169,6 +187,18 @@ def route(routing, task_type, size, signals=(), components=None, detection=None,
 
     technology, warnings = _technology_skills(routing, task, components, detection)
 
+    challenges = _Collector()
+    if effective != "trivial":
+        for name in (task.get("challenges") or {}).get(effective, []):
+            challenges.add(name, "type %s, taille %s" % (task_type, effective))
+        for signal_id in signals:
+            for name in known_signals[signal_id].get("challenges", []):
+                challenges.add(name, "signal %s" % signal_id)
+    angles = routing["challenges"]["angles"]
+    challenges.items.sort(key=lambda item: angles.index(item["id"]))
+    for item in challenges.items:
+        item["file"] = "%s/%s.md" % (CHALLENGES_DIR, item["id"])
+
     audits = _Collector()
     for name in (task.get("audits") or {}).get(effective, []):
         audits.add(name, "type %s, taille %s" % (task_type, effective))
@@ -202,6 +232,8 @@ def route(routing, task_type, size, signals=(), components=None, detection=None,
         "workflow": {"file": task["workflow"], "follow": bool(sizes[effective]["follow_workflow"])},
         "skills": skills.items,
         "technology_skills": technology,
+        "challenge_skill": routing["challenges"]["skill"],
+        "challenges": challenges.items,
         "audits": audits.items,
         "controls": controls,
         "human_checkpoints": checkpoints,

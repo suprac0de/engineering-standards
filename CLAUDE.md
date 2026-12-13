@@ -62,7 +62,7 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
   (vérifié par `tests/test_catalog.py`) : modifier les deux ensemble.
 - `engineering-framework/{policies,checklists,standards,templates,architecture,quality-gates,backend-spring,frontend-angular,audits}/`
   — fichiers de redirection 1.x vers les nouveaux emplacements. Ne jamais les supprimer en 2.x.
-- `.claude/skills/` — 21 skills distribuées et `standards-maintenance` (interne).
+- `.claude/skills/` — 22 skills distribuées et `standards-maintenance` (interne).
 - `scripts/` — installateurs, `legacy-checksums.txt` (empreintes de toutes les versions 1.x des fichiers installés,
   pour reconnaître un fichier personnalisé) et `dev/generate_legacy_checksums.py`.
 - `tests/` — `unittest`, fixtures sous `tests/fixtures/` (projets de démonstration).

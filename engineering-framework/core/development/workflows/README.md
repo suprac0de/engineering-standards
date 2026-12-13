@@ -61,3 +61,7 @@ résultat, vérifications `NOT_RUN`).
    sans contrôle est présentée comme « recommandation non référencée ».
 9. **Sans Python.** Lire `routing.yml` et appliquer la table à la main, en le signalant ; marquer `NOT_RUN` ce qui
    exige le moteur.
+10. **Challenger avant de clore.** Les angles de challenge retenus par le routage
+    ([`../challenges/`](../challenges/README.md), skill `engineering-challenge`) sont appliqués à l'étape
+    « Challenger ». Une observation `critical` ou `high` de confiance `high` est traitée ou acceptée explicitement par
+    l'utilisateur avant l'état `READY_FOR_REVIEW` ; le challenge ne remplace pas les audits recommandés.

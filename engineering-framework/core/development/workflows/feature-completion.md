@@ -22,10 +22,13 @@ rendu »). Ce n'est pas un audit : il vérifie que les preuves existent, il ne j
 4. `[tous]` **Exécuter les vérifications** — ciblées, puis build, lint et tests du projet, puis `engstd gate` si
    Python est disponible. Ce qui n'est pas exécuté est `NOT_RUN`.
 5. `[small+]` **Contrôler les conditions de sortie** — celles du workflow suivi, une par une.
-6. `[small+]` **Décrire les impacts** — base de données, configuration, déploiement, API, dépendances.
-7. `[standard+]` **Lister les audits recommandés** — `engstd route` et `core/audits/change-risk-matrix.md` ; ils sont
+6. `[small+]` **Contrôler les challenges** — angles retenus par le routage passés ou non (avec la raison) ; toute
+   observation `critical` ou `high` de confiance `high` traitée ou acceptée explicitement par l'utilisateur, sinon
+   l'état ne peut pas être `READY_FOR_REVIEW`.
+7. `[small+]` **Décrire les impacts** — base de données, configuration, déploiement, API, dépendances.
+8. `[standard+]` **Lister les audits recommandés** — `engstd route` et `core/audits/change-risk-matrix.md` ; ils sont
    réalisés par quelqu'un d'autre que l'auteur (`DSO-REVIEW-001`).
-8. `[tous]` **Rédiger le compte rendu** — `core/templates/delivery-report.md`, avec l'état justifié.
+9. `[tous]` **Rédiger le compte rendu** — `core/templates/delivery-report.md`, avec l'état justifié.
 
 ## Skills sollicitées
 | Taille | Skills |

@@ -68,7 +68,7 @@ fichiers modifiés localement ; `4` politique de version ; `5` échec pendant l'
 
 ### Ce que l'installation ajoute au projet
 
-- `.claude/skills/<skill>/` : les 21 skills distribuées. Les autres skills du projet ne sont pas touchées.
+- `.claude/skills/<skill>/` : les 22 skills distribuées. Les autres skills du projet ne sont pas touchées.
 - `engineering-framework/` : Core, packs, profils d'architecture, moteur, intégrations, et `project/` :
   - `project-profile.yml` : créé s'il manque, **jamais écrasé** ; versions et outils détectés pré-remplis ;
   - `framework.lock` : version, tag et commit installés.
@@ -94,7 +94,7 @@ Aucune commande de désinstallation n'est fournie. À la main, depuis la racine 
 
 1. Sauvegarder `engineering-framework/project/` s'il contient des décisions à conserver (profil, exceptions, ADR
    d'acceptation de risque).
-2. Supprimer `engineering-framework/` et, dans `.claude/skills/`, les dossiers des 21 skills listées ci-dessous.
+2. Supprimer `engineering-framework/` et, dans `.claude/skills/`, les dossiers des 22 skills listées ci-dessous.
 3. Retirer de `CLAUDE.md` le bloc entre `<!-- engineering-framework:start -->` et `<!-- engineering-framework:end -->`,
    et de `.gitignore` le bloc entre `# engineering-framework:start` et `# engineering-framework:end`.
 4. Les rapports dans `audits/` appartiennent au projet : les garder ou les supprimer selon vos règles.
@@ -112,6 +112,7 @@ Aucune commande de désinstallation n'est fournie. À la main, depuis la racine 
 | `test-engineer` | Stratégie et écriture des tests : cas négatifs, refus d'accès, non-régression | pendant l'implémentation |
 | `documentation-engineer` | Documentation d'API, de configuration, de déploiement, ADR | quand un comportement, un contrat ou la configuration change |
 | `feature-completion` | Vérifications de fin de tâche, compte rendu de livraison, audits recommandés | avant de rendre une tâche |
+| `engineering-challenge` | Challenger une décision ou un changement selon un angle (architecture, sécurité, conception, performance, tests, dette technique), sans verdict | pendant le développement, aux angles retenus par le routage |
 | `spring-boot-baseline` | Implémenter du backend Java / Spring Boot / Spring Security selon le socle du framework | pendant l'écriture de code backend |
 | `angular-baseline` | Implémenter du frontend Angular / TypeScript selon le socle du framework | pendant l'écriture de code frontend |
 | `code-review` | Revue indépendante d'un diff ou d'une fonctionnalité | avant de fusionner |
@@ -126,12 +127,14 @@ Aucune commande de désinstallation n'est fournie. À la main, depuis la racine 
 | `remediate-findings` | Corriger des findings explicitement sélectionnés, avec tests de non-régression | après un audit |
 
 Les skills de développement et les deux skills technologiques **préparent ou écrivent du code** et ne concluent
-jamais à la conformité ; `remediate-findings` corrige ce qu'on lui désigne ; les skills d'audit **challengent** sans
+jamais à la conformité ; `engineering-challenge` **questionne** les décisions pendant le développement, sans verdict
+ni modification ; `remediate-findings` corrige ce qu'on lui désigne ; les skills d'audit **évaluent** après coup sans
 rien modifier. L'agent qui implémente ne s'auto-approuve jamais.
 
 Utilisation : taper `/nom-de-la-skill` dans Claude Code, **avec un périmètre** (un module, un diff, « le backend »).
 Parcours type d'une fonctionnalité : `development-workflow` (classification et routage) → skills de développement
-retenues et `spring-boot-baseline` / `angular-baseline` → `feature-completion` → `code-review` (et
+retenues et `spring-boot-baseline` / `angular-baseline` → `engineering-challenge` sur les angles retenus →
+`feature-completion` → `code-review` (et
 `ai-code-challenge` si le code vient d'un agent) → `security-audit` si l'authentification, l'autorisation ou des
 données sensibles sont touchées → `remediate-findings` sur les findings retenus → `release-readiness`.
 
@@ -175,7 +178,7 @@ engineering-framework/      racine distribuée (installée telle quelle dans les
   tools/                    moteur engstd
   project/                  modèle du profil projet
   CLAUDE.md                 règles d'ingénierie pour les projets adoptants
-.claude/skills/             skills Claude Code (21 distribuées + standards-maintenance, interne)
+.claude/skills/             skills Claude Code (22 distribuées + standards-maintenance, interne)
 scripts/                    install.sh, install.ps1, empreintes des fichiers 1.x
 docs/                       architecture, diagnostic, migration, versionnage (non installé)
 tests/                      tests automatisés et projets de démonstration (non installé)

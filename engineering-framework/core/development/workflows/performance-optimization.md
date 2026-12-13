@@ -23,8 +23,12 @@ Lenteur constatée, objectif de performance non tenu, consommation de ressources
    sensibles), asynchronisme ; coût en complexité (`feature-architect`, `ARC-SIMPLE-001`).
 5. `[small+]` **Optimiser** — un changement à la fois.
 6. `[small+]` **Mesurer après** — même protocole ; ne garder que les gains prouvés.
-7. `[complex]` **Documenter** — protocole, mesures, décision, budgets (`documentation-engineer`).
-8. `[small+]` **Clore** — chiffres avant et après dans le compte rendu ; à partir de `standard`, avec
+7. `[small+]` **Challenger** — appliquer avec `engineering-challenge` les angles retenus par le routage, sur le
+   diff ; pour `complex`, aussi sur la conception avant d'implémenter. Traiter, ou faire accepter explicitement par
+   l'utilisateur, toute observation `critical` ou `high` de confiance `high` ; aucun angle retenu : étape sans
+   objet.
+8. `[complex]` **Documenter** — protocole, mesures, décision, budgets (`documentation-engineer`).
+9. `[small+]` **Clore** — chiffres avant et après dans le compte rendu ; à partir de `standard`, avec
    `feature-completion`.
 
 ## Skills sollicitées
@@ -36,6 +40,9 @@ Lenteur constatée, objectif de performance non tenu, consommation de ressources
 
 Plus la skill technologique. Audits recommandés : `code-review` à partir de `standard` ; `performance-audit` pour
 `complex`.
+
+Angles de challenge (`engineering-challenge`) : `small` : `performance` ; `standard` : `performance` ; `complex` :
+`architecture`, `performance`. S'y ajoutent ceux des signaux.
 
 ## Validations
 - Mesures avant et après selon le même protocole, dans le compte rendu.

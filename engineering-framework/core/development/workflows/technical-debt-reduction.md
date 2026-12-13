@@ -18,8 +18,12 @@ mort, contournement temporaire à retirer, dépendance obsolète.
    plateforme : [legacy-modernization.md](legacy-modernization.md) ; code mort : prouver qu'il est inutilisé
    (références, réflexion, configuration, appels externes) avant de le retirer (`CQ-DEAD-001`).
 5. `[small+]` **Vérifier** — build, tests, lint.
-6. `[complex]` **Documenter** — changements de structure ou de procédure (`documentation-engineer`).
-7. `[small+]` **Clore** — compte rendu, suivi de la dette mis à jour ; à partir de `standard`, avec
+6. `[small+]` **Challenger** — appliquer avec `engineering-challenge` les angles retenus par le routage, sur le
+   diff ; pour `complex`, aussi sur la conception avant d'implémenter. Traiter, ou faire accepter explicitement par
+   l'utilisateur, toute observation `critical` ou `high` de confiance `high` ; aucun angle retenu : étape sans
+   objet.
+7. `[complex]` **Documenter** — changements de structure ou de procédure (`documentation-engineer`).
+8. `[small+]` **Clore** — compte rendu, suivi de la dette mis à jour ; à partir de `standard`, avec
    `feature-completion`.
 
 ## Skills sollicitées
@@ -30,6 +34,9 @@ mort, contournement temporaire à retirer, dépendance obsolète.
 | `complex` | `feature-architect`, `test-engineer`, `documentation-engineer`, `feature-completion` |
 
 Plus la skill technologique. Audit recommandé à partir de `standard` : `code-review`.
+
+Angles de challenge (`engineering-challenge`) : `standard` : `technical-debt` ; `complex` : `architecture`,
+`technical-debt`. S'y ajoutent ceux des signaux.
 
 ## Validations
 - Comportement préservé ; objectif de l'élément atteint et vérifiable.

@@ -27,8 +27,12 @@ refactoring local ([refactoring.md](refactoring.md)).
    fonctionnalité mêlée à la migration.
 7. `[standard+]` **Vérifier** — build, tests, `engstd gate`, `engstd detect` (nouvelles versions reconnues et prises
    en charge).
-8. `[standard+]` **Documenter** — procédure, configuration modifiée, ADR (`documentation-engineer`, `DOC-OPS-001`).
-9. `[standard+]` **Clore** — compte rendu avec les sources consultées (`feature-completion`).
+8. `[standard+]` **Challenger** — appliquer avec `engineering-challenge` les angles retenus par le routage, sur le
+   diff ; pour `complex`, aussi sur la conception avant d'implémenter. Traiter, ou faire accepter explicitement par
+   l'utilisateur, toute observation `critical` ou `high` de confiance `high` ; aucun angle retenu : étape sans
+   objet.
+9. `[standard+]` **Documenter** — procédure, configuration modifiée, ADR (`documentation-engineer`, `DOC-OPS-001`).
+10. `[standard+]` **Clore** — compte rendu avec les sources consultées (`feature-completion`).
 
 ## Skills sollicitées
 | Taille | Skills |
@@ -38,6 +42,9 @@ refactoring local ([refactoring.md](refactoring.md)).
 
 Plus la skill technologique de la technologie modernisée. Audits recommandés : `code-review` ; `architecture-review`
 pour `complex`.
+
+Angles de challenge (`engineering-challenge`) : `standard` : `architecture`, `technical-debt` ; `complex` :
+`architecture`, `technical-debt`, `tests`. S'y ajoutent ceux des signaux.
 
 ## Validations
 - Comportement des parcours critiques préservé (tests de caractérisation verts avant et après).

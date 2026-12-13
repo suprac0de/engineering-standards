@@ -20,10 +20,12 @@ Suivre `engineering-framework/core/development/workflows/feature-completion.md` 
    `python3 engineering-framework/tools/engstd.py gate` si Python est disponible. Seul ce qui a été exécuté dans la
    session est rapporté comme exécuté ; le reste est `NOT_RUN`.
 5. Contrôler une à une les conditions de sortie du workflow suivi.
-6. Décrire les impacts : base de données, configuration, déploiement, API, dépendances.
-7. Lister les audits recommandés (sortie de `engstd route`, `engineering-framework/core/audits/change-risk-matrix.md`)
+6. Contrôler les challenges : angles retenus par le routage passés ou non (avec la raison) ; une observation
+   `critical` ou `high` de confiance `high` non traitée ni acceptée par l'utilisateur interdit `READY_FOR_REVIEW`.
+7. Décrire les impacts : base de données, configuration, déploiement, API, dépendances.
+8. Lister les audits recommandés (sortie de `engstd route`, `engineering-framework/core/audits/change-risk-matrix.md`)
    et préciser qu'ils sont menés par quelqu'un d'autre que l'auteur.
-8. Rédiger le compte rendu avec `engineering-framework/core/templates/delivery-report.md` et l'état qui découle des
+9. Rédiger le compte rendu avec `engineering-framework/core/templates/delivery-report.md` et l'état qui découle des
    conditions de sortie.
 
 ## Charger à la demande

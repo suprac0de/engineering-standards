@@ -24,8 +24,12 @@ Architecture : [`docs/architecture/development-framework.md`](docs/architecture/
 - **Modèle de compte rendu de livraison** `core/templates/delivery-report.md`, états `READY_FOR_REVIEW`,
   `INCOMPLETE`, `BLOCKED`.
 - **Skills** : `development-workflow`, `requirements-engineer`, `feature-architect`, `api-designer`,
-  `database-engineer`, `secure-coding-guardian`, `test-engineer`, `documentation-engineer`, `feature-completion`
-  (21 skills distribuées).
+  `database-engineer`, `secure-coding-guardian`, `test-engineer`, `documentation-engineer`, `feature-completion`.
+- **Angles de challenge** (`core/development/challenges/`) : architecture, sécurité, conception, performance, tests,
+  dette technique — questions, preuves à examiner, contrôles liés, sévérité indicative et ce qu'il ne faut pas
+  signaler. Skill `engineering-challenge` (observations hiérarchisées, sans verdict) ; angles choisis par le routage
+  selon le type, la taille et les signaux (aucun pour une tâche triviale) et appliqués à l'étape « Challenger » des
+  workflows. 22 skills distribuées.
 - **Guides de développement des packs** (`technology-packs/<pack>/development/`), rédigés à partir de la
   documentation officielle (citée, consultée le 2026-12-06) et ouverts par une section « Versions » :
   `java/spring-boot` (Java, Spring Boot, Spring Security, tests Spring, persistance) et `typescript/angular`

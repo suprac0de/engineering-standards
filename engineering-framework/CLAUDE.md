@@ -24,7 +24,8 @@ Chemins relatifs à ce dossier.
 - `core/policies/` — politiques de qualité et de sécurité (matrice de tests d'autorisation, exceptions de risque,
   conception objet) ; `core/checklists/production.md`.
 - `core/development/` — développement : table de routage (`routing.yml`), workflows par type de tâche, guides
-  (besoin, conception, API, données, codage sécurisé, tests, documentation) et principes avec leurs limites.
+  (besoin, conception, API, données, codage sécurisé, tests, documentation), principes avec leurs limites et angles
+  de challenge (`challenges/`).
 - `core/audits/` — procédures d'audit (règles communes dans `core/audits/README.md`) et matrice de risque des
   changements ; `core/templates/` — modèles de compte rendu de livraison, de finding, de rapport, d'ADR et exemples
   de fichiers projet.
@@ -59,6 +60,9 @@ taille, signaux), l'annonce, interroge `engstd route` et suit le workflow retenu
 `requirements-engineer`, `feature-architect`, `api-designer`, `database-engineer`, `secure-coding-guardian`,
 `test-engineer`, `documentation-engineer` et, pour clore, `feature-completion`. Aucune de ces skills ne conclut à la
 conformité.
+Challenge : `engineering-challenge` questionne une décision ou un changement pendant le développement, selon les
+angles retenus par le routage (architecture, sécurité, conception, performance, tests, dette technique) ; des
+observations hiérarchisées, sans verdict, qui ne remplacent pas un audit.
 Implémentation par technologie : `spring-boot-baseline`, `angular-baseline` — écrire du code selon le socle du
 framework ; elles exigent toujours l'exécution des vraies commandes de vérification.
 Revue indépendante (jamais d'auto-approbation, aucune correction sans demande explicite) : `code-review`,

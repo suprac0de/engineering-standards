@@ -25,8 +25,12 @@ règles, couplage, testabilité, lisibilité. Pas pour : changer un comportement
    comportement ni de reformatage massif sans rapport mélangé au refactoring.
 5. `[small+]` **Vérifier** — mêmes tests, mêmes résultats ; build et lint ; `engstd fitness` si
    `project/architecture-rules.yml` existe.
-6. `[complex]` **Documenter** — nouvelle structure, ADR, règles d'architecture mises à jour (`documentation-engineer`).
-7. `[small+]` **Clore** — compte rendu ; à partir de `standard`, avec `feature-completion`.
+6. `[small+]` **Challenger** — appliquer avec `engineering-challenge` les angles retenus par le routage, sur le
+   diff ; pour `complex`, aussi sur la conception avant d'implémenter. Traiter, ou faire accepter explicitement par
+   l'utilisateur, toute observation `critical` ou `high` de confiance `high` ; aucun angle retenu : étape sans
+   objet.
+7. `[complex]` **Documenter** — nouvelle structure, ADR, règles d'architecture mises à jour (`documentation-engineer`).
+8. `[small+]` **Clore** — compte rendu ; à partir de `standard`, avec `feature-completion`.
 
 ## Skills sollicitées
 | Taille | Skills |
@@ -37,6 +41,9 @@ règles, couplage, testabilité, lisibilité. Pas pour : changer un comportement
 
 Plus la skill technologique du composant touché. Audits recommandés : `code-review` à partir de `standard`,
 `architecture-review` pour `complex`.
+
+Angles de challenge (`engineering-challenge`) : `standard` : `design` ; `complex` : `architecture`, `design`. S'y
+ajoutent ceux des signaux.
 
 ## Validations
 - Comportement préservé : tests de caractérisation et tests existants verts, assertions inchangées (un renommage d'API

@@ -7,7 +7,8 @@ skills_dir: .claude/skills
 claude_md_block: integrations/claude-code/claude-md-block.md
 
 # Skills distribuées dans les projets : dossier .claude/skills/<id>/ du dépôt source, copié tel quel.
-# Ordre : développement (point d'entrée, puis activités), implémentation par technologie, audits, correction.
+# Ordre : développement (point d'entrée, puis activités), challenge, implémentation par technologie, audits,
+# correction.
 skills:
   - development-workflow
   - requirements-engineer
@@ -18,6 +19,7 @@ skills:
   - test-engineer
   - documentation-engineer
   - feature-completion
+  - engineering-challenge
   - spring-boot-baseline
   - angular-baseline
   - code-review

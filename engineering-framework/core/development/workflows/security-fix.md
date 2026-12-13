@@ -26,7 +26,11 @@ travail), durcissement demandé. Pour un finding d'un rapport d'audit du framewo
 6. `[small+]` **Dépendance vulnérable** — version corrigée la plus proche, notes de version lues, pas de saut de version
    majeure sans accord (`DSO-SCA-001`, `MNT-DEPS-001`).
 7. `[small+]` **Vérifier** — test, build, tests, `engstd gate` (analyses de sécurité disponibles).
-8. `[small+]` **Clore** — compte rendu sans détail exploitable superflu (`feature-completion`) ; recommander
+8. `[small+]` **Challenger** — appliquer avec `engineering-challenge` les angles retenus par le routage, sur le
+   diff ; pour `complex`, aussi sur la conception avant d'implémenter. Traiter, ou faire accepter explicitement par
+   l'utilisateur, toute observation `critical` ou `high` de confiance `high` ; aucun angle retenu : étape sans
+   objet.
+9. `[small+]` **Clore** — compte rendu sans détail exploitable superflu (`feature-completion`) ; recommander
    `security-audit`.
 
 ## Skills sollicitées
@@ -38,6 +42,9 @@ travail), durcissement demandé. Pour un finding d'un rapport d'audit du framewo
 
 Plus la skill technologique (guide de sécurité du pack). Audit recommandé à toutes les tailles : `security-audit`,
 réalisé par quelqu'un d'autre que l'auteur de la correction.
+
+Angles de challenge (`engineering-challenge`) : `small` : `security` ; `standard` : `security`, `tests` ; `complex` :
+`security`, `tests`. S'y ajoutent ceux des signaux.
 
 ## Validations
 - Le test démontre le défaut avant et son absence après.

@@ -18,6 +18,8 @@ from engstd.yamlio import load_yaml
 ROUTING = os.path.join(FRAMEWORK_ROOT, "core", "development", "routing.yml")
 MATRIX = os.path.join(FRAMEWORK_ROOT, "core", "audits", "change-risk-matrix.md")
 WORKFLOWS = os.path.join(FRAMEWORK_ROOT, "core", "development", "workflows")
+CHALLENGES = os.path.join(FRAMEWORK_ROOT, "core", "development", "challenges")
+ANGLES_SENTENCE = "Angles de challenge (`engineering-challenge`) :"
 WORKFLOW_SECTIONS = ["Déclenchement", "Informations nécessaires", "Étapes", "Skills sollicitées", "Validations",
                      "Livrables", "Conditions de sortie", "Intervention humaine"]
 STEP_LEVELS = {"tous": "trivial", "small+": "small", "standard+": "standard", "complex": "complex"}
@@ -39,6 +41,23 @@ def sections(text):
         elif current is not None:
             result[current].append(line)
     return dict((title, "\n".join(lines)) for title, lines in result.items())
+
+
+def workflow_angles(text):
+    """Angles par taille annoncés dans la section « Skills sollicitées » d'un workflow : {taille: [angles]}."""
+    paragraph = []
+    for line in text.splitlines():
+        if line.startswith(ANGLES_SENTENCE) or (paragraph and line.strip()):
+            paragraph.append(line.strip())
+        elif paragraph:
+            break
+    sentence = " ".join(paragraph)[len(ANGLES_SENTENCE):].split(".")[0]
+    result = {}
+    for part in sentence.split(" ; "):
+        match = re.match(r"^\s*`([a-z]+)` : (.+)$", part)
+        if match:
+            result[match.group(1)] = re.findall(r"`([a-z-]+)`", match.group(2))
+    return paragraph != [], result
 
 
 def matrix_rows():
@@ -72,7 +91,7 @@ class ShippedRoutingTest(unittest.TestCase):
 
     def test_skills_and_audits_are_distributed_skills(self):
         distributed = set(self.integration["skills"])
-        named = set(self.routing["skills"]) | set(self.routing["audits"])
+        named = set(self.routing["skills"]) | set(self.routing["audits"]) | {self.routing["challenges"]["skill"]}
         named |= set(t["skill"] for t in self.routing["technologies"])
         self.assertEqual([], sorted(named - distributed), "skills de la table absentes de integration.yml")
 
@@ -110,6 +129,25 @@ class ShippedRoutingTest(unittest.TestCase):
                     if line.startswith("| `%s` |" % size):
                         self.assertEqual(sorted(names), sorted(re.findall(r"`([a-z-]+)`", line.split("|")[2])),
                                          "%s : ligne %s" % (task["workflow"], size))
+
+    def test_each_angle_has_its_file_and_every_file_is_an_angle(self):
+        files = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(CHALLENGES, "*.md"))
+                       if not p.endswith("README.md"))
+        self.assertEqual(sorted(self.routing["challenges"]["angles"]), files)
+        index = read(os.path.join(CHALLENGES, "README.md"))
+        for angle in files:
+            self.assertIn("| `%s` |" % angle, index)
+
+    def test_workflows_name_the_routed_challenges(self):
+        for task in self.routing["task_types"]:
+            text = sections(read(os.path.join(FRAMEWORK_ROOT, task["workflow"])))
+            present, announced = workflow_angles(text["Skills sollicitées"])
+            if task.get("code_change") is False:
+                self.assertFalse(present, task["workflow"])
+                continue
+            self.assertTrue(present, "%s : angles de challenge non annoncés" % task["workflow"])
+            self.assertEqual(task.get("challenges") or {}, announced, task["workflow"])
+            self.assertIn("**Challenger**", text["Étapes"], task["workflow"])
 
     def test_development_skills_reference_existing_guides(self):
         for name in self.routing["skills"]:
@@ -171,6 +209,26 @@ class RouteSelectionTest(unittest.TestCase):
         self.assertEqual(["spring-boot-baseline"], self.ids(result["technology_skills"]))
         self.assertEqual("yes", result["technology_skills"][0]["applies"])
 
+    def test_challenge_angles_by_case(self):
+        cases = [
+            (("bug-fix", "small"), []),
+            (("feature", "standard", ["api-endpoint"]), ["security"]),
+            (("feature", "standard", ["frontend-feature"]), []),
+            (("feature", "complex", ["authentication"]), ["architecture", "security", "design", "tests"]),
+            (("refactoring", "complex"), ["architecture", "design"]),
+            (("feature", "trivial", ["ai-generated", "ui-text"]), []),
+        ]
+        for args, expected in cases:
+            result = route(self.routing, *args)
+            self.assertEqual(expected, self.ids(result["challenges"]), args)
+            self.assertEqual("engineering-challenge", result["challenge_skill"])
+        result = route(self.routing, "feature", "complex", ["payment"])
+        names = self.ids(result["challenges"])
+        self.assertEqual(sorted(names, key=self.routing["challenges"]["angles"].index), names)
+        tests = [c for c in result["challenges"] if c["id"] == "tests"][0]
+        self.assertEqual(["type feature, taille complex", "signal payment"], tests["reasons"])
+        self.assertEqual("core/development/challenges/tests.md", tests["file"])
+
     def test_review_and_completion_select_no_technology_skill(self):
         for task_type in ("review", "completion"):
             result = route(self.routing, task_type, "standard", components=["backend"])
@@ -222,6 +280,7 @@ class RouteCliTest(IsolatedTestCase):
         self.assertEqual(0, code, err)
         self.assertIn("legacy-modernization", out)
         self.assertIn("database-migration", out)
+        self.assertIn("Angles de challenge (skill engineering-challenge) : architecture, security", out)
 
     def test_route_on_a_demo_project(self):
         project = self.project("java-spring-maven")
@@ -232,6 +291,7 @@ class RouteCliTest(IsolatedTestCase):
         self.assertIn("spring-boot-baseline", out)
         self.assertIn("security-audit", out)
         self.assertIn("SEC-AUTHZ-002 [applicable]", out)
+        self.assertIn("Angles de challenge pendant le développement (skill engineering-challenge) :\n  - security", out)
 
     def test_route_json(self):
         project = self.project("angular-app")
@@ -303,6 +363,27 @@ class MutatedRoutingTest(IsolatedTestCase):
     def test_technology_with_planned_pack(self):
         self.replace("pack: typescript/angular", "pack: typescript/react")
         self.assertError("n'est pas implémenté")
+
+    def test_missing_angle_file(self):
+        os.remove(os.path.join(self.root, "core", "development", "challenges", "design.md"))
+        self.assertError("angle de challenge design : fichier introuvable")
+
+    def test_undeclared_angle_file(self):
+        with open(os.path.join(self.root, "core", "development", "challenges", "usability.md"), "w") as handle:
+            handle.write("# Angle\n")
+        self.assertError("angle de challenge absent de la table : core/development/challenges/usability.md")
+
+    def test_unknown_angle(self):
+        self.replace("    challenges: [architecture]\n", "    challenges: [scalability]\n")
+        self.assertError("angles scalability absente de la liste")
+
+    def test_angle_for_a_trivial_task(self):
+        self.replace("    challenges:\n      complex: [tests]\n", "    challenges:\n      trivial: [tests]\n")
+        self.assertError("angles de challenge déclarés pour une tâche triviale")
+
+    def test_angles_below_minimum_size(self):
+        self.replace("    challenges:\n      small: [security]\n", "    challenges:\n      trivial: [design]\n      small: [security]\n")
+        self.assertError("challenges déclarés sous la taille minimale")
 
     def test_control_with_an_unknown_prefix_is_a_warning(self):
         self.replace("controls: [SEC-FILE-001,", "controls: [XYZ-FILE-001,")

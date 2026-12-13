@@ -25,9 +25,13 @@ avant l'implémentation.
 7. `[small+]` **Tester** — tests d'API du contrat, cas négatifs, matrice de refus d'accès (`test-engineer`,
    `TST-NEG-001`, `TST-AUTHZ-001`).
 8. `[small+]` **Vérifier** — build, tests, cohérence de la documentation du contrat avec le code.
-9. `[small+]` **Documenter** — documentation d'API à jour (`DOC-API-001`) ; à partir de `standard`, avec
+9. `[small+]` **Challenger** — appliquer avec `engineering-challenge` les angles retenus par le routage, sur le
+   diff ; pour `complex`, aussi sur la conception avant d'implémenter. Traiter, ou faire accepter explicitement par
+   l'utilisateur, toute observation `critical` ou `high` de confiance `high` ; aucun angle retenu : étape sans
+   objet.
+10. `[small+]` **Documenter** — documentation d'API à jour (`DOC-API-001`) ; à partir de `standard`, avec
    `documentation-engineer`.
-10. `[small+]` **Clore** — compte rendu, compatibilité du contrat ; à partir de `standard`, avec `feature-completion`.
+11. `[small+]` **Clore** — compte rendu, compatibilité du contrat ; à partir de `standard`, avec `feature-completion`.
 
 ## Skills sollicitées
 | Taille | Skills |
@@ -38,6 +42,8 @@ avant l'implémentation.
 
 Plus la skill technologique et les skills des signaux. Audit recommandé : `code-review` ; `security-audit` si un
 signal de sécurité est présent.
+
+Angles de challenge (`engineering-challenge`) : `complex` : `architecture`, `security`. S'y ajoutent ceux des signaux.
 
 ## Validations
 - Contrat documenté et conforme au code ; changement compatible, ou incompatibilité décidée et versionnée.

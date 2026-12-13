@@ -163,6 +163,7 @@ def _route_list(routing):
     for signal in routing["signals"]:
         minimum = (" (taille minimale : %s)" % signal["min_size"]) if signal.get("min_size") else ""
         _print("  %-21s %s%s" % (signal["id"], signal["title"], minimum))
+    _print("Angles de challenge (skill %s) : %s" % (routing["challenges"]["skill"], ", ".join(routing["challenges"]["angles"])))
 
 
 def cmd_route(args):
@@ -171,7 +172,8 @@ def cmd_route(args):
         if catalog.errors or catalog.routing is None:
             raise ConfigError("catalogue invalide (%d erreur(s)) : exécuter `engstd validate`" % len(catalog.errors))
         if args.json:
-            _print(json.dumps({key: catalog.routing[key] for key in ("sizes", "task_types", "signals", "technologies")},
+            _print(json.dumps({key: catalog.routing[key] for key in ("sizes", "task_types", "signals", "challenges",
+                                                                     "technologies")},
                               ensure_ascii=False, indent=2))
         else:
             _route_list(catalog.routing)
@@ -215,6 +217,8 @@ def cmd_route(args):
         _print("  - %s [%s, %s]%s%s" % (tech["id"], tech["component"], tech["pack"], condition, where))
         if args.explain:
             _print("      pourquoi : %s" % tech["reason"])
+    items("Angles de challenge pendant le développement (skill %s)" % result["challenge_skill"], result["challenges"],
+          "aucun pour une tâche triviale" if cls["size"] == "trivial" else "aucun")
     items("Audits recommandés en fin de tâche (revue indépendante, jamais par l'implémenteur)", result["audits"], "aucun")
     _print("Contrôles à garder en vue :")
     if not result["controls"]:

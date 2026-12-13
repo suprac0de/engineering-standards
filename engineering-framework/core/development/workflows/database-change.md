@@ -25,9 +25,13 @@ structurante.
 6. `[small+]` **Tester** — migration sur base vierge et sur une base représentative, tests de persistance
    (`test-engineer`, `TST-MIG-001`, `TST-INT-001`).
 7. `[small+]` **Vérifier** — build et tests du projet.
-8. `[standard+]` **Documenter** — ordre de déploiement, durée estimée, retour arrière (`documentation-engineer`,
+8. `[small+]` **Challenger** — appliquer avec `engineering-challenge` les angles retenus par le routage, sur le
+   diff ; pour `complex`, aussi sur la conception avant d'implémenter. Traiter, ou faire accepter explicitement par
+   l'utilisateur, toute observation `critical` ou `high` de confiance `high` ; aucun angle retenu : étape sans
+   objet.
+9. `[standard+]` **Documenter** — ordre de déploiement, durée estimée, retour arrière (`documentation-engineer`,
    `DOC-OPS-001`).
-9. `[small+]` **Clore** — compte rendu avec l'impact sur la base ; à partir de `standard`, avec `feature-completion`.
+10. `[small+]` **Clore** — compte rendu avec l'impact sur la base ; à partir de `standard`, avec `feature-completion`.
 
 ## Skills sollicitées
 | Taille | Skills |
@@ -38,6 +42,9 @@ structurante.
 
 Plus la skill technologique (guide de persistance du pack). Audits recommandés : `code-review` ;
 `architecture-review` pour `complex` et pour toute migration (matrice de risque des changements).
+
+Angles de challenge (`engineering-challenge`) : `standard` : `performance` ; `complex` : `architecture`, `performance`.
+S'y ajoutent ceux des signaux.
 
 ## Validations
 - Migration exécutée avec succès sur une base de test ; tests de persistance verts.

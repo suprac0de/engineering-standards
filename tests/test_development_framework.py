@@ -14,6 +14,7 @@ SKILLS_DIR = os.path.join(REPO_ROOT, ".claude", "skills")
 PRINCIPLE_FIELDS = ["**Objet**", "**Quand l'appliquer**", "**Quand s'en abstenir**",
                     "**Risques d'une application mécanique**", "**Contrôles liés**"]
 CONTROL_ID = re.compile(r"`([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+-[0-9]{3})`")
+LENS_SECTIONS = ["Questions", "Preuves à examiner", "Contrôles liés", "Sévérité indicative", "Ne pas signaler"]
 PACK_GUIDES = {
     "java/spring-boot": ["java.md", "spring-boot.md", "spring-security.md", "spring-testing.md", "persistence.md"],
     "typescript/angular": ["typescript.md", "angular.md", "angular-security.md", "angular-testing.md"],
@@ -55,6 +56,25 @@ class DevelopmentContentTest(unittest.TestCase):
             self.assertEqual([], sorted(c for c in cited if c not in self.catalog.controls), path)
             relative = "engineering-framework/core/development/guides/%s" % os.path.basename(path)
             self.assertIn("`%s`" % relative, skills_text, "guide chargé par aucune skill : %s" % relative)
+
+    def test_each_challenge_angle_has_its_sections_and_cites_existing_controls(self):
+        angles = sorted(p for p in glob.glob(os.path.join(DEVELOPMENT, "challenges", "*.md"))
+                        if not p.endswith("README.md"))
+        self.assertEqual(sorted(self.catalog.routing["challenges"]["angles"]),
+                         [os.path.basename(p)[:-3] for p in angles])
+        for path in angles:
+            name = os.path.basename(path)
+            text = read(path)
+            self.assertEqual(LENS_SECTIONS, re.findall(r"^## (.+)$", text, flags=re.M), name)
+            parts = re.split(r"^## .+$", text, flags=re.M)
+            questions = re.findall(r"^[0-9]+\. \*\*", parts[1], flags=re.M)
+            self.assertGreaterEqual(len(questions), 6, "%s : questions de la mission" % name)
+            for severity in ("`critical`", "`high`", "`medium`", "`low`"):
+                self.assertIn(severity, parts[4], name)
+            self.assertTrue(parts[5].strip(), "%s : rien d'exclu" % name)
+            cited = set(CONTROL_ID.findall(text))
+            self.assertTrue(cited, name)
+            self.assertEqual([], sorted(c for c in cited if c not in self.catalog.controls), name)
 
     def test_pack_development_guides_open_with_versions_and_are_loaded(self):
         technology_skill = dict((t["pack"], t["skill"]) for t in self.catalog.routing["technologies"])
@@ -104,7 +124,7 @@ class DevelopmentContentTest(unittest.TestCase):
 
     def test_development_skills_never_claim_conformity_and_respect_the_language(self):
         routing = self.catalog.routing
-        for name in routing["skills"] + ["development-workflow"]:
+        for name in routing["skills"] + ["development-workflow", routing["challenges"]["skill"]]:
             if name in routing["audits"]:
                 continue  # skill d'audit existante (code-review), testée par ailleurs
             text = read(os.path.join(SKILLS_DIR, name, "SKILL.md"))
