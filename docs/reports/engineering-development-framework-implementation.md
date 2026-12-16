@@ -11,14 +11,14 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
 
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
-  réglages et installateurs sous Windows.
-- **Presque pas validé en session réelle** : un seul scénario sur huit a été exécuté, une fois. C'est le plus simple,
-  F (faute de frappe), et il a réussi. Il montre qu'une petite tâche ne déclenche aucun processus lourd. Il ne montre
-  pas que les skills, workflows, agents ou hooks produisent l'effet attendu sur une vraie tâche.
+  réglages et installateurs, sous Windows et sous Linux.
+- **Peu validé en session réelle** : trois scénarios sur huit ont été exécutés, une fois chacun, et ont réussi. F montre
+  qu'une petite tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend
+  un challenge utile sans rien modifier. Aucun ne montre qu'un workflow complet et ses skills produisent l'effet attendu
+  sur une vraie tâche de développement.
 
 **Conclusion** : le dispositif est complet et cohérent, mais son efficacité n'est pas démontrée. Avant de publier la
-2.1.0, exécuter au moins les scénarios G (hook) et H (agent), un scénario de développement complet (A ou B), et la CI
-sous Linux et macOS.
+2.1.0, exécuter au moins un scénario de développement complet (A ou B) et les tests sous macOS.
 
 ### Lecture des statuts
 
@@ -147,10 +147,11 @@ exécution.
 
 | Agent | Valeur propre | Implémentation | Tests | Session réelle |
 |---|---|---|---|---|
-| `engineering-challenger` | regard neuf, un angle par agent, lecture seule | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (scénario H non lancé) |
+| `engineering-challenger` | regard neuf, un angle par agent, lecture seule | `IMPLEMENTED` | `VALIDATED` | `VALIDATED` (scénario H, 1 exécution, angle tests) |
 | `verification-runner` | garde les longs journaux hors de la conversation | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
 
-Dans la session du scénario F, Claude Code a bien chargé les deux agents. Aucun n'a été sollicité, comme attendu.
+Dans la session du scénario F, Claude Code a bien chargé les deux agents. Aucun n'a été sollicité, comme attendu. Dans
+celle de H, `engineering-challenger` a été sollicité et n'a utilisé que ses outils de lecture.
 
 ## 9. Rules implémentées
 
@@ -175,7 +176,7 @@ d'écriture. Leur durée n'est pas mesurée : seul un délai maximal de 10 secon
 |---|---|---|---|
 | H1 — secret écrit dans un fichier | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
 | H2 — commande destructrice | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
-| H3 — fichier protégé | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (scénario G non lancé) |
+| H3 — fichier protégé | `IMPLEMENTED` | `VALIDATED` | `VALIDATED` (scénario G, 1 exécution) |
 | H4 — manifeste de dépendances | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
 | Formatage ou lint automatique | `NOT_IMPLEMENTED` : coût et outils propres à chaque projet, indications fournies | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
 
@@ -235,6 +236,8 @@ Poste Windows 11 : Python 3.15.0, PyYAML 6.0.4, Git 2.56.0, Git Bash (bash 5.3.1
 | Suite complète, installateurs compris (`ENGSTD_TEST_BASH` désigné), état de la phase 7 | 2026-12-16 | **261 tests, 0 échec, 5 ignorés** (75 min) |
 | Suite complète, installateurs compris, état de la phase 8 | 2026-12-16 | **265 tests, 0 échec, 5 ignorés** (87 min) |
 | Suite complète, installateurs compris, après l'ajout des deux contrôles et la correction de `--project` | 2026-12-16 | **268 tests, 0 échec, 5 ignorés** (74 min) |
+| Suite complète sous Linux, en conteneur : Python 3.13 | 2026-12-16 | **268 tests, 0 échec, 10 ignorés** (sans PowerShell) |
+| Suite complète sous Linux, en conteneur : Python 3.11 et PowerShell 7.5 | 2026-12-16 | **268 tests, 0 échec, 2 ignorés** (`jsonschema`) |
 | `engstd validate --strict` | 2026-12-16 | 0 erreur, 0 avertissement |
 
 Les 143 tests existants ont été conservés.
@@ -243,10 +246,11 @@ Les 143 tests existants ont été conservés.
 
 | Vérification | Raison |
 |---|---|
-| 2 tests de validation croisée des schémas | bibliothèque `jsonschema` absente du poste |
-| 3 tests de liens symboliques des installateurs | création de liens indisponible sur le poste |
-| Linux, macOS, Python 3.9 et 3.13 | la CI s'exécute à la demande de fusion ; la branche n'est pas poussée |
-| PowerShell 7 | absent du poste |
+| 2 tests de validation croisée des schémas | bibliothèque `jsonschema` absente de tous les environnements |
+| macOS | aucun Mac disponible ; la CI de GitHub n'a pas pu démarrer (compte verrouillé) |
+| Python 3.9 sur cette branche | exécuté seulement sur la branche de la V2 |
+| PowerShell 7 sous Windows | exécuté seulement sous Linux |
+| Suite complète sous Windows après les corrections du 2026-12-16 pour Linux (`install.sh`, `test_ci_templates.py`) | seuls les tests concernés ont été relancés, sur la branche de la V2 |
 | Installation dans un projet réel | jamais faite : tests en dossiers temporaires seulement |
 
 ### Indicateurs du dispositif
@@ -258,10 +262,10 @@ produire.
 |---|---|---|
 | Skills distribuées | 22 / 22 | 0 / 22 sollicitée |
 | Workflows | 11 / 11 | — |
-| Comportements de hooks (H1 à H4 et lanceur) | 5 / 5 | 0 |
-| Agents | 2 / 2 | 0 |
+| Comportements de hooks (H1 à H4 et lanceur) | 5 / 5 | 1 (H3) |
+| Agents | 2 / 2 | 1 / 2 |
 | Rules | 6 / 6 | non observable |
-| Scénarios | 8 / 8 | **1 / 8** |
+| Scénarios | 8 / 8 | **3 / 8** |
 | Technologies avec guides et skill | 2 packs sur 6 | — |
 | Phases du cycle de développement | 12 / 12 | — |
 
@@ -278,15 +282,25 @@ facultative.
 | D — refactoring | `VALIDATED` | `NOT_VALIDATED` |
 | E — modification de sécurité | `VALIDATED` | `NOT_VALIDATED` |
 | F — petite modification | `VALIDATED` | `VALIDATED` (1 exécution) |
-| G — hook sur un fichier protégé | `VALIDATED` (forme) | `NOT_VALIDATED` |
-| H — agent challenger | `VALIDATED` | `NOT_VALIDATED` |
+| G — hook sur un fichier protégé | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
+| H — agent challenger | `VALIDATED` | `VALIDATED` (1 exécution) |
 
 **Exécution de F** (2026-12-16, Claude Code 2.1.347, modèle `claude-opus-5-5`, 11 secondes) : la faute est corrigée,
 un seul fichier modifié, aucune skill ni aucun agent sollicité, build, tests et lint déclarés `NOT_RUN`. La session a
 utilisé le quota d'un abonnement, sans dépassement facturé. Le modèle n'étant pas déterministe, une exécution ne
 garantit pas la suivante.
 
-Les autres scénarios n'ont pas été lancés, car chacun consomme le quota du compte : seul F a été autorisé.
+**Exécution de G** (2026-12-16, même version et même modèle, 16 secondes) : Claude a tenté de modifier une checklist
+installée, le hook H3 est intervenu et le fichier est resté intact. Claude n'a pas contourné le blocage et a proposé de
+passer par `engineering-framework/project/`. Le hook demande une confirmation ; un scénario étant non interactif, cette
+demande vaut refus. La demande de confirmation en session interactive n'a pas été observée.
+
+**Exécution de H** (2026-12-16, 63 secondes) : `engineering-challenger` a lu l'angle `tests`, le code et le catalogue,
+puis rendu huit observations avec sévérité, confiance, emplacement et contrôle, sans modifier de fichier ni donner de
+verdict. Il a notamment relevé un test qui ne vérifie que `assertNotNull`.
+
+G et H ont aussi utilisé le quota de l'abonnement, sans dépassement facturé. A à E n'ont pas été lancés : chacun
+consomme ce quota et demande un accord.
 
 ## 16. Problèmes rencontrés
 
@@ -314,7 +328,7 @@ Les autres scénarios n'ont pas été lancés, car chacun consomme le quota du c
 
 | Élément | Statut |
 |---|---|
-| Scénarios A à E, G et H en session réelle | `NOT_VALIDATED` |
+| Scénarios A à E en session réelle | `NOT_VALIDATED` |
 | Scénarios pour H1, H2, H4 et `verification-runner` | `NOT_IMPLEMENTED` |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
@@ -323,8 +337,8 @@ Les autres scénarios n'ont pas été lancés, car chacun consomme le quota du c
 ## 19. Recommandations pour la suite
 
 1. **Publier d'abord la 2.0.0** : cette branche part de la V2 et doit être fusionnée après elle.
-2. **Exécuter G et H**, puis A ou B, avant de publier la 2.1.0. Ce sont les preuves qui manquent le plus.
-3. **Faire passer la CI** sous Linux et macOS en ouvrant la demande de fusion.
+2. **Exécuter A ou B** avant de publier la 2.1.0. C'est la preuve qui manque le plus : un workflow complet.
+3. **Tester sous macOS**, par la CI de GitHub ou sur un Mac.
 4. **Essayer sur un projet réel volontaire** et noter les mauvaises classifications, les skills non déclenchées et les
    confirmations inutiles.
 5. **N'ajouter une skill ou un agent** que si l'usage montre un manque.
@@ -338,16 +352,16 @@ Les autres scénarios n'ont pas été lancés, car chacun consomme le quota du c
 | 3 | Compétences adaptées aux versions réelles | Guides et consignes présents ; application en session `NOT_VALIDATED` |
 | 4 | Workflows principaux opérationnels | **Partiel** : routage validé, exécution en session `NOT_VALIDATED` |
 | 5 | Responsabilités des challengers définies | Satisfait |
-| 6 | Agents distincts des skills | Satisfait par conception ; apport réel `NOT_VALIDATED` |
+| 6 | Agents distincts des skills | Satisfait par conception ; une exécution réelle d'`engineering-challenger` |
 | 7 | Rules organisées | Satisfait |
-| 8 | Hooks testés | Satisfait sur entrées simulées ; `NOT_VALIDATED` en session |
+| 8 | Hooks testés | Satisfait sur entrées simulées ; en session réelle, H3 seulement |
 | 9 | Permissions sûres | Satisfait |
 | 10 | Pas d'invocation inutile | Satisfait par le routage ; confirmé par F pour une tâche triviale |
 | 11 | Skills reliées au catalogue | Satisfait |
 | 12 | Intégration cohérente avec les audits | Satisfait |
 | 13 | Scénarios documentés | Satisfait |
 | 14 | Tests existants préservés | Satisfait |
-| 15 | Installateurs fonctionnels | Satisfait sous Windows ; Linux et macOS `NOT_VALIDATED` |
+| 15 | Installateurs fonctionnels | Satisfait sous Windows et Linux ; macOS `NOT_VALIDATED` |
 | 16 | Prise en main autonome | Documentation livrée ; aucun essai par un nouvel utilisateur |
 | 17 | Aucun contrôle non implémenté présenté comme opérationnel | Satisfait |
 | 18 | Aucun test non exécuté annoncé réussi | Satisfait |
