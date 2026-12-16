@@ -51,6 +51,12 @@ Architecture : [`docs/architecture/development-framework.md`](docs/architecture/
   budget plafonné). Indicateurs du dispositif : `scripts/dev/framework_indicators.py` (présent, vérifié
   statiquement, tests, session réelle).
 
+- **Documentation d'utilisation** (`docs/development-framework/`) : présentation, catalogue des skills, workflows et
+  routage, intégration Claude Code, installation et personnalisation, six exemples comparés au moteur par
+  `tests/test_development_docs.py`, dépannage. Procédure d'ajout d'une technologie dans
+  `docs/technology-packs/README.md`. Rapport de mise en œuvre :
+  [`docs/reports/engineering-development-framework-implementation.md`](docs/reports/engineering-development-framework-implementation.md).
+
 ### Modifications
 - `engineering-framework/CLAUDE.md` et le bloc `CLAUDE.md` des projets citent les skills de développement, la
   commande `route` et le modèle de compte rendu.

@@ -55,6 +55,29 @@ versions majeures, conduite à tenir si la version est inconnue) et cite la docu
 sont chargés à la demande par `spring-boot-baseline` et `angular-baseline` et, pour leur partie, par les skills de
 développement du Core. Les packs planifiés n'ont pas de guide.
 
+## Ajouter une technologie
+
+Trois niveaux, du plus léger au plus complet. Chacun est utilisable seul, à condition d'annoncer ce qui manque.
+
+| Niveau | À fournir | Ce que le projet obtient |
+|---|---|---|
+| 1. Détection | `pack.yml` en `status: planned`, projet de démonstration, test de détection | composant et versions signalés, contrôles du Core |
+| 2. Guides de développement | `development/` (un `README.md` qui sert de carte, puis un fichier par sujet) et une skill technologique ou un renvoi depuis une skill existante | aide à l'écriture du code |
+| 3. Pack implémenté | contrôles, checks, documentation et tests | vérifications propres à la technologie |
+
+Pour les guides de développement (niveau 2) :
+
+1. Lire la documentation officielle des versions visées. Chaque guide commence par « Versions » et finit par
+   « Sources », avec la date de consultation.
+2. Expliquer comment satisfaire les contrôles existants dans cette technologie, sans définir d'exigence.
+3. Déclarer les fichiers dans `documents` de `pack.yml`.
+4. Créer la skill technologique sur le modèle de `spring-boot-baseline` et la déclarer : voir « Skills » dans
+   [CONTRIBUTING.md](../../CONTRIBUTING.md#règles-du-dépôt).
+5. Ajouter au besoin une rule à portée de chemin dans `.claude/rules/engineering-framework/`.
+
+Le routage automatique vers la skill (`technologies` de `core/development/routing.yml`) exige un pack `implemented` :
+le validateur refuse un pack planifié. Avant le niveau 3, la skill s'appelle donc par son nom.
+
 ## Ajouter un pack ou faire passer un pack planifié à « implémenté »
 
 Suivre la convention de [`technology-packs/README.md`](../../engineering-framework/technology-packs/README.md#ajouter-un-pack--convention),

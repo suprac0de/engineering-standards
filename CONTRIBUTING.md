@@ -49,6 +49,18 @@ bash -n scripts/install.sh
   `engineering-framework/CLAUDE.md` et le tableau du `README.md` (vérifié par `tests/test_integration_claude.py`).
   Frontmatter limité à `name`, `description` et, au besoin, `argument-hint`. Agents et rules : listes `agents` et
   `rules` du même fichier ; en-têtes, outils autorisés et cohérence vérifiés par `tests/test_claude_components.py`.
+- **Routage, workflows, guides et angles de challenge** (`core/development/`) : un type, un signal ou un angle se
+  déclare dans `routing.yml` ; les signaux reprennent les lignes de `core/audits/change-risk-matrix.md`, à modifier
+  ensemble (`tests/test_routing.py`). Ces fichiers citent des contrôles et n'en définissent pas ; une pratique sans
+  contrôle est une « recommandation non référencée ». Mettre à jour les scénarios (`tests/scenarios/`) et les
+  [guides d'utilisation](docs/development-framework/README.md), dont les exemples sont comparés au moteur
+  (`tests/test_development_docs.py`).
+- **Hooks et réglages proposés** : un hook demande confirmation (`ask`), n'écrit aucun fichier, n'utilise pas le
+  réseau et signale en erreur ce qu'il n'a pas pu contrôler ; `settings.fragment.json` ne contient que des règles
+  `ask`. Tests : `tests/test_hooks.py`, `tests/test_claude_settings.py`.
+- **Scénarios en session réelle** : `scripts/dev/run_scenarios.py --execute` consomme le quota du compte Claude
+  utilisé, ou peut être facturé avec une clé API. Il n'est jamais nécessaire pour proposer un changement ; indiquer
+  `NOT_RUN` s'il n'a pas été lancé.
 - **Chemins 1.x** : ne jamais supprimer un fichier de redirection en 2.x.
 - **Secrets** : aucun secret réel, même dans les tests. Les faux secrets de `tests/test_fitness_cli.py` (clé AWS
   d'exemple, en-tête de clé privée tronqué) servent à tester le masquage ; ceux de `tests/test_hooks.py`, construits

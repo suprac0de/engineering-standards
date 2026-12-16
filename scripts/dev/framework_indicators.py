@@ -71,6 +71,12 @@ DOCUMENTS = [
     "engineering-framework/integrations/claude-code/README.md",
     "tests/scenarios/README.md",
     "docs/development-framework/README.md",
+    "docs/development-framework/skills.md",
+    "docs/development-framework/workflows.md",
+    "docs/development-framework/claude-code.md",
+    "docs/development-framework/customization.md",
+    "docs/development-framework/examples.md",
+    "docs/development-framework/troubleshooting.md",
     "docs/reports/engineering-development-framework-implementation.md",
 ]
 TEST_MODULES = ["test_integration_claude", "test_claude_components", "test_development_framework", "test_routing",

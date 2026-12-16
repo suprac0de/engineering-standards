@@ -23,7 +23,9 @@ indicateur de pilotage.
 4. **Mesurer** : `python3 engineering-framework/tools/engstd.py gate` exécute les checks automatisés disponibles et
    produit un rapport dans `audits/`. Examiner les faux positifs sur une branche avant de rendre le gate bloquant.
 5. **Auditer** : dans Claude Code, `/project-assessment` (état des lieux et maturité) ou `/full-audit`.
-6. **Désigner** un responsable humain pour accepter les risques et autoriser la mise en production.
+6. **Développer** : `/development-workflow <la tâche>` choisit la procédure et les skills adaptées
+   ([guide du Development Framework](docs/development-framework/README.md), [exemples](docs/development-framework/examples.md)).
+7. **Désigner** un responsable humain pour accepter les risques et autoriser la mise en production.
 
 Prérequis : git ; bash (Linux, macOS, Git Bash) ou PowerShell 5.1 / 7 (Windows) pour l'installation ; Python 3.9 ou
 plus récent et PyYAML (`python3 -m pip install -r engineering-framework/tools/requirements.txt`) pour le moteur.
@@ -148,6 +150,8 @@ Agents (`.claude/agents/engineering-framework/`), proposés par `engstd route` e
 `complex`) ; `verification-runner` exécute les vérifications qu'on lui donne et en rend un résumé exact, sans rien
 modifier. Ni l'un ni l'autre ne tient lieu de revue indépendante.
 
+Guides d'utilisation, exemples et dépannage : [`docs/development-framework/`](docs/development-framework/README.md).
+
 Utilisation : taper `/nom-de-la-skill` dans Claude Code, **avec un périmètre** (un module, un diff, « le backend »).
 Parcours type d'une fonctionnalité : `development-workflow` (classification et routage) → skills de développement
 retenues et `spring-boot-baseline` / `angular-baseline` → `engineering-challenge` sur les angles retenus →
@@ -198,7 +202,7 @@ engineering-framework/      racine distribuée (installée telle quelle dans les
 .claude/skills/             skills Claude Code (22 distribuées + standards-maintenance, interne)
 .claude/agents/, .claude/rules/   agents et rules distribués (sous-dossiers engineering-framework/)
 scripts/                    install.sh, install.ps1, empreintes des fichiers 1.x
-docs/                       architecture, diagnostic, migration, versionnage (non installé)
+docs/                       guides d'utilisation, architecture, diagnostic, migration, versionnage (non installé)
 tests/                      tests automatisés et projets de démonstration (non installé)
 ```
 
