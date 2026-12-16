@@ -238,6 +238,7 @@ Poste Windows 11 : Python 3.15.0, PyYAML 6.0.4, Git 2.56.0, Git Bash (bash 5.3.1
 | Suite complète, installateurs compris, après l'ajout des deux contrôles et la correction de `--project` | 2026-12-16 | **268 tests, 0 échec, 5 ignorés** (74 min) |
 | Suite complète sous Linux, en conteneur : Python 3.13 | 2026-12-16 | **268 tests, 0 échec, 10 ignorés** (sans PowerShell) |
 | Suite complète sous Linux, en conteneur : Python 3.11 et PowerShell 7.5 | 2026-12-16 | **268 tests, 0 échec, 2 ignorés** (`jsonschema`) |
+| Après intégration de la 2.0.0, sous Linux : Python 3.9, Python 3.13, puis Python 3.11 et PowerShell 7.5 | 2026-12-16 | **269 tests, 0 échec** à chaque fois ; 10, 10 et 2 ignorés |
 | `engstd validate --strict` | 2026-12-16 | 0 erreur, 0 avertissement |
 
 Les 143 tests existants ont été conservés.
@@ -248,7 +249,6 @@ Les 143 tests existants ont été conservés.
 |---|---|
 | 2 tests de validation croisée des schémas | bibliothèque `jsonschema` absente de tous les environnements |
 | macOS | aucun Mac disponible ; la CI de GitHub n'a pas pu démarrer (compte verrouillé) |
-| Python 3.9 sur cette branche | exécuté seulement sur la branche de la V2 |
 | PowerShell 7 sous Windows | exécuté seulement sous Linux |
 | Suite complète sous Windows après les corrections du 2026-12-16 pour Linux (`install.sh`, `test_ci_templates.py`) | seuls les tests concernés ont été relancés, sur la branche de la V2 |
 | Installation dans un projet réel | jamais faite : tests en dossiers temporaires seulement |
@@ -345,7 +345,7 @@ consomme ce quota et demande un accord. A à E s'arrêtent au plan, par construc
 
 ## 19. Recommandations pour la suite
 
-1. **Publier d'abord la 2.0.0** : cette branche part de la V2 et doit être fusionnée après elle.
+1. **Publier d'abord la 2.0.0** : fait le 2026-12-16, et intégrée dans cette branche.
 2. **Mener une tâche jusqu'à l'implémentation** avant de publier la 2.1.0, par un nouveau scénario ou sur un projet
    volontaire. C'est la preuve qui manque le plus.
 3. **Tester sous macOS**, par la CI de GitHub ou sur un Mac.

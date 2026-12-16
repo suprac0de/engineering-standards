@@ -84,7 +84,7 @@ checks et politiques sont inchangés. Dans les audits qui couvrent leur domaine 
 - Le score de maturité des domaines tests et maintenabilité les prend en compte : il peut baisser tant qu'ils ne sont
   pas évalués.
 
-## [2.0.0] — non publiée (en préparation)
+## [2.0.0] — 2026-12-16
 
 Refonte en **Engineering Standards Platform**. Version majeure : l'installateur exige `--allow-major` pour mettre à
 jour une installation 1.x. Guide : [`docs/getting-started/migration-1.x-to-2.0.md`](docs/getting-started/migration-1.x-to-2.0.md).
