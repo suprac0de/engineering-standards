@@ -1,0 +1,29 @@
+schema_version: 1
+id: monolith
+title: Monolithe
+version: 2.0.0
+status: implemented
+control_prefix: MONO
+description: >-
+  Une seule unité déployable sans découpage en modules imposé. Style légitime pour une équipe réduite
+  ou un domaine encore mal connu, à condition que la structure interne reste lisible et que l'évolution
+  vers un découpage soit une décision explicite.
+when_to_use:
+  - "Équipe unique, domaine restreint ou encore exploratoire."
+  - "Besoins de montée en charge homogènes sur l'ensemble de l'application."
+avoid_when:
+  - "Plusieurs équipes livrent indépendamment sur le même code et se bloquent mutuellement."
+  - "Des parties de l'application ont des exigences de disponibilité ou de sécurité très différentes."
+controls_files: [controls/controls.yml]
+fitness_functions:
+  - id: inward-dependencies
+    description: Les couches internes (domaine) ne dépendent pas des couches externes (web, persistance, framework).
+    controls: [ARC-LAYER-001, MONO-STRUCT-001]
+    automation: engstd-fitness
+    tools: [engstd fitness, ArchUnit, dependency-cruiser]
+  - id: no-cycles
+    description: Aucun cycle de dépendances entre paquets ou dossiers de premier niveau.
+    controls: [ARC-DEP-001]
+    automation: engstd-fitness
+limitations:
+  - "Les règles de couches ne sont vérifiées automatiquement que si le projet décrit ses modules dans `architecture-rules.yml`."

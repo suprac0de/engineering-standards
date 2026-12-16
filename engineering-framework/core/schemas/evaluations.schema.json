@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Évaluations de contrôles produites par un audit",
+  "type": "object",
+  "required": ["schema_version", "evaluator", "evaluations"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "evaluator": {
+      "type": "object", "required": ["type", "name"], "additionalProperties": false,
+      "properties": {"type": {"enum": ["agent", "human", "tool"]}, "name": {"type": "string", "minLength": 2}}
+    },
+    "scope": {"type": "string"},
+    "evaluations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["control_id", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "control_id": {"type": "string"},
+          "status": {"enum": ["PASS", "FAIL", "WARNING", "NOT_APPLICABLE", "NOT_RUN", "ERROR"]},
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object", "required": ["type", "ref"], "additionalProperties": false,
+              "properties": {
+                "type": {"enum": ["file", "command", "test", "document", "tool-report", "observation"]},
+                "ref": {"type": "string", "minLength": 1},
+                "summary": {"type": "string"}
+              }
+            }
+          },
+          "evidence_quality": {"enum": ["strong", "moderate", "weak"]},
+          "justification": {"type": "string"},
+          "finding_ids": {"type": "array", "items": {"type": "string"}},
+          "notes": {"type": "string"}
+        }
+      }
+    }
+  }
+}

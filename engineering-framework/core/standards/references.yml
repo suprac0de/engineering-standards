@@ -1,0 +1,84 @@
+# Registre des sources normatives citées par les contrôles.
+#
+# Chaque référence d'un contrôle s'écrit {source: <id de source>, id: <identifiant>}.
+# Le validateur (`engstd validate`) vérifie que :
+#   - la source existe dans ce registre ;
+#   - l'identifiant respecte `id_pattern` ;
+#   - si `id_list` (fichier) ou `ids` (liste) est fourni, l'identifiant y figure.
+# Ne jamais ajouter un identifiant sans l'avoir vérifié dans la source officielle épinglée.
+
+schema_version: 1
+sources:
+  - id: OWASP-ASVS-5.0.0
+    title: OWASP Application Security Verification Standard 5.0.0
+    url: https://github.com/OWASP/ASVS/tree/v5.0.0/5.0
+    id_pattern: '^V[0-9]+\.[0-9]+\.[0-9]+$'
+    id_list: data/owasp-asvs-5.0.0-ids.txt
+    url_template: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv
+    notes: Version stable épinglée ; ne pas utiliser la branche de développement comme référence.
+
+  - id: OWASP-API-TOP10-2023
+    title: OWASP API Security Top 10 — 2023
+    url: https://owasp.org/API-Security/editions/2023/en/0x11-t10/
+    id_pattern: '^API([1-9]|10):2023$'
+    ids: ["API1:2023", "API2:2023", "API3:2023", "API4:2023", "API5:2023", "API6:2023", "API7:2023", "API8:2023", "API9:2023", "API10:2023"]
+
+  - id: CWE
+    title: MITRE Common Weakness Enumeration
+    url: https://cwe.mitre.org/
+    id_pattern: '^CWE-[0-9]+$'
+    url_template: https://cwe.mitre.org/data/definitions/{num}.html
+
+  - id: NIST-SSDF-1.1
+    title: NIST SP 800-218 Secure Software Development Framework 1.1 (pratiques)
+    url: https://csrc.nist.gov/pubs/sp/800/218/final
+    id_pattern: '^(PO|PS|PW|RV)\.[0-9]+$'
+    ids: ["PO.1", "PO.2", "PO.3", "PO.4", "PO.5", "PS.1", "PS.2", "PS.3", "PW.1", "PW.2", "PW.4", "PW.5", "PW.6", "PW.7", "PW.8", "PW.9", "RV.1", "RV.2", "RV.3"]
+    notes: Citations au niveau de la pratique uniquement (PW.3 a été fusionnée dans PW.4 en version 1.1).
+
+  - id: ISO-IEC-25010-2023
+    title: ISO/IEC 25010:2023 — modèle de qualité produit (caractéristiques)
+    url: https://www.iso.org/standard/78176.html
+    id_pattern: '^[a-z-]+$'
+    ids: [functional-suitability, performance-efficiency, compatibility, interaction-capability, reliability, security, maintainability, flexibility, safety]
+    notes: Citations au niveau de la caractéristique ; ne revendique aucune conformité ISO.
+
+  - id: OWASP-CHEATSHEETS
+    title: OWASP Cheat Sheet Series
+    url: https://cheatsheetseries.owasp.org/
+    id_pattern: '^[A-Za-z0-9_-]+_Cheat_Sheet$'
+    id_list: data/owasp-cheatsheets.txt
+    url_template: https://cheatsheetseries.owasp.org/cheatsheets/{id}.html
+
+  - id: WCAG-2.2
+    title: W3C Web Content Accessibility Guidelines 2.2 (critères de succès)
+    url: https://www.w3.org/TR/WCAG22/
+    id_pattern: '^[1-4]\.[0-9]+\.[0-9]+$'
+
+  - id: RFC
+    title: IETF Request for Comments
+    url: https://www.rfc-editor.org/
+    id_pattern: '^RFC[0-9]+$'
+
+  - id: SPRING-SECURITY-REF
+    title: Spring Security Reference (chemin de page)
+    url: https://docs.spring.io/spring-security/reference/
+    id_pattern: '^[a-z0-9/_-]+$'
+    url_template: https://docs.spring.io/spring-security/reference/{id}.html
+
+  - id: SPRING-BOOT-REF
+    title: Spring Boot Reference (chemin de page)
+    url: https://docs.spring.io/spring-boot/reference/
+    id_pattern: '^[a-z0-9/_-]+$'
+    url_template: https://docs.spring.io/spring-boot/reference/{id}.html
+
+  - id: ANGULAR-DOCS
+    title: Documentation Angular (chemin de page)
+    url: https://angular.dev/
+    id_pattern: '^[a-z0-9/_-]+$'
+    url_template: https://angular.dev/{id}
+
+  - id: SARIF-2.1.0
+    title: OASIS Static Analysis Results Interchange Format 2.1.0
+    url: https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html
+    id_pattern: '^sarif-2\.1\.0$'

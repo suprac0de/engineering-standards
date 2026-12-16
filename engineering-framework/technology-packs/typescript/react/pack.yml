@@ -1,0 +1,23 @@
+schema_version: 1
+id: typescript/react
+title: TypeScript / React
+version: 0.1.0
+status: planned
+component: frontend
+control_prefix: REACT
+description: >-
+  Extension planifiée. Seule la détection est fournie : un composant React est reconnu et signalé,
+  mais aucun contrôle ni check spécifique n'existe encore. Seuls les contrôles du Core s'appliquent.
+technologies:
+  - {name: react, supported: ">=18", note: "Cible envisagée, non validée."}
+  - {name: typescript, supported: ">=5.0", note: "Cible envisagée, non validée."}
+depends_on: []
+detection:
+  markers:
+    - {file: package.json, contains_any: ['"react-dom"'], not_contains: ['"@angular/core"']}
+  versions:
+    - {name: react, file: package.json, regex: '"react"\s*:\s*"[^0-9"]*([0-9]+\.[0-9]+\.[0-9]+)'}
+documents: [README.md]
+limitations:
+  - "Pack planifié : aucun contrôle REACT-* ni check automatisé. Le projet n'est évalué que sur les contrôles du Core."
+  - "Les frameworks construits sur React (Next.js, Remix…) sont détectés comme React ; leurs aspects serveur ne sont pas couverts."

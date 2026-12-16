@@ -1,114 +1,180 @@
-# Engineering Quality & Security Framework
-**Stack de référence : Java / Spring Boot / Spring Security / Angular / TypeScript**  
-**Agent cible : Claude Code**  
-**Architecture : adaptable (monolithe modulaire, microservices, hybride)**
+# Engineering Standards Platform
 
-## Objectif
-Ce dépôt fournit un cadre indépendant pour cadrer le développement assisté par IA, auditer les changements, automatiser les contrôles et décider si une livraison est acceptable. Il ne constitue ni une certification ni une garantie d'absence de vulnérabilité.
+Cadre de gouvernance de la qualité et de la sécurité pour le développement assisté par IA : un **catalogue de
+contrôles** versionné, des **packs technologiques**, des **profils d'architecture**, un **moteur de contrôle**
+(`engstd`) qui calcule des verdicts à partir de preuves, et des **skills Claude Code** pour implémenter et auditer.
+
+- Technologies prises en charge : **Java / Spring Boot / Spring Security** et **Angular / TypeScript**. Les packs
+  Django, Flutter, React et Node.js sont **planifiés, non fonctionnels** : seuls les contrôles universels s'appliquent
+  à ces composants.
+- Architectures : monolithe, monolithe modulaire, microservices, hybride, serverless.
+- Agent : Claude Code. Le catalogue, le moteur et les quality gates fonctionnent sans lui.
+
+Ce framework ne constitue ni une certification ni une garantie d'absence de vulnérabilité. Le score de maturité est un
+indicateur de pilotage.
 
 ## Démarrage rapide
-1. Installer le framework sur le projet cible (voir ci-dessous) — versions, commandes des quality gates et pointeur `CLAUDE.md` sont pris en charge automatiquement.
-2. Compléter dans `engineering-framework/project/project-profile.yml` les champs métier/sécurité que le script n'a pas pu deviner (criticité, classification des données, modèle d'auth, propriétaires).
-3. Relire `engineering-framework/quality-gates/commands.md` (généré automatiquement à partir de ce qui est réellement présent dans le projet) et combler les gates signalés comme non configurés (ex. plugin checkstyle absent, aucun script `lint`, aucune CI détectée).
-4. Exécuter d'abord les contrôles sur une branche et examiner les faux positifs avant de les rendre bloquants.
-5. Définir un responsable humain pour accepter les risques et autoriser la production.
 
-## Installation détaillée
+1. **Installer** le framework dans le projet (ci-dessous).
+2. **Compléter** `engineering-framework/project/project-profile.yml` : l'installateur renseigne les versions
+   détectées ; la criticité, la classification des données, l'exposition, le modèle d'authentification et les
+   responsables restent `REPLACE_ME` (« non défini », jamais une valeur) et doivent être décidés par un humain.
+3. **Vérifier** la sélection des contrôles : `python3 engineering-framework/tools/engstd.py controls --explain`.
+4. **Mesurer** : `python3 engineering-framework/tools/engstd.py gate` exécute les checks automatisés disponibles et
+   produit un rapport dans `audits/`. Examiner les faux positifs sur une branche avant de rendre le gate bloquant.
+5. **Auditer** : dans Claude Code, `/project-assessment` (état des lieux et maturité) ou `/full-audit`.
+6. **Désigner** un responsable humain pour accepter les risques et autoriser la mise en production.
 
-L'installation n'ajoute que **deux choses** à la racine du projet cible, pour ne pas polluer son arborescence :
-- `.claude/skills/` — emplacement imposé par Claude Code pour que les skills soient détectées.
-- `engineering-framework/` — un seul dossier qui contient tout le reste (policies, checklists, standards, templates, architecture, quality-gates, baselines backend/frontend, `project/project-profile.yml`, et le `CLAUDE.md` propre au framework).
+Prérequis : git ; bash (Linux, macOS, Git Bash) ou PowerShell 5.1 / 7 (Windows) pour l'installation ; Python 3.9 ou
+plus récent et PyYAML (`python3 -m pip install -r engineering-framework/tools/requirements.txt`) pour le moteur.
+Sans Python, l'installation fonctionne et les skills passent en mode manuel : ce qui exige le moteur est `NOT_RUN`.
 
-Le script gère aussi le `.gitignore` du projet cible, pour qu'aucun des deux (ni le dossier `audits/` où `full-audit` écrit ses rapports) ne se retrouve sur le dépôt distant du projet.
+## Installation
 
-Un script prêt à l'emploi fait tout cela en une commande, dans `scripts/`.
-
-**Bash / Git Bash / Linux / macOS :**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/suprac0de/engineering-standards/main/scripts/install.sh -o install.sh
-bash install.sh /chemin/vers/votre/projet
+bash install.sh --dry-run /chemin/du/projet   # simulation : rien n'est modifié
+bash install.sh /chemin/du/projet
 rm install.sh
 ```
 
-**PowerShell (Windows) :**
 ```powershell
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/suprac0de/engineering-standards/main/scripts/install.ps1" -OutFile install.ps1
-.\install.ps1 -TargetPath "C:\chemin\vers\votre\projet"
+.\install.ps1 -TargetPath "C:\chemin\du\projet" -DryRun
+.\install.ps1 -TargetPath "C:\chemin\du\projet"
 Remove-Item install.ps1
 ```
 
-> `raw.githubusercontent.com` met en cache les fichiers quelques minutes côté GitHub. Si vous venez de pousser une modification du framework et que l'installation semble servir une ancienne version, ajoutez un paramètre anti-cache : `...install.ps1?nocache=$(Get-Random)`.
+L'installateur télécharge la **dernière version publiée** (tag `vX.Y.Z`). Tant qu'aucune version n'est publiée, il
+installe la branche `main` et le signale comme non reproductible. `install.sh --help` (ou `-Help`) liste toutes les
+options.
 
-### Ce qui est automatique
-- **`engineering-framework/project/project-profile.yml`** : créé uniquement s'il n'existe pas déjà. À sa création, le script détecte et remplit seul, quand les fichiers existent dans le projet cible : `java_version`/`spring_boot_version` et `build_tool` (depuis `pom.xml`/`build.gradle`), `angular_version`/`typescript_version` et `package_manager` (depuis `package.json`, `pnpm-lock.yaml`/`yarn.lock`). Le script affiche ce qu'il a détecté.
-- **`CLAUDE.md` du projet** : jamais remplacé. Si le projet n'en a pas, le script en crée un minimal qui pointe vers `engineering-framework/CLAUDE.md` (où vit le contenu réel du framework). S'il en a déjà un, le script y insère (ou met à jour) un seul bloc balisé (`<!-- engineering-framework:start/end -->`) pointant vers `engineering-framework/CLAUDE.md`, sans toucher au reste du fichier.
-- **`.gitignore` du projet** : le script y insère (ou met à jour) un bloc balisé (`# engineering-framework:start/end`) qui exclut les skills du framework sous `.claude/skills/`, tout `engineering-framework/`, et `audits/` (où `full-audit` écrit ses rapports) — sans toucher au reste du fichier. Ce bloc est systématiquement rafraîchi à chaque réinstallation, contrairement à `project-profile.yml`.
-- **`engineering-framework/quality-gates/commands.md`** : régénéré intégralement à chaque exécution (ne pas l'éditer à la main) à partir de ce qui est réellement détecté dans le dépôt cible — Maven ou Gradle (et si checkstyle/spotbugs/jacoco/spotless y sont configurés), npm/pnpm/yarn (et quels scripts `lint`/`test`/`build` existent dans `package.json`), et quel système de CI a un fichier de configuration présent (GitHub Actions, GitLab CI, Jenkins, Azure Pipelines, CircleCI, Bitbucket Pipelines). Ce qui n'est pas détecté est signalé explicitement (ex. « aucune CI détectée », « script lint absent ») plutôt que deviné. `commands.example.md` reste le modèle générique, inchangé, pour vos propres notes.
+| Option (`install.sh`) | PowerShell | Rôle |
+|---|---|---|
+| `--version X.Y.Z` | `-Version` | installer cette version publiée |
+| `--update` | `-Update` | passer à la dernière version publiée (sinon, la version verrouillée est réinstallée) |
+| `--allow-major` | `-AllowMajor` | autoriser un changement de version majeure (ex. 1.x vers 2.x) |
+| `--ref <branche\|tag>` | `-Ref` | installer une référence non publiée (préversion, test) |
+| `--source <dossier>` | `-Source` | installer depuis une copie locale du dépôt (hors ligne) |
+| `--expected-commit <sha>` | `-ExpectedCommit` | refuser l'installation si le commit obtenu diffère |
+| `--packs <liste>` | `-Packs` | packs à installer (ex. `java/spring-boot`), ou `all` (défaut) |
+| `--track-project-config` | `-TrackProjectConfig` | versionner `engineering-framework/project/` (nécessaire en CI) |
+| `--dry-run` | `-DryRun` | afficher ce qui serait fait, sans rien modifier |
+| `--on-modified abort\|keep\|overwrite` | `-OnModified` | fichiers du framework modifiés localement : arrêter (défaut), les conserver, ou les remplacer après sauvegarde |
 
-### Ce qui reste manuel, par nature
-Les champs métier/sécurité de `engineering-framework/project/project-profile.yml` (`business_criticality`, `data_classification`, `regulated_or_contractual_requirements`, `auth_model`, `sensitive_data`, `trust_boundaries`, `ownership.*`) ne peuvent pas être déduits du code : ce sont des décisions humaines sur le risque et la responsabilité. Ils restent `REPLACE_ME` après installation et doivent être remplis délibérément avant de faire confiance aux skills. De même, les gates que `commands.md` signale comme non configurés (plugin absent, script manquant, CI absente) nécessitent une décision humaine pour les ajouter ou les ignorer délibérément.
+Codes retour : `0` succès ; `1` échec avant écriture (téléchargement, intégrité) ; `2` usage ou prérequis ; `3`
+fichiers modifiés localement ; `4` politique de version ; `5` échec pendant l'écriture, état initial restauré ; `6`
+échec de la restauration. Miroir interne : variable `ENGSTD_INSTALL_REPO_URL` (`https://` ou `file://`).
 
-### Langue des rapports
-Par défaut, chaque skill rédige son rapport/sa sortie **en français**, quelle que soit la langue utilisée pour l'invoquer. Pour fixer une autre langue systématique, renseignez `project.reporting_language` dans `engineering-framework/project/project-profile.yml` (code ISO 639-1, ex. `"en"`) — toutes les skills de revue et d'implémentation le respectent. Tant que ce champ reste à `REPLACE_ME`, le français s'applique.
+### Ce que l'installation ajoute au projet
 
-### Mettre à jour une installation existante
-Relancez le même script : il récupère la dernière version du dépôt, remplace `.claude/skills/` et tout le contenu de `engineering-framework/` — sauf `engineering-framework/project/project-profile.yml`, jamais écrasé une fois créé — et rafraîchit les blocs balisés dans `CLAUDE.md` et `.gitignore`, sans jamais toucher au reste de ces deux fichiers.
+- `.claude/skills/<skill>/` : les 12 skills distribuées. Les autres skills du projet ne sont pas touchées.
+- `engineering-framework/` : Core, packs, profils d'architecture, moteur, intégrations, et `project/` :
+  - `project-profile.yml` : créé s'il manque, **jamais écrasé** ; versions et outils détectés pré-remplis ;
+  - `framework.lock` : version, tag et commit installés.
+- Un bloc balisé dans `CLAUDE.md` (pointeur vers `engineering-framework/CLAUDE.md`) et dans `.gitignore`
+  (`engineering-framework/*`, skills distribuées, `audits/`). Le reste de ces fichiers n'est jamais modifié.
+
+Garanties : un fichier du framework modifié localement n'est jamais écrasé ni supprimé en silence ; chaque fichier
+remplacé est sauvegardé dans `engineering-framework/.backups/<horodatage>/` ; en cas d'échec pendant l'écriture,
+l'état initial est restauré automatiquement.
+
+### Version verrouillée et mise à jour
+
+Relancer l'installateur **réinstalle la version du verrou**, même si une version plus récente existe : toute l'équipe
+et la CI utilisent la même. Pour changer de version : `--update` (dernière version publiée) ou `--version X.Y.Z`.
+Un changement de version majeure exige `--allow-major` ; simuler d'abord avec `--dry-run`. Politique complète :
+[`docs/development/versioning.md`](docs/development/versioning.md).
+
+Depuis une installation 1.x : [`docs/getting-started/migration-1.x-to-2.0.md`](docs/getting-started/migration-1.x-to-2.0.md).
+
+### Désinstaller
+
+Aucune commande de désinstallation n'est fournie. À la main, depuis la racine du projet :
+
+1. Sauvegarder `engineering-framework/project/` s'il contient des décisions à conserver (profil, exceptions, ADR
+   d'acceptation de risque).
+2. Supprimer `engineering-framework/` et, dans `.claude/skills/`, les dossiers des 12 skills listées ci-dessous.
+3. Retirer de `CLAUDE.md` le bloc entre `<!-- engineering-framework:start -->` et `<!-- engineering-framework:end -->`,
+   et de `.gitignore` le bloc entre `# engineering-framework:start` et `# engineering-framework:end`.
+4. Les rapports dans `audits/` appartiennent au projet : les garder ou les supprimer selon vos règles.
+
+## Skills (`.claude/skills/`)
+
+| Skill | Rôle | Quand l'invoquer |
+|---|---|---|
+| `spring-boot-baseline` | Implémenter du backend Java / Spring Boot / Spring Security selon le socle du framework | pendant l'écriture de code backend |
+| `angular-baseline` | Implémenter du frontend Angular / TypeScript selon le socle du framework | pendant l'écriture de code frontend |
+| `code-review` | Revue indépendante d'un diff ou d'une fonctionnalité | avant de fusionner |
+| `security-audit` | Audit de sécurité (application, API, Spring Security, Angular, chaîne logicielle, déploiement) | avant de fusionner un changement sensible, avant une mise en production |
+| `architecture-review` | Challenger une architecture, fitness functions, projet d'ADR | avant une décision structurante |
+| `performance-audit` | Audit de performance (objectifs, accès aux données, ressources, budgets frontend) ; statique par défaut | sur un parcours critique, avant une montée en charge |
+| `testing-audit` | Audit de la stratégie et de la qualité des tests | quand la confiance dans les tests est en question |
+| `ai-code-challenge` | Challenger du code produit par une IA (API inventées, tests complaisants, hors-périmètre…) | sur tout changement largement écrit par un agent |
+| `full-audit` | Audit complet de l'état actuel du projet, rapport consolidé | après l'installation, puis périodiquement |
+| `project-assessment` | État des lieux : risque, contrôles applicables, preuves, maturité, plan d'amélioration | à l'adoption, puis à chaque jalon |
+| `release-readiness` | Verdict de mise en production d'un commit ou d'un build précis | avant une mise en production |
+| `remediate-findings` | Corriger des findings explicitement sélectionnés, avec tests de non-régression | après un audit |
+
+Les deux premières **écrivent du code** ; `remediate-findings` corrige ce qu'on lui désigne ; les autres
+**challengent** sans rien modifier. L'agent qui implémente ne s'auto-approuve jamais.
+
+Utilisation : taper `/nom-de-la-skill` dans Claude Code, **avec un périmètre** (un module, un diff, « le backend »).
+Parcours type d'une fonctionnalité : `spring-boot-baseline` / `angular-baseline` → `code-review` (et
+`ai-code-challenge` si le code vient d'un agent) → `security-audit` si l'authentification, l'autorisation ou des
+données sensibles sont touchées → `remediate-findings` sur les findings retenus → `release-readiness`.
+
+## Verdicts et statuts
+
+| Notion | Valeurs |
+|---|---|
+| Résultat d'un check ou d'un contrôle | `PASS`, `FAIL`, `WARNING`, `NOT_APPLICABLE`, `NOT_RUN`, `ERROR` |
+| Verdict | `GO`, `GO_WITH_CONDITIONS`, `NO_GO`, `INSUFFICIENT_EVIDENCE` |
+
+Un contrôle non exécuté est `NOT_RUN`, jamais `PASS` ; un `PASS` sans preuve est rétrogradé. Une exception
+(`engineering-framework/project/exceptions.yml`, datée et approuvée) ne change jamais un statut : elle rend un blocage
+conditionnel jusqu'à son expiration. Rapports en Markdown, JSON et SARIF dans
+`audits/<AAAA-MM-JJ-HHMM>-<type>/`, en français par défaut (`project.reporting_language` : `fr` ou `en`).
+
+## CI
+
+Des modèles GitHub Actions et GitLab CI exécutent le quality gate à la version verrouillée :
+[`engineering-framework/integrations/ci/`](engineering-framework/integrations/ci/README.md).
 
 ## Principes non négociables
-- Le développeur/agent qui implémente une fonctionnalité ne s'auto-approuve pas.
+
+- Le développeur ou l'agent qui implémente une fonctionnalité ne s'auto-approuve pas.
 - Les autorisations sont appliquées côté serveur, au niveau objet et fonction.
-- Les tests doivent vérifier des résultats observables, pas simplement exécuter le code.
-- Aucun secret réel dans le dépôt, les prompts, les rapports ou les logs.
-- Un contrôle non exécuté est `NOT RUN`, jamais `PASS`.
-- Toute exception à une règle est documentée, limitée dans le temps et approuvée.
-- Les exigences de sécurité sont proportionnées au risque et à la sensibilité des données.
+- Les tests vérifient des résultats observables, pas seulement l'exécution du code.
+- Aucun secret réel dans le dépôt, les prompts, les rapports ou les journaux.
+- Un contrôle non exécuté est `NOT_RUN`, jamais `PASS`.
+- Toute exception est documentée, limitée dans le temps et approuvée par un humain.
+- Les exigences sont proportionnées au risque ; une information inconnue est traitée de façon prudente.
 - Les versions et la configuration réelles du projet priment sur les exemples génériques.
 
-## Structure du dépôt (et de ce qui est installé)
-- `.claude/skills/` : skills Claude Code réutilisables — installé à la racine du projet cible (emplacement imposé).
-- `engineering-framework/` : tout le reste, installé en un seul dossier dans le projet cible.
-  - `standards/` : référentiels externes et règles de lecture.
-  - `policies/` : exigences internes applicables.
-  - `backend-spring/`, `frontend-angular/` : contrôles spécifiques aux technologies.
-  - `architecture/` : profils et critères selon l'architecture.
-  - `checklists/` : listes de contrôle et critères de sortie.
-  - `templates/` : rapports et décisions de risque.
-  - `quality-gates/` : `commands.example.md` (modèle générique) + `commands.md` (généré automatiquement pour ce projet) et modèle de pipeline.
-  - `project/project-profile.yml` : profil du projet (versions, données, risques, ownership).
-  - `CLAUDE.md` : les règles d'ingénierie du framework.
-  - `audits/` : procédures opératoires (matériel de référence du framework — à ne pas confondre avec `audits/<date-heure>-full-audit.md` à la racine du projet audité, où `full-audit` écrit ses rapports).
-- `scripts/` : scripts d'installation (`install.sh`, `install.ps1`).
-- `README.md`, `LICENSE` : documentation et licence du framework lui-même — non installés dans le projet cible.
+## Structure du dépôt
 
-## Skills disponibles (`.claude/skills/`)
+```text
+engineering-framework/      racine distribuée (installée telle quelle dans les projets)
+  core/                     catalogue de contrôles, schémas, politiques, quality gates, risque, maturité,
+                            procédures d'audit, modèles, sources normatives épinglées
+  technology-packs/         java/spring-boot, typescript/angular (+ packs planifiés)
+  architecture-profiles/    profils d'architecture et fitness functions
+  integrations/             claude-code (skills, bloc CLAUDE.md), ci (modèles de pipeline)
+  tools/                    moteur engstd
+  project/                  modèle du profil projet
+  CLAUDE.md                 règles d'ingénierie pour les projets adoptants
+.claude/skills/             skills Claude Code (12 distribuées + standards-maintenance, interne)
+scripts/                    install.sh, install.ps1, empreintes des fichiers 1.x
+docs/                       architecture, diagnostic, migration, versionnage (non installé)
+tests/                      tests automatisés et projets de démonstration (non installé)
+```
 
-| Skill | Usage | Quand l'invoquer |
-|---|---|---|
-| `spring-boot-baseline` | Implémenter du backend Java/Spring Boot conforme au framework | Avant/pendant l'écriture de code backend |
-| `angular-baseline` | Implémenter du frontend Angular/TypeScript conforme au framework | Avant/pendant l'écriture de code frontend |
-| `code-review` | Revue indépendante d'une diff ou d'une feature | Avant de merger une PR |
-| `security-audit` | Audit de sécurité indépendant (ASVS, matrice d'autorisation) | Avant de merger du code sensible, avant une release |
-| `architecture-review` | Challenger un choix d'architecture (monolithe, microservices, hexagonal…) | Avant une décision structurante, pour produire une ADR |
-| `full-audit` | Audit complet de l'état actuel du projet (backend et/ou frontend, selon ce qui existe), rapport consolidé unique | Après installation sur un projet, ou périodiquement, pas pour une diff précise |
-| `release-readiness` | Verdict GO / GO WITH CONDITIONS / NO-GO sur un commit précis | Avant une mise en production |
-| `remediate-findings` | Corriger un finding d'audit identifié, avec test de non-régression | Après un audit, sur un finding explicitement choisi |
-
-Les deux premières **écrivent du code** ; les cinq suivantes **challengent** du code déjà écrit et ne corrigent rien sans demande explicite. Ne jamais utiliser une skill d'audit pour s'auto-approuver : l'agent qui implémente ne doit pas être le seul à relire son propre travail avant une release.
-
-## Comment les utiliser (pour qui découvre le framework)
-
-1. **Prérequis** : le dépôt cible utilise Claude Code, et le framework y a été installé (voir "Installation détaillée" ci-dessus).
-2. **Invocation** : dans Claude Code, tapez le nom de la skill en slash command, par exemple `/code-review` ou `/security-audit`. Claude charge alors les instructions de la skill et les suit pour la tâche en cours. Vous pouvez aussi demander en langage naturel ("fais une revue de sécurité de ce module") — Claude choisit la skill correspondante si le contexte le permet, mais la commande explicite est plus fiable.
-3. **Donner le périmètre** : précisez toujours sur quoi la skill doit travailler (un fichier, un module, une diff, "le backend en entier"). Une skill d'audit sans périmètre clair produira une revue trop large ou incomplète.
-4. **Lire le rapport, pas juste le verdict** : chaque skill d'audit distingue les constats confirmés des hypothèses, et marque explicitement `NOT RUN` ce qui n'a pas pu être vérifié (pas d'environnement de test, pas d'accès). Un `NOT RUN` n'est jamais un `PASS` — il faut lever ces points avant une décision finale.
-5. **Ne jamais sauter la revue humaine** : ces skills challengent le travail d'un agent, elles ne remplacent pas une approbation humaine sur les décisions de sécurité, de risque ou de mise en production (cf. Principes non négociables).
-6. **Exemple de parcours** pour une nouvelle feature :
-   `spring-boot-baseline`/`angular-baseline` (implémenter) → `code-review` (revue indépendante) → `security-audit` si le changement touche l'authentification/autorisation/données sensibles → corriger les findings choisis avec `remediate-findings` → `release-readiness` avant la mise en production.
-7. **Juste après l'installation sur un projet**, ou pour faire un état des lieux périodique (pas lié à une PR précise) : invoquez `full-audit`. Elle détecte seule ce qui existe (backend et/ou frontend), applique les checklists correspondantes, et produit un seul rapport consolidé dans `audits/<date-heure>-full-audit.md` du projet audité (l'heure dans le nom évite qu'une seconde exécution le même jour écrase le rapport précédent).
-8. **Compléter avant de faire confiance** : l'installation détecte seule les versions techniques, mais les champs métier/sécurité de `engineering-framework/project/project-profile.yml` restent `REPLACE_ME` — les remplir est la première chose à faire, pas une option, car les skills s'appuient dessus pour calibrer leurs exigences.
-
-## Cycle recommandé
-Planifier → concevoir → implémenter → vérifier automatiquement → revue indépendante → corriger → re-vérifier → accepter les risques résiduels → livrer → surveiller.
+Contribuer : [`CONTRIBUTING.md`](CONTRIBUTING.md). Signaler une vulnérabilité : [`SECURITY.md`](SECURITY.md).
+Historique : [`CHANGELOG.md`](CHANGELOG.md). Licence : [MIT](LICENSE).
 
 ## Limites
-Ce framework ne remplace pas un pentest spécialisé, une revue juridique/réglementaire, une analyse de menace propre au métier, ni une validation humaine des exigences. Les outils automatisés ne détectent pas toutes les vulnérabilités.
+
+Ce framework ne remplace ni un test d'intrusion, ni une revue juridique ou réglementaire, ni une analyse de menace
+propre au métier, ni une validation humaine des exigences. Les outils automatisés ne détectent pas toutes les
+vulnérabilités ; les fitness functions intégrées analysent les imports par motifs textuels, sans compilation.

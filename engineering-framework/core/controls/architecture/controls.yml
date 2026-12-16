@@ -1,0 +1,165 @@
+schema_version: 1
+controls:
+  - id: ARC-BOUND-001
+    title: Frontières de modules explicites et vérifiées
+    description: Les modules ou contextes métier ont des frontières déclarées, et les dépendances entre eux respectent les règles définies.
+    domain: architecture
+    severity: high
+    applicability: {level: baseline, components: [backend, frontend]}
+    requirement: Les modules et leurs dépendances autorisées sont déclarés ; une vérification automatique (fitness function) échoue en cas de dépendance interdite.
+    verification:
+      mode: automated_and_manual
+      method: Exécuter les règles d'architecture du projet (`engstd fitness`, ArchUnit, Spring Modulith, dependency-cruiser) et revoir leur pertinence.
+      expected_evidence: [fitness_report, architecture_rules]
+      checks: [core.architecture.fitness]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Déclarer les modules et leurs dépendances autorisées dans `project/architecture-rules.yml` (ou un outil dédié) et l'exécuter en CI.
+    status: implemented
+    since: 2.0.0
+
+  - id: ARC-DEP-001
+    title: Absence de dépendances circulaires entre modules
+    description: Le graphe de dépendances entre modules est acyclique.
+    domain: architecture
+    severity: medium
+    applicability: {level: baseline, components: [backend, frontend]}
+    requirement: Aucun cycle de dépendances entre modules déclarés.
+    verification:
+      mode: automated
+      method: Détection de cycles par `engstd fitness` (règle `no_cycles`) ou par l'outil d'architecture du projet.
+      expected_evidence: [fitness_report]
+      checks: [core.architecture.fitness]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Casser le cycle en extrayant l'abstraction partagée, en inversant la dépendance ou en publiant un événement.
+    status: implemented
+    since: 2.0.0
+
+  - id: ARC-LAYER-001
+    title: Logique métier dans le domaine, dépendances orientées vers l'intérieur
+    description: Contrôleurs et composants d'interface ne portent pas de règles métier ; le domaine ne dépend pas de l'infrastructure.
+    domain: architecture
+    severity: high
+    applicability: {level: baseline, components: [backend, frontend]}
+    requirement: >-
+      Couche d'entrée (HTTP, UI) limitée au mapping et à la validation ; orchestration et transactions dans la couche
+      application ; règles dans le domaine ; infrastructure derrière des abstractions aux frontières.
+    verification:
+      mode: automated_and_manual
+      method: Règles de couches exécutables lorsque déclarées ; revue du placement des changements.
+      expected_evidence: [fitness_report, code_review_trace]
+      checks: [core.architecture.fitness]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Déplacer la logique vers la couche appropriée et ajouter une règle `forbidden` du domaine vers l'infrastructure.
+    status: implemented
+    since: 2.0.0
+
+  - id: ARC-DATA-001
+    title: Propriété des données par module ou service
+    description: Un module ou service n'accède pas directement aux tables ou dépôts appartenant à un autre.
+    domain: architecture
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: Chaque ensemble de données a un propriétaire unique ; les autres y accèdent par son API ou ses événements.
+    verification:
+      mode: automated_and_manual
+      method: Revue des accès aux dépôts et tables ; règle `forbidden` entre modules sur les paquets de persistance.
+      expected_evidence: [fitness_report, code_review_trace]
+      checks: [core.architecture.fitness]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Exposer une API ou des événements au niveau du module propriétaire et retirer les accès directs.
+    status: implemented
+    since: 2.0.0
+
+  - id: ARC-CONTRACT-001
+    title: Contrats d'API et d'événements explicites, séparés de la persistance
+    description: Les contrats échangés sont définis explicitement, versionnés et indépendants des modèles de persistance.
+    domain: architecture
+    severity: high
+    applicability: {level: baseline, components: [backend]}
+    requirement: DTO ou schémas dédiés ; compatibilité ascendante ou versionnement explicite ; inventaire des API exposées tenu à jour.
+    verification:
+      mode: manual
+      method: Vérifier la séparation DTO/entités, la description des contrats (OpenAPI, AsyncAPI, schémas) et la politique de versionnement.
+      expected_evidence: [api_contract, code_review_trace]
+    references:
+      - {source: OWASP-API-TOP10-2023, id: "API9:2023"}
+      - {source: ISO-IEC-25010-2023, id: compatibility}
+    remediation: Introduire des DTO, publier le contrat et définir la politique de compatibilité.
+    status: implemented
+    since: 2.0.0
+
+  - id: ARC-ADR-001
+    title: Décisions structurantes enregistrées dans des ADR
+    description: Les choix d'architecture, de persistance, d'authentification, de messagerie, de cache, de versionnement d'API et de déploiement sont documentés.
+    domain: architecture
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Une ADR (modèle `core/templates/adr.md`) par décision structurante, avec options écartées, implications de sécurité et d'exploitation, responsable et déclencheur de révision.
+    verification:
+      mode: manual
+      method: Vérifier la présence d'ADR pour les décisions structurantes visibles dans le code et la configuration.
+      expected_evidence: [adr_documents]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.2}
+    remediation: Rédiger rétroactivement les ADR manquantes pour les décisions en vigueur.
+    status: implemented
+    since: 2.0.0
+
+  - id: ARC-DESIGN-001
+    title: Principes de conception objet appliqués à bon escient
+    description: Responsabilité unique, inversion de dépendances aux frontières, interfaces ciblées, composition plutôt qu'héritage.
+    domain: architecture
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: >-
+      Une classe ou un service change pour une seule raison ; le domaine n'instancie pas l'infrastructure ;
+      les interfaces exposent ce dont l'appelant a besoin ; l'héritage reflète une vraie relation « est-un » ;
+      aucune abstraction n'est ajoutée sans besoin réel.
+    verification:
+      mode: manual
+      method: Revue des unités modifiées, en ne signalant que les cas ayant une conséquence concrète (testabilité, sûreté des évolutions).
+      expected_evidence: [code_review_trace]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Scinder les responsabilités, injecter les collaborateurs, réduire les interfaces, remplacer l'héritage de partage de code par de la composition.
+    status: implemented
+    since: 2.0.0
+
+  - id: ARC-SIMPLE-001
+    title: Complexité architecturale justifiée
+    description: Le style d'architecture retenu est justifié face à des alternatives plus simples.
+    domain: architecture
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Le choix (monolithe, modulaire, microservices, serverless, hybride) est justifié par des besoins mesurables (déploiement, échelle, organisation) et documenté.
+    verification:
+      mode: manual
+      method: Confronter le style déclaré dans le profil et l'ADR aux besoins réels et aux coûts d'exploitation.
+      expected_evidence: [adr_documents, project_profile]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.1}
+    remediation: Documenter la justification ou planifier une simplification.
+    status: implemented
+    since: 2.0.0
+
+  - id: ARC-NAME-001
+    title: Conventions de nommage et d'organisation par rôle
+    description: Les fichiers et types suivent des conventions qui rendent leur rôle et leur module identifiables.
+    domain: architecture
+    severity: low
+    applicability: {level: baseline, components: [any]}
+    requirement: Conventions de nommage déclarées et, lorsque possible, vérifiées automatiquement (règle `naming`).
+    verification:
+      mode: automated_and_manual
+      method: Règles `naming` de `engstd fitness` ou outil équivalent ; revue des écarts.
+      expected_evidence: [fitness_report]
+      checks: [core.architecture.fitness]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Documenter les conventions et ajouter une règle `naming`.
+    status: implemented
+    since: 2.0.0

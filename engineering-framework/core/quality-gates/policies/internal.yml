@@ -1,0 +1,17 @@
+# Politique pour projets internes à faible risque (outil interne, données non sensibles, pas d'exposition).
+schema_version: 1
+id: internal
+title: Politique projet interne
+description: >-
+  Bloque les échecs critiques et élevés, mais n'exige de preuve que pour les contrôles critiques.
+  Exceptions admises jusqu'à 180 jours. Ne pas utiliser pour une application exposée ou sensible.
+block_on_severity: [critical, high]
+evidence_required_severity: [critical]
+findings:
+  min_confidence_to_block: medium
+exceptions:
+  max_duration_days: 180
+  allowed_severities: [critical, high, medium, low, info]
+  require_approver: true
+release:
+  require_human_approval: true

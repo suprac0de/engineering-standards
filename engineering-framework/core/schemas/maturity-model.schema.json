@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Modèle de maturité",
+  "type": "object",
+  "required": ["schema_version", "domains", "severity_weights", "status_credit", "evidence_quality_factor", "caps", "minimum_coverage", "levels", "disclaimer"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "description": {"type": "string"},
+    "domains": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["id", "title"], "properties": {"id": {"type": "string"}, "title": {"type": "string"}}}},
+    "severity_weights": {"type": "object", "required": ["critical", "high", "medium", "low", "info"], "additionalProperties": {"type": "number", "minimum": 0}},
+    "status_credit": {"type": "object", "required": ["PASS", "WARNING", "FAIL", "NOT_RUN", "ERROR"], "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}},
+    "evidence_quality_factor": {"type": "object", "required": ["strong", "moderate", "weak"], "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}},
+    "caps": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["severity", "statuses", "domain_cap", "global_cap", "explanation"], "additionalProperties": false,
+        "properties": {
+          "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+          "statuses": {"type": "array", "items": {"enum": ["FAIL", "NOT_RUN", "ERROR", "WARNING"]}},
+          "domain_cap": {"type": "number"},
+          "global_cap": {"type": "number"},
+          "explanation": {"type": "string"}
+        }
+      }
+    },
+    "minimum_coverage": {"type": "number", "minimum": 0, "maximum": 1},
+    "levels": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["min_score", "level", "label"], "properties": {"min_score": {"type": "number"}, "level": {"type": "integer"}, "label": {"type": "string"}}}},
+    "disclaimer": {"type": "string", "minLength": 10}
+  }
+}

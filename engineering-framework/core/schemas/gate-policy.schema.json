@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Politique de quality gate",
+  "type": "object",
+  "required": ["schema_version", "id", "title", "description", "block_on_severity", "evidence_required_severity", "findings", "exceptions", "release"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "title": {"type": "string"},
+    "description": {"type": "string"},
+    "block_on_severity": {"$ref": "#/$defs/sevList"},
+    "evidence_required_severity": {"$ref": "#/$defs/sevList"},
+    "findings": {
+      "type": "object", "required": ["min_confidence_to_block"], "additionalProperties": false,
+      "properties": {"min_confidence_to_block": {"enum": ["high", "medium", "low"]}}
+    },
+    "exceptions": {
+      "type": "object", "required": ["max_duration_days", "allowed_severities", "require_approver"], "additionalProperties": false,
+      "properties": {
+        "max_duration_days": {"type": "integer", "minimum": 1, "maximum": 366},
+        "allowed_severities": {"type": "array", "items": {"enum": ["critical", "high", "medium", "low", "info"]}},
+        "require_approver": {"type": "boolean"}
+      }
+    },
+    "release": {
+      "type": "object", "required": ["require_human_approval"], "additionalProperties": false,
+      "properties": {"require_human_approval": {"type": "boolean"}}
+    }
+  },
+  "$defs": {
+    "sevList": {"type": "array", "uniqueItems": true, "items": {"enum": ["critical", "high", "medium", "low", "info"]}}
+  }
+}

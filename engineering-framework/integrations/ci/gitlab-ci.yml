@@ -1,0 +1,84 @@
+# Modèle engineering-standards pour GitLab CI : quality gate du framework dans un projet.
+#
+# À recopier dans le .gitlab-ci.yml du projet, ou à inclure depuis un fichier versionné du projet
+# (include: local), voir integrations/ci/README.md.
+# Prérequis : framework installé depuis une version publiée avec --track-project-config, et le dossier
+# engineering-framework/project/ (profil, verrou framework.lock, exceptions) versionné.
+#
+# Même logique que github-actions.yml : framework récupéré à la version et au commit du verrou, PyYAML installé
+# avec empreintes vérifiées, aucun secret requis, aucune variable CI interpolée dans un script sans guillemets.
+# Le SARIF n'est pas exploité par GitLab Free : les rapports (Markdown, JSON, SARIF) sont conservés en artefacts.
+#
+# Image : python 3.13 sur Debian trixie (contient git et bash), épinglée par empreinte (index multi-architecture,
+# vérifié le 2026-12-04 sur Docker Hub). Pour exécuter les checks Maven, Gradle ou npm, utiliser à la place l'image
+# de build du projet (Python >= 3.9, git et bash requis) : sans la chaîne de build, ces checks sont NOT_RUN.
+
+variables:
+  ENGSTD_REPO_URL: https://github.com/suprac0de/engineering-standards.git
+  # true : un verdict INSUFFICIENT_EVIDENCE (preuves manquantes) ne bloque pas, pendant l'adoption seulement.
+  # Il reste signalé dans le journal et dans le rapport ; NO_GO bloque toujours.
+  ENGSTD_ALLOW_INSUFFICIENT_EVIDENCE: "false"
+
+engineering-standards:
+  stage: test
+  image: python:3.13-trixie@sha256:0bb0e853c470a5226d6c32322c4acf37db1d13ec430f053b1967fa1b29e8210c
+  timeout: 30m
+  interruptible: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+  variables:
+    PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    PIP_ROOT_USER_ACTION: ignore
+  script:
+    # 1. Lire la version verrouillée du framework.
+    - |
+      set -euo pipefail
+      lock=engineering-framework/project/framework.lock
+      if [ ! -f "$lock" ]; then
+        echo "Erreur : $lock absent : installer le framework avec --track-project-config et versionner engineering-framework/project/" >&2
+        exit 2
+      fi
+      field() { sed -n "s/^$1:[[:space:]]*\"\{0,1\}\([^\"]*\)\"\{0,1\}[[:space:]]*$/\1/p" "$lock" | head -n 1; }
+      FRAMEWORK_REF=$(field ref)
+      FRAMEWORK_COMMIT=$(field commit)
+      if ! printf '%s' "$FRAMEWORK_REF" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+        echo "Erreur : $lock doit désigner une version publiée (ref vX.Y.Z) ; trouvé : $FRAMEWORK_REF" >&2
+        exit 2
+      fi
+      if ! printf '%s' "$FRAMEWORK_COMMIT" | grep -Eq '^[0-9a-f]{40}$'; then
+        echo "Erreur : $lock : commit absent ou invalide" >&2
+        exit 2
+      fi
+      echo "Framework verrouillé : $FRAMEWORK_REF ($FRAMEWORK_COMMIT)"
+    # 2. Récupérer le framework au commit verrouillé et vérifier que le tag n'a pas été déplacé.
+    - |
+      ENGSTD_SRC=$(mktemp -d)
+      git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$FRAMEWORK_REF" -- "$ENGSTD_REPO_URL" "$ENGSTD_SRC/engstd"
+      actual=$(git -C "$ENGSTD_SRC/engstd" rev-parse HEAD)
+      if [ "$actual" != "$FRAMEWORK_COMMIT" ]; then
+        echo "Erreur : le tag $FRAMEWORK_REF pointe vers $actual alors que le verrou indique $FRAMEWORK_COMMIT" >&2
+        exit 1
+      fi
+    # 3. Installer le framework (version du verrou, commit vérifié une seconde fois par l'installateur).
+    - ENGSTD_INSTALL_REPO_URL="$ENGSTD_REPO_URL" bash "$ENGSTD_SRC/engstd/scripts/install.sh" --expected-commit "$FRAMEWORK_COMMIT" "$CI_PROJECT_DIR"
+    # 4. Installer PyYAML (version et empreintes épinglées).
+    - python -m pip install --no-deps --require-hashes -r engineering-framework/tools/requirements-ci.txt
+    # 5. Quality gate.
+    - |
+      set +e
+      python engineering-framework/tools/engstd.py gate --out engstd-reports
+      code=$?
+      set -e
+      if [ "$code" -eq 3 ] && [ "$ENGSTD_ALLOW_INSUFFICIENT_EVIDENCE" = "true" ]; then
+        echo "Attention : verdict INSUFFICIENT_EVIDENCE toléré (ENGSTD_ALLOW_INSUFFICIENT_EVIDENCE=true) : preuves à compléter"
+        exit 0
+      fi
+      exit "$code"
+  artifacts:
+    name: engineering-standards-reports
+    when: always
+    paths:
+      - engstd-reports/
+    expire_in: 30 days

@@ -1,0 +1,31 @@
+# CI du dépôt engineering-standards sur GitLab : mêmes vérifications que .github/workflows/ci.yml, sous Linux.
+# Image épinglée par empreinte (index multi-architecture python:3.13-trixie, vérifié le 2026-12-04 sur Docker Hub).
+# GIT_DEPTH 0 : historique complet, requis par les empreintes 1.x et par les tests de migration des installateurs.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages: [test]
+
+variables:
+  GIT_DEPTH: "0"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_ROOT_USER_ACTION: ignore
+  PYTHONUTF8: "1"
+
+tests:
+  stage: test
+  image: python:3.13-trixie@sha256:0bb0e853c470a5226d6c32322c4acf37db1d13ec430f053b1967fa1b29e8210c
+  timeout: 60m
+  interruptible: true
+  script:
+    - python -m pip install --no-deps --require-hashes -r engineering-framework/tools/requirements-ci.txt
+    - python engineering-framework/tools/engstd.py validate --strict
+    - python scripts/dev/generate_legacy_checksums.py --check
+    - bash -n scripts/install.sh
+    - cd tests && python -m unittest discover -s . -p "test_*.py" -v

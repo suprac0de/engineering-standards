@@ -1,0 +1,27 @@
+schema_version: 1
+id: serverless
+title: Serverless (fonctions)
+version: 2.0.0
+status: implemented
+control_prefix: SLS
+description: >-
+  Logique exécutée par des fonctions déclenchées par des événements (HTTP, files, stockage, planification)
+  sur une plateforme gérée. Les risques principaux portent sur les permissions de chaque fonction, la confiance
+  accordée aux événements, la livraison multiple et les limites d'exécution.
+when_to_use:
+  - "Charge irrégulière ou événementielle, traitements courts et sans état."
+avoid_when:
+  - "Traitements longs, état en mémoire, latence de démarrage inacceptable ou dépendance forte à un fournisseur non souhaitée."
+controls_files: [controls/controls.yml]
+fitness_functions:
+  - id: function-permissions
+    description: Chaque fonction a un rôle propre ; aucune politique avec caractères génériques sur les actions ou ressources.
+    controls: [SLS-IAM-001]
+    automation: external-tool
+    tools: [Trivy (config), Checkov, cfn-lint]
+  - id: function-limits
+    description: Délai d'exécution, mémoire et concurrence déclarés pour chaque fonction dans l'IaC.
+    controls: [SLS-LIMITS-001]
+    automation: manual
+limitations:
+  - "Aucun pack de plateforme (AWS Lambda, Azure Functions, Google Cloud Functions) n'est fourni : les contrôles sont génériques et se vérifient par revue de l'IaC."

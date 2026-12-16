@@ -1,0 +1,33 @@
+schema_version: 1
+id: microservices
+title: Microservices
+version: 2.0.0
+status: implemented
+control_prefix: MSVC
+description: >-
+  Plusieurs services déployés indépendamment, chacun propriétaire de ses données, qui communiquent par
+  API ou messages. Le coût des systèmes distribués (réseau, cohérence, observabilité, sécurité inter-services)
+  doit être justifié par un besoin réel d'indépendance.
+when_to_use:
+  - "Des équipes distinctes doivent livrer et mettre à l'échelle des parties du système indépendamment."
+  - "Des parties du système ont des exigences de disponibilité, de charge ou de sécurité nettement différentes."
+avoid_when:
+  - "Une seule équipe, un domaine encore instable, ou une maturité opérationnelle (CI/CD, observabilité) insuffisante."
+controls_files: [controls/controls.yml]
+fitness_functions:
+  - id: no-shared-database
+    description: Aucun service n'utilise les identifiants de connexion ou le schéma de base d'un autre service.
+    controls: [MSVC-DATA-001]
+    automation: manual
+  - id: contract-compatibility
+    description: Les changements de contrat sont vérifiés par des tests de contrat ou une comparaison de schémas avant publication.
+    controls: [MSVC-CONTRACT-001]
+    automation: external-tool
+    tools: [Spring Cloud Contract, Pact, openapi-diff]
+  - id: client-timeouts
+    description: Chaque client HTTP ou de messagerie déclare un délai et une politique de tentatives bornée.
+    controls: [MSVC-RESIL-001]
+    automation: manual
+limitations:
+  - "Le moteur analyse un dépôt à la fois : la cohérence entre services de dépôts différents (contrats, versions) n'est pas vérifiée automatiquement."
+  - "Les contrôles d'architecture se vérifient surtout par revue et par les outils externes du projet."

@@ -1,0 +1,9 @@
+# Artefacts Python du moteur et des tests
+__pycache__/
+*.pyc
+# Rapports produits localement en exécutant le moteur sur le dépôt ou ses démos
+/audits/
+tests/fixtures/*/audits/
+# Artefacts d'une exécution de Gradle ou d'un autre outil de build sur les démos
+tests/fixtures/*/.gradle/
+tests/fixtures/*/build/

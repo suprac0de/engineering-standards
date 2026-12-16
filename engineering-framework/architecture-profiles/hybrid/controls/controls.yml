@@ -1,0 +1,59 @@
+schema_version: 1
+controls:
+  - id: HYB-MAP-001
+    title: Carte des contextes et style de chaque partie
+    description: Chaque contexte délimité est nommé, avec son style d'architecture et la raison de ce choix.
+    domain: architecture
+    severity: medium
+    applicability: {level: baseline, components: [any], architectures: [hybrid]}
+    requirement: >-
+      Un document ou un ADR liste les contextes délimités, le style de chacun (module, service, fonction), son
+      propriétaire et la justification ; un nouveau contexte ou un changement de style met ce document à jour.
+    verification:
+      mode: manual
+      method: Comparer la carte déclarée avec les unités de déploiement et les modules réellement présents.
+      expected_evidence: [adr_documents]
+    references:
+      - {source: OWASP-CHEATSHEETS, id: Microservices_based_Security_Arch_Doc_Cheat_Sheet}
+    remediation: Rédiger la carte des contextes et l'ADR associé.
+    refines: [ARC-ADR-001, ARC-SIMPLE-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: HYB-BOUNDARY-001
+    title: Frontières explicites entre parties de styles différents
+    description: Les parties monolithiques et distribuées ne communiquent que par contrats, jamais par la base de données de l'autre.
+    domain: architecture
+    severity: high
+    applicability: {level: baseline, components: [backend], architectures: [hybrid]}
+    requirement: >-
+      Toute communication entre une partie monolithique et une partie extraite passe par une API ou des événements
+      contractualisés ; aucune partie ne lit ni n'écrit les tables d'une autre.
+    verification:
+      mode: manual
+      method: Recenser les échanges entre parties et vérifier les identifiants de connexion à la base de chaque unité de déploiement.
+      expected_evidence: [api_contract, deployment_configuration]
+    references:
+      - {source: ISO-IEC-25010-2023, id: compatibility}
+    remediation: Remplacer les accès directs par une API ou des événements, puis retirer les droits sur les tables étrangères.
+    refines: [ARC-CONTRACT-001, ARC-DATA-001]
+    status: implemented
+    since: 2.0.0
+
+  - id: HYB-TRANS-001
+    title: Trajectoire de transition documentée
+    description: Si l'hybride est transitoire (extraction en cours), l'état cible, les étapes et le critère de fin sont connus.
+    domain: architecture
+    severity: low
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [any], architectures: [hybrid]}
+    requirement: L'état cible, les étapes restantes, le critère d'achèvement et le plan de retour arrière de chaque extraction sont documentés.
+    verification:
+      mode: manual
+      method: Lire la feuille de route de l'extraction et vérifier qu'elle correspond à l'état observé.
+      expected_evidence: [adr_documents, rollback_plan]
+    references:
+      - {source: ISO-IEC-25010-2023, id: flexibility}
+    remediation: Documenter la trajectoire dans un ADR, ou déclarer l'hybride comme état cible si c'en est un.
+    refines: [ARC-ADR-001]
+    status: implemented
+    since: 2.0.0

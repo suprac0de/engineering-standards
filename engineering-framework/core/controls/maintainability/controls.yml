@@ -1,0 +1,71 @@
+schema_version: 1
+controls:
+  - id: MNT-VERSION-001
+    title: Versions de plateforme et de frameworks supportées
+    description: Les langages, frameworks et environnements d'exécution utilisés reçoivent encore des correctifs de sécurité.
+    domain: maintainability
+    severity: high
+    applicability: {level: baseline, components: [any]}
+    requirement: Versions consignées dans le profil projet ; aucune version en fin de support sans plan de migration daté.
+    verification:
+      mode: manual
+      method: Comparer les versions détectées (`engstd detect`) aux calendriers de support officiels.
+      expected_evidence: [detection_report, support_calendar]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V15.1.1}
+      - {source: CWE, id: CWE-1104}
+    remediation: Planifier la montée de version avec une date cible ; enregistrer une exception en attendant.
+    status: implemented
+    since: 2.0.0
+
+  - id: MNT-DEPS-001
+    title: Dépendances maîtrisées et justifiées
+    description: Les dépendances sont verrouillées, maintenues, et aucune n'est ajoutée ou remplacée sans justification.
+    domain: maintainability
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Fichier de verrouillage ou wrapper versionné ; nouvelle dépendance justifiée (besoin, maintenance, licence) ; pas de doublon fonctionnel.
+    verification:
+      mode: manual
+      method: Revoir les changements de dépendances et l'état de maintenance des dépendances ajoutées.
+      expected_evidence: [dependency_manifest, code_review_trace]
+    references:
+      - {source: NIST-SSDF-1.1, id: PW.4}
+      - {source: OWASP-ASVS-5.0.0, id: V15.2.4}
+    remediation: Verrouiller les versions, retirer les doublons, documenter le choix des nouvelles dépendances.
+    status: implemented
+    since: 2.0.0
+
+  - id: MNT-CONSIST-001
+    title: Cohérence avec les conventions existantes
+    description: Un changement suit les patterns déjà établis du projet au lieu d'en introduire un second concurrent.
+    domain: maintainability
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: Pas de second mécanisme pour un même besoin (erreurs, état, configuration, journalisation, utilitaire monétaire…) sans ADR de transition.
+    verification:
+      mode: manual
+      method: Revue du changement au regard des patterns existants du module.
+      expected_evidence: [code_review_trace]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Réutiliser le mécanisme existant ou documenter la migration dans une ADR.
+    status: implemented
+    since: 2.0.0
+
+  - id: MNT-DEBT-001
+    title: Dette technique visible et suivie
+    description: La dette connue (contournements, exceptions, tests désactivés) est inventoriée avec propriétaire et échéance.
+    domain: maintainability
+    severity: low
+    applicability: {level: baseline, components: [any]}
+    requirement: Chaque contournement, test désactivé ou exception a un ticket, un propriétaire et une échéance.
+    verification:
+      mode: manual
+      method: Rechercher contournements, tests désactivés et TODO, et vérifier leur suivi.
+      expected_evidence: [issue_tracker_records]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Créer les tickets manquants et les prioriser.
+    status: implemented
+    since: 2.0.0

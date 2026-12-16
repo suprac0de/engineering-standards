@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Validations humaines enregistrées",
+  "description": "Le moteur ne crée jamais d'approbation : ce fichier est rempli par les personnes habilitées.",
+  "type": "object",
+  "required": ["schema_version", "approvals"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "approvals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["role", "name", "date", "decision", "scope"],
+        "additionalProperties": false,
+        "properties": {
+          "role": {"enum": ["release_approver", "security_approver", "technical_owner", "business_owner", "risk_owner"]},
+          "name": {"type": "string", "minLength": 2},
+          "date": {"type": "string", "format": "date"},
+          "decision": {"enum": ["approved", "approved_with_conditions", "rejected"]},
+          "scope": {"type": "string", "minLength": 3},
+          "commit": {"type": "string"},
+          "notes": {"type": "string"}
+        }
+      }
+    }
+  }
+}

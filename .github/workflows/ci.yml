@@ -1,0 +1,102 @@
+# CI du dépôt engineering-standards : tests du moteur, du catalogue, des installateurs et des modèles de CI.
+#
+# Sécurité : jeton en lecture seule, actions épinglées par SHA de commit (vérifiés le 2026-12-04 par git ls-remote ;
+# mises à jour proposées par Dependabot), persist-credentials: false, aucune expression ${{ }} dans un script,
+# PyYAML installé avec empreintes vérifiées, aucun secret.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+        python: ["3.13"]
+        include:
+          # Version minimale annoncée par le moteur (Python 3.9, par exemple celui de RHEL 9).
+          - os: ubuntu-24.04
+            python: "3.9"
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Récupérer le dépôt (historique complet, requis par les empreintes 1.x)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Préparer Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Installer PyYAML (version et empreintes épinglées)
+        run: python -m pip install --disable-pip-version-check --no-deps --require-hashes -r engineering-framework/tools/requirements-ci.txt
+
+      - name: Valider le catalogue, les packs, les profils et les politiques
+        run: python engineering-framework/tools/engstd.py validate --strict
+
+      - name: Vérifier les empreintes des fichiers 1.x
+        run: python scripts/dev/generate_legacy_checksums.py --check
+
+      - name: Syntaxe de install.sh
+        run: bash -n scripts/install.sh
+
+      - name: Analyse de install.sh (shellcheck)
+        if: runner.os == 'Linux'
+        run: shellcheck --version && shellcheck scripts/install.sh
+
+      - name: Syntaxe de install.ps1 (PowerShell 7)
+        shell: pwsh
+        run: |
+          $tokens = $null; $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/install.ps1", [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Output "::error::$($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }
+
+      - name: Syntaxe de install.ps1 (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $tokens = $null; $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/install.ps1", [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Output "::error::$($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }
+
+      - name: Désigner Git Bash pour les tests de install.sh (Windows)
+        if: runner.os == 'Windows'
+        run: echo 'ENGSTD_TEST_BASH=C:\Program Files\Git\bin\bash.exe' >>"$GITHUB_ENV"
+
+      - name: Désigner le bash 3.2 du système pour les tests de install.sh (macOS)
+        if: runner.os == 'macOS'
+        run: /bin/bash --version | head -n 1 && echo 'ENGSTD_TEST_BASH=/bin/bash' >>"$GITHUB_ENV"
+
+      - name: Tests
+        working-directory: tests
+        run: python -m unittest discover -s . -p "test_*.py" -v
+
+      - name: Tests de install.ps1 sous Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        working-directory: tests
+        env:
+          ENGSTD_TEST_POWERSHELL: powershell
+        run: python -m unittest test_installer_ps1 -v

@@ -1,0 +1,17 @@
+# Politique par défaut : applications de risque modéré ou élevé.
+schema_version: 1
+id: default
+title: Politique par défaut
+description: >-
+  Bloque tout échec critique ou élevé. Exige des preuves pour les contrôles et checks critiques et élevés :
+  s'ils ne sont pas exécutés, le verdict est INSUFFICIENT_EVIDENCE.
+block_on_severity: [critical, high]
+evidence_required_severity: [critical, high]
+findings:
+  min_confidence_to_block: medium
+exceptions:
+  max_duration_days: 90
+  allowed_severities: [critical, high, medium, low, info]
+  require_approver: true
+release:
+  require_human_approval: true

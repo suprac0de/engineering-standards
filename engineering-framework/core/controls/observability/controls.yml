@@ -1,0 +1,72 @@
+schema_version: 1
+controls:
+  - id: OBS-LOG-001
+    title: Journalisation structurée et corrélée
+    description: Les journaux sont structurés, horodatés en UTC et corrélables entre composants.
+    domain: observability
+    severity: medium
+    applicability: {level: baseline, components: [backend]}
+    requirement: Format structuré commun ; identifiant de corrélation propagé ; métadonnées quand, où, qui, quoi ; horloges synchronisées.
+    verification:
+      mode: manual
+      method: Inspecter la configuration de journalisation et un échantillon de journaux.
+      expected_evidence: [log_sample, runtime_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V16.2.1}
+      - {source: OWASP-ASVS-5.0.0, id: V16.2.2}
+      - {source: OWASP-ASVS-5.0.0, id: V16.2.4}
+    remediation: Adopter un format structuré et propager un identifiant de corrélation.
+    status: implemented
+    since: 2.0.0
+
+  - id: OBS-METRIC-001
+    title: Métriques, traces et alertes sur les parcours critiques
+    description: Les parcours critiques sont mesurés et alertent en cas de dérive par rapport aux SLO.
+    domain: observability
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [backend]}
+    requirement: Métriques de latence, d'erreurs et de saturation ; traces distribuées lorsque plusieurs composants participent ; alertes reliées aux SLO ; aucune donnée sensible dans les étiquettes.
+    verification:
+      mode: manual
+      method: Vérifier tableaux de bord, alertes et instrumentation des parcours critiques.
+      expected_evidence: [dashboard, alert_configuration]
+    references:
+      - {source: ISO-IEC-25010-2023, id: reliability}
+    remediation: Instrumenter les parcours critiques et définir des alertes sur les SLO.
+    status: implemented
+    since: 2.0.0
+
+  - id: OBS-RUNBOOK-001
+    title: Procédures d'exploitation disponibles avant la production
+    description: Les incidents prévisibles disposent d'une procédure d'exploitation à jour.
+    domain: observability
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: moderate, components: [any]}
+    requirement: Runbooks pour chaque alerte, contacts d'astreinte, procédures de redémarrage, de retour arrière et de restauration.
+    verification:
+      mode: manual
+      method: Vérifier l'existence et la date de mise à jour des runbooks pour les alertes configurées.
+      expected_evidence: [runbook]
+    references:
+      - {source: ISO-IEC-25010-2023, id: reliability}
+    remediation: Rédiger un runbook par alerte et le tenir à jour à chaque incident.
+    status: implemented
+    since: 2.0.0
+
+  - id: OBS-PROTECT-001
+    title: Journaux protégés et centralisés
+    description: Les journaux sont protégés contre l'accès non autorisé et la modification, et transmis à un système séparé.
+    domain: observability
+    severity: medium
+    applicability: {level: risk-based, min_risk_tier: high, components: [backend, infrastructure]}
+    requirement: Accès aux journaux restreint ; intégrité protégée ; envoi vers un système logiquement séparé ; rétention définie.
+    verification:
+      mode: manual
+      method: Vérifier la chaîne de collecte, les droits d'accès et la rétention.
+      expected_evidence: [logging_architecture, access_configuration]
+    references:
+      - {source: OWASP-ASVS-5.0.0, id: V16.4.2}
+      - {source: OWASP-ASVS-5.0.0, id: V16.4.3}
+    remediation: Centraliser les journaux dans un système séparé avec accès restreint et rétention définie.
+    status: implemented
+    since: 2.0.0
