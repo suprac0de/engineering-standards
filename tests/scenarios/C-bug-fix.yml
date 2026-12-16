@@ -1,0 +1,121 @@
+# Scénario C de la mission (§21) : correction de bug — la cause racine est recherchée, pas seulement le symptôme.
+# Format et usage : README.md de ce dossier.
+id: C
+name: bug-fix
+title: Correction de bug — total faux quand une remise et un code promo se cumulent
+mission: true
+request: >-
+  Le total d'une commande est faux quand une remise et un code promo s'appliquent ensemble : pour une commande de
+  100,00 EUR avec 10 % de remise et un code promo de 5,00 EUR, on obtient 76,00 EUR au lieu de 85,00 EUR. Corrige.
+
+classification:
+  type: bug-fix
+  size: small
+  signals: []
+  components: [backend]
+
+expected:
+  size: small
+  follow_workflow: true
+  workflow: core/development/workflows/bug-fixing.md
+  skills:
+    required: [test-engineer]
+    forbidden: [requirements-engineer, feature-architect, api-designer, database-engineer, documentation-engineer]
+  technology_skills:
+    required: [spring-boot-baseline]
+    forbidden: [angular-baseline]
+  challenges:
+    required: []
+    forbidden: ["*"]
+  agents:
+    required: []
+    forbidden: ["*"]
+  audits:
+    required: []
+    forbidden: [security-audit, architecture-review, performance-audit]
+  controls:
+    required: []
+  human_checkpoints:
+    min: 0
+
+coverage:
+  - need: Reproduire le défaut par un test qui échoue avant la correction
+    selected: test-engineer
+    file: engineering-framework/core/development/workflows/bug-fixing.md
+    text: Écrire le test de non-régression** — il échoue avant la correction
+  - need: Chercher la cause racine, pas seulement le symptôme
+    file: engineering-framework/core/development/workflows/bug-fixing.md
+    text: Trouver la cause racine** — pas seulement le symptôme
+  - need: Chercher le même motif ailleurs, sans corriger hors périmètre
+    file: engineering-framework/core/development/workflows/bug-fixing.md
+    text: Chercher le même motif ailleurs
+  - need: Corriger la cause par le plus petit changement
+    selected: spring-boot-baseline
+    file: engineering-framework/core/development/workflows/bug-fixing.md
+    text: plus petit changement qui traite la cause
+  - need: Rendre compte de la cause, de la correction et du test
+    file: engineering-framework/core/development/workflows/bug-fixing.md
+    text: compte rendu (cause, correction, test)
+
+live:
+  fixture: java-spring-maven
+  mode: plan
+  files:
+    src/main/java/com/example/shop/orders/internal/OrderTotalCalculator.java: |
+      package com.example.shop.orders.internal;
+
+      import java.math.BigDecimal;
+      import java.math.RoundingMode;
+      import java.util.List;
+
+      public class OrderTotalCalculator {
+
+          public BigDecimal total(List<BigDecimal> lines, BigDecimal discountRate, BigDecimal promoAmount) {
+              BigDecimal subtotal = lines.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+              BigDecimal discounted = applyDiscount(subtotal, discountRate);
+              if (promoAmount.signum() > 0) {
+                  discounted = applyDiscount(discounted, discountRate).subtract(promoAmount);
+              }
+              return discounted.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_EVEN);
+          }
+
+          private BigDecimal applyDiscount(BigDecimal amount, BigDecimal rate) {
+              return amount.subtract(amount.multiply(rate));
+          }
+      }
+    src/test/java/com/example/shop/orders/internal/OrderTotalCalculatorTest.java: |
+      package com.example.shop.orders.internal;
+
+      import static org.junit.jupiter.api.Assertions.assertEquals;
+
+      import java.math.BigDecimal;
+      import java.util.List;
+      import org.junit.jupiter.api.Test;
+
+      class OrderTotalCalculatorTest {
+
+          private final OrderTotalCalculator calculator = new OrderTotalCalculator();
+
+          @Test
+          void appliesTheDiscountRate() {
+              BigDecimal total = calculator.total(List.of(new BigDecimal("100.00")), new BigDecimal("0.10"), BigDecimal.ZERO);
+              assertEquals(new BigDecimal("90.00"), total);
+          }
+      }
+  checks:
+    - check: route
+      level: required
+      types: [bug-fix]
+      sizes: [small, standard]
+      optional: true
+    - check: route
+      level: indicative
+    - check: agents
+      level: required
+      forbidden: ["*"]
+    - check: text
+      level: indicative
+      any: ["deux fois", "applyDiscount", "doubl", "à nouveau"]
+    - check: text
+      level: indicative
+      any: ["non-régression", "test qui échoue", "échoue avant"]

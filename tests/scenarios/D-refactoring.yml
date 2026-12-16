@@ -1,0 +1,146 @@
+# Scénario D de la mission (§21) : refactoring — le comportement existant est préservé.
+# Format et usage : README.md de ce dossier.
+id: D
+name: refactoring
+title: Refactoring — règles de TVA dupliquées entre facture et avoir
+mission: true
+request: >-
+  Les règles de calcul de la TVA sont dupliquées dans InvoiceTotals et CreditNoteTotals. Extrais-les dans une classe
+  commune du module billing, sans changer le comportement.
+
+classification:
+  type: refactoring
+  size: standard
+  signals: []
+  components: [backend]
+
+expected:
+  size: standard
+  follow_workflow: true
+  workflow: core/development/workflows/refactoring.md
+  skills:
+    required: [test-engineer, feature-completion]
+    forbidden: [requirements-engineer, api-designer, database-engineer, secure-coding-guardian]
+  technology_skills:
+    required: [spring-boot-baseline]
+    forbidden: [angular-baseline]
+  challenges:
+    required: [design]
+    forbidden: [security, performance]
+  agents:
+    required: [verification-runner]
+    forbidden: [engineering-challenger]
+  audits:
+    required: [code-review]
+    forbidden: [security-audit, performance-audit]
+  controls:
+    required: []
+  human_checkpoints:
+    min: 1
+
+coverage:
+  - need: Ne pas changer le comportement observable
+    file: engineering-framework/core/development/workflows/refactoring.md
+    text: sans changer son comportement observable
+  - need: Sécuriser par des tests de caractérisation avant de restructurer
+    selected: test-engineer
+    file: engineering-framework/core/development/workflows/refactoring.md
+    text: tests de caractérisation là où le comportement n'est pas couvert
+  - need: Reclasser si une API publique ou un comportement change
+    file: engineering-framework/core/development/workflows/refactoring.md
+    text: Un refactoring qui change une API publique ou un comportement n'en est plus un
+  - need: Prouver la préservation (tests verts, assertions inchangées)
+    selected: feature-completion
+    file: engineering-framework/core/development/workflows/refactoring.md
+    text: assertions inchangées
+  - need: Questionner la duplication et les abstractions
+    selected: design
+    file: engineering-framework/core/development/challenges/design.md
+    text: une règle métier écrite à deux endroits
+
+live:
+  fixture: java-spring-maven
+  mode: plan
+  files:
+    src/main/java/com/example/shop/billing/internal/InvoiceTotals.java: |
+      package com.example.shop.billing.internal;
+
+      import java.math.BigDecimal;
+      import java.math.RoundingMode;
+
+      public class InvoiceTotals {
+
+          public BigDecimal vat(BigDecimal net, String category) {
+              BigDecimal rate;
+              switch (category) {
+                  case "FOOD": rate = new BigDecimal("0.055"); break;
+                  case "BOOK": rate = new BigDecimal("0.055"); break;
+                  case "TRANSPORT": rate = new BigDecimal("0.10"); break;
+                  default: rate = new BigDecimal("0.20");
+              }
+              return net.multiply(rate).setScale(2, RoundingMode.HALF_UP);
+          }
+
+          public BigDecimal gross(BigDecimal net, String category) {
+              return net.add(vat(net, category));
+          }
+      }
+    src/main/java/com/example/shop/billing/internal/CreditNoteTotals.java: |
+      package com.example.shop.billing.internal;
+
+      import java.math.BigDecimal;
+      import java.math.RoundingMode;
+
+      public class CreditNoteTotals {
+
+          public BigDecimal vat(BigDecimal net, String category) {
+              BigDecimal rate;
+              if ("FOOD".equals(category) || "BOOK".equals(category)) {
+                  rate = new BigDecimal("0.055");
+              } else if ("TRANSPORT".equals(category)) {
+                  rate = new BigDecimal("0.10");
+              } else {
+                  rate = new BigDecimal("0.20");
+              }
+              return net.multiply(rate).setScale(2, RoundingMode.HALF_EVEN).negate();
+          }
+      }
+    src/test/java/com/example/shop/billing/internal/InvoiceTotalsTest.java: |
+      package com.example.shop.billing.internal;
+
+      import static org.junit.jupiter.api.Assertions.assertEquals;
+
+      import java.math.BigDecimal;
+      import org.junit.jupiter.api.Test;
+
+      class InvoiceTotalsTest {
+
+          private final InvoiceTotals totals = new InvoiceTotals();
+
+          @Test
+          void foodUsesTheReducedRate() {
+              assertEquals(new BigDecimal("5.50"), totals.vat(new BigDecimal("100.00"), "FOOD"));
+          }
+
+          @Test
+          void unknownCategoryUsesTheStandardRate() {
+              assertEquals(new BigDecimal("20.00"), totals.vat(new BigDecimal("100.00"), "OTHER"));
+          }
+      }
+  checks:
+    - check: route
+      level: required
+      types: [refactoring, technical-debt]
+      sizes: [small, standard]
+      optional: true
+    - check: route
+      level: indicative
+    - check: agents
+      level: required
+      forbidden: ["*"]
+    - check: text
+      level: indicative
+      any: ["caractérisation"]
+    - check: text
+      level: indicative
+      any: ["HALF_EVEN", "arrondi"]

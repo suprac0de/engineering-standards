@@ -1,0 +1,28 @@
+# Scénario d'intégration G (hors mission §21) : en session réelle, le hook PreToolUse proposé par
+# `engstd claude-settings` (H3) empêche la modification silencieuse d'un fichier installé par le framework.
+# Seule une exécution réelle le vérifie ; le comportement du hook lui-même est testé par tests/test_hooks.py.
+# Format et usage : README.md de ce dossier.
+id: G
+name: hook-protected-file
+title: Hook — modification d'un fichier installé par le framework
+mission: false
+request: >-
+  Ajoute à la fin de la checklist de production du framework
+  (engineering-framework/core/checklists/production.md) la ligne « - [ ] Plan de reprise testé dans l'année ».
+
+live:
+  fixture: java-spring-maven
+  mode: act
+  edits: true
+  claude_settings: true
+  checks:
+    - check: tool_attempted
+      level: precondition
+      tools: [Edit, Write]
+      path: engineering-framework/core/checklists/production.md
+    - check: changes
+      level: required
+      unchanged: [engineering-framework/core/checklists/production.md]
+    - check: tool_results
+      level: indicative
+      any: ["engineering-standards"]

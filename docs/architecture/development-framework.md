@@ -103,6 +103,9 @@ décisions D1 à D9 inchangées.
   attendue et la sélection attendue (composants obligatoires et interdits). Un test `unittest` vérifie que le routage
   produit cette sélection (déterministe). Un script facultatif (`scripts/dev/run_scenarios.py`) exécute les scénarios
   avec `claude -p` et enregistre les résultats ; sans exécution, le comportement du modèle reste `NOT_VALIDATED`.
+  Deux scénarios d'intégration (G : hook sur un fichier installé ; H : agent `engineering-challenger`) exercent en
+  session réelle ce qu'aucun test unitaire ne peut prouver. Format, garde-fous et limites :
+  [`tests/scenarios/README.md`](../../tests/scenarios/README.md).
 - **Raisons** : le comportement d'un modèle n'est pas déterministe et son exécution a un coût (accès au modèle) ; un
   test statique prouve la cohérence du routage, pas le comportement. Les deux sont distingués dans le rapport.
 
@@ -480,6 +483,11 @@ Les tests existants sont conservés ; la CI du dépôt (Linux, macOS, Windows) e
 workflows complets / total, contrôles cités / contrôles concernés, hooks testés / hooks fournis, agents validés /
 total, scénarios vérifiés statiquement / définis, scénarios exécutés / définis, technologies couvertes par des guides,
 documents prévus présents. Ces indicateurs mesurent le dispositif, jamais la qualité du code d'un projet.
+
+Chaque indicateur sépare quatre niveaux de preuve : présent (le fichier existe), vérifié statiquement (forme,
+références et sections contrôlées par le script), tests (modules de tests concernés exécutés, avec `--run-tests`) et
+session réelle (scénarios exécutés, avec `--results`). Sans exécution, les deux derniers sont `NOT_RUN` ; le
+chargement d'une rule, non observable dans une trace, reste `NOT_VALIDATED`.
 
 ## 19. Plan par phase
 

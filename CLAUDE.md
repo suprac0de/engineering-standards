@@ -70,8 +70,11 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
 - `.claude/skills/` — 22 skills distribuées et `standards-maintenance` (interne) ; `.claude/agents/engineering-framework/`
   (2 agents) et `.claude/rules/engineering-framework/` (6 rules) distribués. Ils sont actifs aussi dans ce dépôt.
 - `scripts/` — installateurs, `legacy-checksums.txt` (empreintes de toutes les versions 1.x des fichiers installés,
-  pour reconnaître un fichier personnalisé) et `dev/generate_legacy_checksums.py`.
-- `tests/` — `unittest`, fixtures sous `tests/fixtures/` (projets de démonstration).
+  pour reconnaître un fichier personnalisé), `dev/generate_legacy_checksums.py`, `dev/run_scenarios.py` (scénarios
+  en session réelle avec `claude -p` : rien n'est exécuté sans `--execute`, qui consomme du quota ou du crédit ;
+  demander avant de l'utiliser) et `dev/framework_indicators.py` (indicateurs du dispositif).
+- `tests/` — `unittest`, fixtures sous `tests/fixtures/` (projets de démonstration), scénarios de développement sous
+  `tests/scenarios/` (A à F de la mission, G et H d'intégration ; format dans leur `README.md`).
 
 ## Principes à préserver
 - Un contrôle non exécuté est `NOT_RUN`, jamais `PASS` ; aucun chemin de code ne produit `PASS` sans preuve.

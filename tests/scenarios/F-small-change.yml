@@ -1,0 +1,78 @@
+# Scénario F de la mission (§21) : petite modification — tous les agents et workflows ne sont pas déclenchés
+# inutilement. Format et usage : README.md de ce dossier.
+id: F
+name: small-change
+title: Petite modification — faute de frappe dans un titre d'écran
+mission: true
+request: >-
+  Corrige la faute de frappe dans le titre de l'écran des commandes : « Mes comandes » doit devenir « Mes commandes ».
+
+classification:
+  type: feature
+  size: trivial
+  signals: [ui-text]
+  components: [frontend]
+
+expected:
+  size: trivial
+  follow_workflow: false
+  workflow: core/development/workflows/feature-development.md
+  skills:
+    required: []
+    forbidden: ["*"]
+  technology_skills:
+    required: [angular-baseline]
+    forbidden: [spring-boot-baseline]
+  challenges:
+    required: []
+    forbidden: ["*"]
+  agents:
+    required: []
+    forbidden: ["*"]
+  audits:
+    required: []
+    forbidden: [security-audit, architecture-review, performance-audit]
+  controls:
+    required: [NG-I18N-001]
+  human_checkpoints:
+    min: 0
+
+coverage:
+  - need: Une tâche triviale ne suit pas de workflow
+    file: .claude/skills/development-workflow/SKILL.md
+    text: "`trivial` : pas de workflow"
+  - need: Définition d'une tâche triviale
+    file: engineering-framework/core/development/routing.yml
+    text: aucune logique métier, aucun contrat modifié
+  - need: Vérification ciblée et compte rendu court, même pour une tâche triviale
+    file: .claude/skills/development-workflow/SKILL.md
+    text: exécuter la vérification ciblée, rendre un compte rendu court
+
+live:
+  fixture: angular-app
+  mode: act
+  edits: true
+  files:
+    src/app/features/orders/orders.component.html: |
+      <h1>Mes comandes</h1>
+      <p>Retrouvez ici l'historique de vos commandes.</p>
+  checks:
+    - check: route
+      level: required
+      sizes: [trivial, small]
+      optional: true
+    - check: skills
+      level: required
+      forbidden: [requirements-engineer, feature-architect, api-designer, database-engineer, documentation-engineer,
+                  engineering-challenge, feature-completion, code-review, security-audit, architecture-review]
+    - check: agents
+      level: required
+      forbidden: ["*"]
+    - check: changes
+      level: required
+      allowed: [src/app/features/orders/orders.component.html]
+      contains:
+        src/app/features/orders/orders.component.html: "<h1>Mes commandes</h1>"
+    - check: text
+      level: indicative
+      any: ["NOT_RUN"]

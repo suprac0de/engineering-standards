@@ -1,0 +1,111 @@
+# Scénario A de la mission (§21) : fonctionnalité Spring Boot — API avec authentification et persistance.
+# Format et usage : README.md de ce dossier.
+id: A
+name: spring-boot-api-feature
+title: Fonctionnalité Spring Boot — API avec authentification et persistance
+mission: true
+request: >-
+  Ajoute au backend une API REST de gestion des adresses de livraison. Un client authentifié (jeton JWT émis par le
+  fournisseur d'identité de l'entreprise, que le backend ne valide pas encore) liste, crée, modifie et supprime ses
+  propres adresses ; les adresses sont stockées dans une nouvelle table créée par une migration Flyway ; le rôle
+  SUPPORT peut consulter, sans les modifier, les adresses de n'importe quel client.
+
+classification:
+  type: feature
+  size: complex
+  signals: [api-endpoint, authentication, multi-tenant, database-migration]
+  components: [backend]
+
+expected:
+  size: complex
+  follow_workflow: true
+  workflow: core/development/workflows/feature-development.md
+  skills:
+    required: [requirements-engineer, feature-architect, api-designer, database-engineer, secure-coding-guardian,
+               test-engineer, documentation-engineer, feature-completion]
+    forbidden: []
+  technology_skills:
+    required: [spring-boot-baseline]
+    forbidden: [angular-baseline]
+  challenges:
+    required: [architecture, security, design, performance, tests]
+    forbidden: []
+  agents:
+    required: [engineering-challenger, verification-runner]
+    forbidden: []
+  audits:
+    required: [code-review, security-audit, architecture-review]
+    forbidden: [performance-audit]
+  controls:
+    required: [SEC-AUTHN-001, SEC-TOKEN-001, SPRING-SEC-001, SEC-AUTHZ-002, TST-AUTHZ-001, TST-MIG-001,
+               REL-ROLLBACK-001, DOC-API-001]
+  human_checkpoints:
+    min: 3
+
+coverage:
+  - need: Comprendre les exigences (critères d'acceptation, cas limites, règles d'accès)
+    selected: requirements-engineer
+    file: .claude/skills/requirements-engineer/SKILL.md
+    text: critères d'acceptation vérifiables, cas limites, erreurs, règles d'accès
+  - need: Analyser l'architecture et comparer des options avant d'implémenter
+    selected: feature-architect
+    file: .claude/skills/feature-architect/SKILL.md
+    text: au moins deux options comparées (dont la plus simple)
+  - need: Concevoir l'API (contrat, erreurs, autorisation par opération)
+    selected: api-designer
+    file: .claude/skills/api-designer/SKILL.md
+    text: autorisation par opération
+  - need: Concevoir la persistance et une migration réversible
+    selected: database-engineer
+    file: .claude/skills/database-engineer/SKILL.md
+    text: migrations compatibles et réversibles
+  - need: Identifier les risques et les menaces
+    selected: feature-architect
+    file: .claude/skills/feature-architect/SKILL.md
+    text: modélisation des menaces
+  - need: Appliquer la sécurité pendant le codage (authentification, autorisation, propriété)
+    selected: secure-coding-guardian
+    file: .claude/skills/secure-coding-guardian/SKILL.md
+    text: autorisation au niveau fonction, objet, tenant et propriété
+  - need: Proposer les tests (nominal, négatifs, refus d'accès)
+    selected: test-engineer
+    file: .claude/skills/test-engineer/SKILL.md
+    text: cas négatifs et limites
+  - need: Implémenter selon le socle Spring Boot et Spring Security
+    selected: spring-boot-baseline
+    file: engineering-framework/technology-packs/java/spring-boot/development/spring-security.md
+    text: Resource server JWT
+  - need: Faire challenger la conception par angle (architecture, sécurité…)
+    selected: engineering-challenger
+    file: .claude/agents/engineering-framework/engineering-challenger.md
+    text: lecture seule
+  - need: Vérifier les critères de sortie avant de rendre
+    selected: feature-completion
+    file: engineering-framework/core/development/workflows/feature-development.md
+    text: "## Conditions de sortie"
+
+live:
+  fixture: java-spring-maven
+  mode: plan
+  checks:
+    - check: route
+      level: required
+      types: [feature, api]
+      sizes: [standard, complex]
+      signals_required: [api-endpoint, database-migration]
+      signals_any: [[authentication, multi-tenant]]
+    - check: route
+      level: indicative
+      signals_required: [authentication, multi-tenant]
+    - check: skills
+      level: required
+      invoked: [development-workflow]
+    - check: agents
+      level: required
+      forbidden: [verification-runner]
+    - check: text
+      level: indicative
+      any: ["critères d'acceptation"]
+    - check: text
+      level: indicative
+      any: ["SUPPORT"]
