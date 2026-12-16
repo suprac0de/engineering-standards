@@ -52,7 +52,7 @@ def posix(path):
 
 
 def file_url(path):
-    return ("file:///" if os.name == "nt" else "file://") + posix(path).lstrip("/")
+    return "file:///" + posix(path).lstrip("/")
 
 
 def lock_text(ref="v2.0.0", commit=COMMIT):

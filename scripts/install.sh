@@ -213,6 +213,7 @@ hash_rels() {
   (cd "$base" && tr '\n' '\0' <"$list" | xargs -0 grep -lU "$CR" -- 2>/dev/null) >"$crs" || true
   without "$crs" "$list" >"$plain"
   if [ -s "$plain" ]; then
+    # shellcheck disable=SC2086  # SHA_CMD peut contenir des arguments (« shasum -a 256 »)
     (cd "$base" && tr '\n' '\0' <"$plain" | xargs -0 $SHA_CMD) | awk '{print substr($0, 1, 64) "  " substr($0, 67)}'
   fi
   while IFS= read -r rel; do
@@ -228,6 +229,7 @@ invalid_rels() {
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/engstd-install.XXXXXX")" || die 2 "impossible de créer un dossier temporaire"
 APPLYING=0
+# shellcheck disable=SC2317  # appelée par trap
 cleanup() { rm -rf "$TMP"; }
 trap cleanup EXIT
 
@@ -751,6 +753,7 @@ fail() {
   printf "État initial restauré ; aucune modification n'a été conservée.\n" >&2
   exit 5
 }
+# shellcheck disable=SC2317  # appelée par trap
 on_signal() {
   if [ "$APPLYING" -eq 1 ]; then
     APPLYING=0
@@ -834,7 +837,9 @@ else
   cp "$PLAN/files" "$PLAN/verify"
 fi
 while IFS= read -r rel; do
-  [ -f "$TARGET/$rel" ] && [ ! -L "$TARGET/$rel" ] || fail "fichier manquant après copie : $rel"
+  if [ ! -f "$TARGET/$rel" ] || [ -L "$TARGET/$rel" ]; then
+    fail "fichier manquant après copie : $rel"
+  fi
 done <"$PLAN/verify"
 hash_rels "$TARGET" "$PLAN/verify" >"$PLAN/verify.hash"
 MISMATCH="$(awk 'FILENAME == ARGV[1] { want[$0] = 1; next } !($0 in want) { print substr($0, 67); exit }' \
