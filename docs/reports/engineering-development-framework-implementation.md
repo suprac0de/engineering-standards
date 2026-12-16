@@ -12,13 +12,13 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
   réglages et installateurs, sous Windows et sous Linux.
-- **Peu validé en session réelle** : trois scénarios sur huit ont été exécutés, une fois chacun, et ont réussi. F montre
-  qu'une petite tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend
-  un challenge utile sans rien modifier. Aucun ne montre qu'un workflow complet et ses skills produisent l'effet attendu
-  sur une vraie tâche de développement.
+- **Peu validé en session réelle** : quatre scénarios sur huit ont été exécutés, une fois chacun. F montre qu'une petite
+  tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
+  utile sans rien modifier, A qu'une fonctionnalité complexe est classée et planifiée comme prévu (§15). Aucun ne
+  montre un workflow mené jusqu'à l'implémentation.
 
 **Conclusion** : le dispositif est complet et cohérent, mais son efficacité n'est pas démontrée. Avant de publier la
-2.1.0, exécuter au moins un scénario de développement complet (A ou B) et les tests sous macOS.
+2.1.0, mener au moins une tâche jusqu'à l'implémentation et exécuter les tests sous macOS.
 
 ### Lecture des statuts
 
@@ -111,7 +111,7 @@ déclenchement automatique d'une skill, ni la qualité de ce qu'elle produit.
 
 | Skill | Implémentation | Tests | Session réelle |
 |---|---|---|---|
-| `development-workflow` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `development-workflow` | `IMPLEMENTED` | `VALIDATED` | `VALIDATED` jusqu'au plan (scénario A, 1 exécution) |
 | `requirements-engineer` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
 | `feature-architect` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
 | `api-designer` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
@@ -132,7 +132,7 @@ prouvent pas qu'un modèle suit les étapes.
 
 | Workflow | Implémentation | Tests | Session réelle |
 |---|---|---|---|
-| `feature-development` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `feature-development` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` au-delà du plan (scénario A) |
 | `bug-fixing` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
 | `refactoring` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
 | `legacy-modernization` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
@@ -260,12 +260,12 @@ produire.
 
 | Indicateur | Présents et vérifiés | Session réelle |
 |---|---|---|
-| Skills distribuées | 22 / 22 | 0 / 22 sollicitée |
+| Skills distribuées | 22 / 22 | 1 / 22 sollicitée |
 | Workflows | 11 / 11 | — |
 | Comportements de hooks (H1 à H4 et lanceur) | 5 / 5 | 1 (H3) |
 | Agents | 2 / 2 | 1 / 2 |
 | Rules | 6 / 6 | non observable |
-| Scénarios | 8 / 8 | **3 / 8** |
+| Scénarios | 8 / 8 | **4 / 8** exécutés |
 | Technologies avec guides et skill | 2 packs sur 6 | — |
 | Phases du cycle de développement | 12 / 12 | — |
 
@@ -276,7 +276,7 @@ facultative.
 
 | Scénario | Routage | Session réelle |
 |---|---|---|
-| A — fonctionnalité Spring Boot | `VALIDATED` | `NOT_VALIDATED` |
+| A — fonctionnalité Spring Boot | `VALIDATED` | comportement conforme, jusqu'au plan (1 exécution ; statut brut `FAIL`, voir ci-dessous) |
 | B — fonctionnalité Angular | `VALIDATED` | `NOT_VALIDATED` |
 | C — correction d'un bug | `VALIDATED` | `NOT_VALIDATED` |
 | D — refactoring | `VALIDATED` | `NOT_VALIDATED` |
@@ -299,8 +299,15 @@ demande vaut refus. La demande de confirmation en session interactive n'a pas é
 puis rendu huit observations avec sévérité, confiance, emplacement et contrôle, sans modifier de fichier ni donner de
 verdict. Il a notamment relevé un test qui ne vérifie que `assertNotNull`.
 
-G et H ont aussi utilisé le quota de l'abonnement, sans dépassement facturé. A à E n'ont pas été lancés : chacun
-consomme ce quota et demande un accord.
+**Exécution de A** (2026-12-16, 43 secondes) : Claude a sollicité `development-workflow`, appelé `engstd route`, classé
+la tâche `feature` et `complex`, suivi le workflow, présenté une conception et un plan, puis s'est arrêté sur trois
+décisions bloquantes, en état `BLOCKED`. Il n'a pas retenu le signal `multi-tenant`, en s'appuyant sur le profil
+(`multi_tenant: false`). Le lanceur a rendu `FAIL` : il comptait comme modifications les 27 fichiers `.pyc` créés par
+Python en exécutant `engstd`. Ce faux positif est corrigé et testé ; la même trace, réévaluée sans nouvelle session,
+donne `PASS`. Le scénario n'a pas été relancé.
+
+G, H et A ont aussi utilisé le quota de l'abonnement, sans dépassement facturé. B à E n'ont pas été lancés : chacun
+consomme ce quota et demande un accord. A à E s'arrêtent au plan, par construction : aucun ne vérifie l'implémentation.
 
 ## 16. Problèmes rencontrés
 
@@ -311,6 +318,7 @@ consomme ce quota et demande un accord.
 | Sous Windows, le lanceur de scénarios laissait des dossiers temporaires | corrigé et testé |
 | Le montant affiché par le lanceur ressemblait à une facture | libellé corrigé : estimation au tarif API |
 | Les serveurs MCP personnels se chargeaient dans les scénarios | ignorés depuis la phase 7 |
+| Le lanceur comptait le cache de Python comme une modification du projet | corrigé et testé (scénario A) |
 | Une première exécution de la suite, en phase 7, a été interrompue | relancée en entier ; l'exécution partielle n'est pas comptée |
 
 ## 17. Limitations connues
@@ -328,7 +336,8 @@ consomme ce quota et demande un accord.
 
 | Élément | Statut |
 |---|---|
-| Scénarios A à E en session réelle | `NOT_VALIDATED` |
+| Scénarios B à E en session réelle | `NOT_VALIDATED` |
+| Scénario mené jusqu'à l'implémentation | `NOT_IMPLEMENTED` |
 | Scénarios pour H1, H2, H4 et `verification-runner` | `NOT_IMPLEMENTED` |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
@@ -337,7 +346,8 @@ consomme ce quota et demande un accord.
 ## 19. Recommandations pour la suite
 
 1. **Publier d'abord la 2.0.0** : cette branche part de la V2 et doit être fusionnée après elle.
-2. **Exécuter A ou B** avant de publier la 2.1.0. C'est la preuve qui manque le plus : un workflow complet.
+2. **Mener une tâche jusqu'à l'implémentation** avant de publier la 2.1.0, par un nouveau scénario ou sur un projet
+   volontaire. C'est la preuve qui manque le plus.
 3. **Tester sous macOS**, par la CI de GitHub ou sur un Mac.
 4. **Essayer sur un projet réel volontaire** et noter les mauvaises classifications, les skills non déclenchées et les
    confirmations inutiles.
@@ -350,7 +360,7 @@ consomme ce quota et demande un accord.
 | 1 | Architecture documentée | Satisfait |
 | 2 | Skills fondamentales présentes | Satisfait |
 | 3 | Compétences adaptées aux versions réelles | Guides et consignes présents ; application en session `NOT_VALIDATED` |
-| 4 | Workflows principaux opérationnels | **Partiel** : routage validé, exécution en session `NOT_VALIDATED` |
+| 4 | Workflows principaux opérationnels | **Partiel** : routage validé ; en session réelle, un workflow suivi jusqu'au plan |
 | 5 | Responsabilités des challengers définies | Satisfait |
 | 6 | Agents distincts des skills | Satisfait par conception ; une exécution réelle d'`engineering-challenger` |
 | 7 | Rules organisées | Satisfait |

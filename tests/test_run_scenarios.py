@@ -211,6 +211,21 @@ class CommandTest(unittest.TestCase):
         self.assertTrue(any("sans classification" in p for p in R.scenario_problems("Z-essai.yml", mission)))
 
 
+class SnapshotTest(IsolatedTestCase):
+    def test_python_cache_is_not_a_change_but_any_other_file_is(self):
+        root = self.empty_project()
+        self.write(os.path.join(root, "outil.py"), "x = 1\n")
+        before = R.snapshot(root)
+        self.write(os.path.join(root, "__pycache__", "outil.cpython-313.pyc"), "cache")
+        self.assertEqual([], R.changed_files(before, R.snapshot(root)))
+        # Seul le cache de Python est ignoré : le reste du dossier, un .pyc ailleurs et une source restent détectés.
+        self.write(os.path.join(root, "__pycache__", "note.txt"), "x")
+        self.write(os.path.join(root, "src", "outil.pyc"), "x")
+        self.write(os.path.join(root, "outil.py"), "x = 2\n")
+        self.assertEqual(["__pycache__/note.txt", "outil.py", "src/outil.pyc"],
+                         R.changed_files(before, R.snapshot(root)))
+
+
 class MainTest(IsolatedTestCase):
     def main(self, *args):
         out, err = io.StringIO(), io.StringIO()

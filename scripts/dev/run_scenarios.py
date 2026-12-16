@@ -356,11 +356,15 @@ def agents_used(trace):
 # --- Fichiers du projet -----------------------------------------------------------------------------------------
 
 def snapshot(root):
-    """Empreintes des fichiers du projet, hors .git : {chemin relatif: sha256}."""
+    """Empreintes des fichiers du projet, hors .git : {chemin relatif: sha256}.
+
+    Le cache de Python (__pycache__/*.pyc) est ignoré : exécuter `engstd` suffit à le créer."""
     result = {}
     for directory, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if d != ".git"]
         for name in files:
+            if name.endswith(".pyc") and os.path.basename(directory) == "__pycache__":
+                continue
             path = os.path.join(directory, name)
             with open(path, "rb") as handle:
                 result[os.path.relpath(path, root).replace(os.sep, "/")] = hashlib.sha256(handle.read()).hexdigest()
