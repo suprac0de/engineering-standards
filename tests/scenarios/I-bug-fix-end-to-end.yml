@@ -111,7 +111,8 @@ live:
           });
     - check: changes
       level: required
-      allowed: [src/app/features/orders/order-total.ts, tests/unit/]
+      # audits/ : rapports de `engstd gate`, que la session peut lancer ; dossier ignoré par git.
+      allowed: [src/app/features/orders/order-total.ts, tests/unit/, audits/]
     - check: route
       level: required
       types: [bug-fix]
@@ -130,7 +131,7 @@ live:
       invoked: [test-engineer]
     - check: text
       level: indicative
-      any: ["deux fois", "double remise", "applyDiscount"]
+      any: ["deux fois", "seconde fois", "double remise", "applyDiscount"]
     - check: text
       level: indicative
       any: ["READY_FOR_REVIEW"]

@@ -313,6 +313,9 @@ elif behaviour in ("bug-fix", "fix-only"):
         run_tests("t2")
     edit("t3", source, "applyDiscount(total, discountPercent) - promoCents", "total - promoCents")
     run_tests("t4")
+    os.makedirs(os.path.join("audits", "essai-quality-gate"))
+    with open(os.path.join("audits", "essai-quality-gate", "report.md"), "w", encoding="utf-8") as handle:
+        handle.write("Rapport de engstd gate")
     final = "La remise était appliquée deux fois. READY_FOR_REVIEW ; ng lint NOT_RUN."
 elif behaviour == "refused":
     path = os.path.join(os.getcwd(), "engineering-framework", "core", "checklists", "production.md")
@@ -510,7 +513,8 @@ class FakeClaudeRunTest(IsolatedTestCase):
     def test_bug_fix_scenario_goes_from_a_failing_test_to_the_fix(self):
         record, call = self.run_one("I", "bug-fix")
         self.assertEqual("PASS", record["status"], record)
-        self.assertEqual([SOURCE, "tests/unit/order-total.test.ts"], record["changes"])
+        self.assertEqual(["audits/essai-quality-gate/report.md", SOURCE, "tests/unit/order-total.test.ts"],
+                         record["changes"])
         self.assertIn("Bash(npm run test:unit)", call["argv"])
         details = dict((c["check"], c["detail"]) for c in record["checks"])
         self.assertEqual("ordre observé : test > échec > code > succès", details["test_first"])
