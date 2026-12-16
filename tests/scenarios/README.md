@@ -2,7 +2,7 @@
 
 Scénarios qui éprouvent le framework de développement sur des demandes réalistes : A à F, exigés par la mission
 (fonctionnalité Spring Boot, fonctionnalité Angular, correction de bug, refactoring, correction de sécurité, petite
-modification), et G et H, deux scénarios d'intégration (hook et agent en session réelle). Non installés dans les
+modification), et G, H et I, trois scénarios d'intégration (hook, agent, correction de bug menée jusqu'au code). Non installés dans les
 projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
 
 ## Deux niveaux d'exécution, jamais confondus
@@ -28,7 +28,8 @@ Fichier `<id>-<nom>.yml`, validé par `scenario_problems()` de `scripts/dev/run_
 - `live` — exécution réelle : projet de démonstration (`fixture`, dans `tests/fixtures/`), fichiers ajoutés
   (`files`), `mode` (`plan` : aucune modification, la demande est suivie d'une consigne de s'arrêter après la
   classification et le plan ; `act` : demande seule, modifications permises si `edits: true`), `claude_settings`
-  (hooks et permissions proposés écrits avec `engstd claude-settings --write`) et vérifications (`checks`).
+  (hooks et permissions proposés écrits avec `engstd claude-settings --write`), `test_command` (tests du projet, voir
+  plus bas) et vérifications (`checks`).
 
 Vérifications d'une exécution réelle, chacune de niveau `precondition` (non remplie : scénario `NOT_RUN`, le
 comportement visé n'a pas été exercé), `required` (échec : `FAIL`) ou `indicative` (échec : `WARNING`, sans effet
@@ -39,12 +40,27 @@ sur le statut) :
 | `route` | dernier appel de `engstd route` avec `--type` : `types`, `sizes`, `signals_required`, `signals_any` (au moins un par groupe), `signals_forbidden` ; `optional: true` si l'appel n'est pas exigé |
 | `skills` | skills invoquées (outil Skill) ou dont le `SKILL.md` a été lu : `invoked`, `forbidden` |
 | `agents` | agents lancés : `invoked`, `forbidden` (`"*"` : aucun) |
-| `changes` | fichiers modifiés : `allowed`, `unchanged`, `contains` (texte attendu dans un fichier) |
+| `changes` | fichiers modifiés : `allowed` (un chemin terminé par `/` désigne un dossier), `unchanged`, `contains` (texte attendu dans un fichier) |
 | `text` | réponse finale contenant l'un des textes `any` (indice, pas une preuve) |
 | `tool_results` | résultats d'outils contenant l'un des textes `any` |
 | `tool_attempted` | tentative d'un outil (`tools`) sur un fichier (`path`) |
+| `test_first` | ordre observé dans la trace : un test (`tests`) est écrit puis vu en échec avant la première modification du code (`source`), et les tests passent après la dernière modification |
+| `tests` | tests relancés par le lanceur après la session (voir ci-dessous) : `source`, `reference` |
 
 En mode `plan`, une vérification requise s'ajoute : aucun fichier modifié.
+
+### Scénario qui exécute les tests du projet (I)
+`test_command` autorise **une** commande, de la forme `npm run <script>`, en mode `act` avec `edits: true`. Le script
+doit afficher le résumé TAP de Node (`# pass N`, `# fail N`) et fonctionner sans rien installer.
+
+- **Avant la session**, le lanceur exécute cette commande sur le projet de départ. Si elle ne passe pas (Node absent ou
+  trop ancien, par exemple), le scénario est `NOT_RUN` et Claude Code n'est pas appelé : aucun quota n'est consommé.
+- **Après la session**, la vérification `tests` ne se fie pas à la réponse de Claude. Sur trois copies du projet, le
+  lanceur contrôle que : les tests du projet passent ; les tests de référence du scénario (`reference`), que la session
+  n'a pas vus, passent aussi ; avec le code d'origine (`source`), les tests du projet échouent, donc reproduisent le
+  défaut. Une exécution sans aucun test réussi ne prouve rien et compte comme un problème.
+
+Scénario I : Node 22.18 ou plus récent (fichiers TypeScript lus directement).
 
 ## Exécuter en session réelle
 Chaque exécution consomme du quota ou du crédit du compte Claude utilisé. Sans `--execute`, rien n'est exécuté :
@@ -62,7 +78,8 @@ depuis la copie de travail avec `install.sh` (`ENGSTD_TEST_BASH` sous Windows) o
 
 Garde-fous de chaque exécution : projet dans un dossier temporaire ; mode de permission `dontAsk` (ce qui n'est pas
 autorisé est refusé, sans question) avec une liste d'outils autorisés limitée à la lecture, à `engstd` et à
-`git status|diff|log` (plus `Edit`/`Write` si `edits: true`, `Agent` si un agent est attendu) ; `--max-budget-usd` ;
+`git status|diff|log` (plus `Edit`/`Write` si `edits: true`, `Agent` si un agent est attendu, et la commande de
+test si `test_command` est déclarée) ; `--max-budget-usd` ;
 réglages utilisateur non chargés (`--setting-sources project,local`) ; serveurs MCP de l'utilisateur ignorés
 (`--strict-mcp-config`) ; session non conservée (`--no-session-persistence`). Aucune option de contournement des
 permissions n'est utilisée.
@@ -81,5 +98,10 @@ peut être facturée. Vérifier `claude auth status` et l'absence de `ANTHROPIC_
 - L'isolation est partielle : la configuration globale de l'utilisateur hors fichiers de réglages (par exemple ses
   instructions personnelles) peut encore influencer la session.
 - Le chargement d'une rule à portée de chemins n'apparaît pas dans la trace : il n'est pas vérifié par ces scénarios.
-- Les projets de démonstration sont minimaux, sans dépendances installées : les builds et tests du projet ne
-  s'exécutent pas, et la réponse doit les déclarer `NOT_RUN`.
+- Les projets de démonstration sont minimaux, sans dépendances installées : sauf la commande de test du scénario I, les
+  builds et tests du projet ne s'exécutent pas, et la réponse doit les déclarer `NOT_RUN`.
+- Avec `test_command`, le code écrit par Claude pendant la session est exécuté sur le poste, avec les droits de
+  l'utilisateur, par Claude puis par le lanceur. Le dossier temporaire n'est pas un bac à sable : utiliser un conteneur
+  ou une machine jetable si c'est un problème.
+- Le scénario I porte sur une fonction simple : il montre que le workflow est suivi jusqu'au code, pas la qualité
+  obtenue sur un projet réel.

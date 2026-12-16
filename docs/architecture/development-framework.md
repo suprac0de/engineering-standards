@@ -103,8 +103,9 @@ décisions D1 à D9 inchangées.
   attendue et la sélection attendue (composants obligatoires et interdits). Un test `unittest` vérifie que le routage
   produit cette sélection (déterministe). Un script facultatif (`scripts/dev/run_scenarios.py`) exécute les scénarios
   avec `claude -p` et enregistre les résultats ; sans exécution, le comportement du modèle reste `NOT_VALIDATED`.
-  Deux scénarios d'intégration (G : hook sur un fichier installé ; H : agent `engineering-challenger`) exercent en
-  session réelle ce qu'aucun test unitaire ne peut prouver. Format, garde-fous et limites :
+  Trois scénarios d'intégration (G : hook sur un fichier installé ; H : agent `engineering-challenger` ; I : correction
+  de bug menée jusqu'au code, dont le lanceur relance lui-même les tests) exercent en session réelle ce qu'aucun test
+  unitaire ne peut prouver. Format, garde-fous et limites :
   [`tests/scenarios/README.md`](../../tests/scenarios/README.md).
 - **Raisons** : le comportement d'un modèle n'est pas déterministe et son exécution a un coût (accès au modèle) ; un
   test statique prouve la cohérence du routage, pas le comportement. Les deux sont distingués dans le rapport.
@@ -220,7 +221,7 @@ engineering-framework/
 
 scripts/install.sh, scripts/install.ps1          ~ agents et rules, bloc .gitignore
 scripts/dev/framework_indicators.py, run_scenarios.py   + (non installés)
-tests/scenarios/*.yml                            + scénarios A à F
+tests/scenarios/*.yml                            + scénarios A à I
 tests/test_development_framework.py, test_claude_components.py, test_hooks.py,
       test_claude_settings.py, test_routing.py   +
 docs/development-framework/                      + guides utilisateur

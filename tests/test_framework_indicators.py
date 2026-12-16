@@ -79,6 +79,7 @@ class IndicatorsTest(IsolatedTestCase):
              "skills": {"development-workflow": "invoquée"}},
             {"scenario": "G", "attempt": 1, "status": "PASS", "reason": "ok", "model": "m"},
             {"scenario": "H", "attempt": 1, "status": "FAIL", "reason": "agent non invoqué", "model": "m"},
+            {"scenario": "I", "attempt": 1, "status": "NOT_RUN", "reason": "session non lancée"},
         ]}))
         report = FI.collect(None, FI.load_results([path]))
         items = by_id(report)

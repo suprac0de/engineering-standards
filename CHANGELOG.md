@@ -45,8 +45,8 @@ Architecture : [`docs/architecture/development-framework.md`](docs/architecture/
   commande `engstd claude-settings` affiche la fusion proposée, l'écrit avec `--write` après sauvegarde, et la retire
   avec `--remove`.
 - **Scénarios de développement** (`tests/scenarios/`, dépôt seulement) : A à F de la mission (fonctionnalité Spring
-  Boot, fonctionnalité Angular, correction de bug, refactoring, correction de sécurité, petite modification) et deux
-  scénarios d'intégration (hook, agent). Vérification statique du routage dans la suite de tests ; exécution réelle
+  Boot, fonctionnalité Angular, correction de bug, refactoring, correction de sécurité, petite modification) et trois
+  scénarios d'intégration (hook, agent, correction de bug menée jusqu'au code et à ses tests). Vérification statique du routage dans la suite de tests ; exécution réelle
   facultative avec `scripts/dev/run_scenarios.py --execute` (`claude -p`, projet temporaire, permissions limitées,
   budget plafonné). Indicateurs du dispositif : `scripts/dev/framework_indicators.py` (présent, vérifié
   statiquement, tests, session réelle).

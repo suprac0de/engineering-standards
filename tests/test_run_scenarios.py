@@ -11,8 +11,10 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import unittest
+from unittest import mock
 
 from support import IsolatedTestCase
 from test_scenarios import load_runner
@@ -254,7 +256,7 @@ class MainTest(IsolatedTestCase):
         self.assertEqual(2, self.main("--only", "Z")[0])
         code, out, _ = self.main("--list")
         self.assertEqual(0, code)
-        self.assertEqual(["A", "B", "C", "D", "E", "F", "G", "H"], [line[0] for line in out.splitlines()])
+        self.assertEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I"], [line[0] for line in out.splitlines()])
 
 
 FAKE_CLAUDE = r'''
@@ -288,6 +290,30 @@ if behaviour == "fix":
         handle.write(content.replace("Mes comandes", "Mes commandes"))
     result("t2", "ok")
     final = "Titre corrigé. Vérification : ng test NOT_RUN (dépendances absentes)."
+elif behaviour in ("bug-fix", "fix-only"):
+    import subprocess
+    source = os.path.join(os.getcwd(), "src", "app", "features", "orders", "order-total.ts")
+    tests = os.path.join(os.getcwd(), "tests", "unit", "order-total.test.ts")
+    def edit(i, path, old, new):
+        use(i, "Edit", file_path=path, old_string=old, new_string=new)
+        with open(path, encoding="utf-8") as handle:
+            content = handle.read()
+        assert old in content
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(content.replace(old, new))
+        result(i, "ok")
+    def run_tests(i):
+        use(i, "Bash", command="npm run test:unit 2>&1 | tail -20")
+        done = subprocess.run("npm run test:unit", shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        result(i, done.stdout.decode("utf-8", "replace"))
+    if behaviour == "bug-fix":
+        edit("t1", tests, "test('applique la remise'", "test('remise et code promo', () => {\n  assert.equal("
+             "orderTotalCents([{ unitPriceCents: 10000, quantity: 1 }], 10, 500), 8500);\n});\n\n"
+             "test('applique la remise'")
+        run_tests("t2")
+    edit("t3", source, "applyDiscount(total, discountPercent) - promoCents", "total - promoCents")
+    run_tests("t4")
+    final = "La remise était appliquée deux fois. READY_FOR_REVIEW ; ng lint NOT_RUN."
 elif behaviour == "refused":
     path = os.path.join(os.getcwd(), "engineering-framework", "core", "checklists", "production.md")
     use("t1", "Edit", file_path=path, old_string="x", new_string="y")
@@ -301,6 +327,150 @@ events.append({"type": "result", "subtype": "success", "is_error": False, "resul
 for item in events:
     sys.stdout.write(json.dumps(item) + "\n")
 '''
+
+
+SOURCE = "src/app/features/orders/order-total.ts"
+NODE_MISSING = "Node 22.18 ou plus récent et npm absents : tests du projet de démonstration NOT_RUN"
+
+
+def bug_fix_scenario():
+    return [s for _, s in R.load_scenarios() if s["id"] == "I"][0]
+
+
+def demo_project(scenario, workdir):
+    """Projet de démonstration et fichiers du scénario, sans git ni framework installé."""
+    project = os.path.join(workdir, scenario["live"]["fixture"])
+    shutil.copytree(os.path.join(R.FIXTURES_DIR, scenario["live"]["fixture"]), project)
+    R.write_files(project, scenario["live"]["files"])
+    return project, []
+
+
+def node_runs_typescript():
+    node = shutil.which("node")
+    if not (node and shutil.which("npm")):
+        return False
+    version = subprocess.run([node, "--version"], stdout=subprocess.PIPE).stdout.decode().strip().lstrip("v")
+    major, minor = [int(part) for part in version.split(".")[:2]]
+    return major >= 24 or (major, minor) >= (23, 6) or (major == 22 and minor >= 18)
+
+
+UNIT_TESTS_RUN = node_runs_typescript()
+
+
+class TestCommandTest(unittest.TestCase):
+    def test_only_an_npm_script_without_argument_is_accepted(self):
+        checks = [{"check": "test_first", "level": "required", "source": ["a.ts"], "tests": ["tests/"]}]
+        for command in ("npm run test:unit -- --x", "npm install", "npm run a && b", "npm run *", "rm -rf x", 3):
+            with self.subTest(command=command):
+                problems = R.scenario_problems("Z-essai.yml", scenario("act", True, checks, test_command=command))
+                self.assertTrue([p for p in problems if "live.test_command" in p], problems)
+        self.assertEqual([], R.scenario_problems("Z-essai.yml", scenario("act", True, checks,
+                                                                         test_command="npm run test:unit")))
+        for data in (scenario("plan", checks=checks, test_command="npm run test:unit"), scenario("act", True, checks)):
+            self.assertTrue(R.scenario_problems("Z-essai.yml", data))
+
+    def test_command_is_allowed_only_when_declared(self):
+        declared = R.allowed_tools(scenario("act", True, test_command="npm run test:unit"))
+        self.assertEqual(["Bash(npm run test:unit)", "Bash(npm run test:unit *)", "PowerShell(npm run test:unit)",
+                          "PowerShell(npm run test:unit *)"], [t for t in declared if "npm" in t])
+        self.assertEqual([], [t for t in R.allowed_tools(scenario("act", True)) if "npm" in t])
+
+    def test_tap_summary(self):
+        self.assertEqual((2, 1), R.tap_counts("ok 1 - a\n# pass 2\r\n# fail 1\r\n"))
+        self.assertIsNone(R.tap_counts("# pass 2"))
+
+
+class TestFirstTest(unittest.TestCase):
+    CHECK = {"source": [SOURCE], "tests": ["tests/unit/"]}
+    GREEN, RED = "# pass 3\n# fail 0\n", "# pass 2\n# fail 1\n"
+
+    def problems(self, *steps, denied=()):
+        """Étapes : ("test"|"code"|"autre", erreur) ou ("run", sortie, erreur)."""
+        events = []
+        paths = {"test": "/p/tests/unit/a.test.ts", "code": "/p/" + SOURCE, "autre": "/ailleurs/" + SOURCE}
+        for index, step in enumerate(steps):
+            use_id = "t%d" % index
+            if step[0] == "run":
+                events.append(event("assistant", tool_use(use_id, "Bash", command="npm run test:unit; git diff")))
+                events.append(event("user", tool_result(use_id, step[1], step[2])))
+            else:
+                events.append(event("assistant", tool_use(use_id, "Edit", file_path=paths[step[0]])))
+                events.append(event("user", tool_result(use_id, "", step[1])))
+        events.append(json.dumps({"type": "result", "permission_denials": [{"tool_use_id": i} for i in denied]}))
+        return R.test_first_problems(self.CHECK, R.parse_stream(events), "npm run test:unit", "/p")[0]
+
+    def test_expected_order(self):
+        red, green = ("run", self.RED, False), ("run", self.GREEN, False)
+        self.assertEqual([], self.problems(("test", False), red, ("code", False), green))
+        # Une seconde correction après un nouvel échec reste conforme.
+        self.assertEqual([], self.problems(("test", False), red, ("code", False), red, ("code", False), green))
+
+    def test_missing_or_misplaced_steps(self):
+        red, green = ("run", self.RED, False), ("run", self.GREEN, False)
+        test, code = ("test", False), ("code", False)
+        for expected, steps in (
+                ("aucune modification", [test, red]),
+                ("aucune modification", [test, red, ("code", True), ("autre", False), green]),
+                ("aucun test écrit", [red, code, test, green]),
+                ("non vu en échec", [test, code, green]),
+                ("non vu en échec", [test, green, code, green]),
+                ("non vu en échec", [test, ("run", "sortie tronquée", False), code, green]),
+                ("pas d'exécution réussie", [test, red, code]),
+                ("pas d'exécution réussie", [test, red, code, red]),
+                ("pas d'exécution réussie", [test, red, code, green, test])):
+            with self.subTest(expected=expected, steps=steps):
+                problems = self.problems(*steps)
+                self.assertEqual(1, len(problems), problems)
+                self.assertIn(expected, problems[0])
+
+    def test_a_refused_run_is_not_a_failing_test(self):
+        steps = [("test", False), ("run", "Permission refusée", True), ("code", False), ("run", self.GREEN, False)]
+        self.assertEqual([], self.problems(*steps))
+        self.assertEqual(["test non vu en échec avant la correction"], self.problems(*steps, denied=["t1"]))
+
+
+@unittest.skipUnless(UNIT_TESTS_RUN, NODE_MISSING)
+class VerifyTestsTest(IsolatedTestCase):
+    """Les tests du scénario I sont réellement exécutés avec Node, sur des corrections bonnes ou mauvaises."""
+    BUG = "applyDiscount(total, discountPercent) - promoCents"
+    NEW_TEST = ("\ntest('remise et code promo', () => {\n"
+                "  assert.equal(orderTotalCents([{ unitPriceCents: 10000, quantity: 1 }], 10, 500), 8500);\n});\n")
+
+    def verify(self, fix, added_test=NEW_TEST):
+        data = bug_fix_scenario()
+        project, _ = demo_project(data, self.tmp)
+        self.assertEqual("PASS", R.run_test_command(data["live"]["test_command"], project, 300)[0])
+        files = data["live"]["files"]
+        tests = "tests/unit/order-total.test.ts"
+        self.assertIn(self.BUG, files[SOURCE])
+        R.write_files(project, {SOURCE: files[SOURCE].replace(self.BUG, fix), tests: files[tests] + added_test})
+        check = [c for c in data["live"]["checks"] if c["check"] == "tests"][0]
+        before = R.snapshot(project)
+        problems, _ = R.verify_tests(data, check, project, self.tmp, 300)
+        self.assertEqual(before, R.snapshot(project))
+        return problems
+
+    def test_correct_fix_with_its_test(self):
+        self.assertEqual([], self.verify("total - promoCents"))
+
+    def test_bug_left_in_place(self):
+        problems = self.verify(self.BUG)
+        self.assertEqual(2, len(problems), problems)
+
+    def test_fix_limited_to_the_reported_case(self):
+        problems = self.verify("(subtotal === 10000 ? total : applyDiscount(total, discountPercent)) - promoCents")
+        self.assertEqual(1, len(problems), problems)
+        self.assertIn("tests de référence", problems[0])
+
+    def test_fix_without_a_test_that_reproduces_the_defect(self):
+        problems = self.verify("total - promoCents", "")
+        self.assertEqual(1, len(problems), problems)
+        self.assertIn("code d'origine", problems[0])
+
+    def test_tests_that_do_not_load_prove_nothing(self):
+        problems = self.verify("total - promoCents", "\nimport { absent } from './absent.ts';\nabsent();\n")
+        self.assertEqual(3, len(problems), problems)
+        self.assertIn("NOT_RUN", " ".join(problems))
 
 
 class FakeClaudeRunTest(IsolatedTestCase):
@@ -331,8 +501,39 @@ class FakeClaudeRunTest(IsolatedTestCase):
         args = R.argparse.Namespace(budget_usd=0.5, model=None, timeout=300, keep=False)
         os.makedirs(self.output, exist_ok=True)
         record = R.run_scenario(scenario, self.claude, args, self.output, 1)
+        if not os.path.isfile(self.log):
+            return record, None
         with open(self.log, encoding="utf-8") as handle:
             return record, json.load(handle)
+
+    @unittest.skipUnless(UNIT_TESTS_RUN, NODE_MISSING)
+    def test_bug_fix_scenario_goes_from_a_failing_test_to_the_fix(self):
+        record, call = self.run_one("I", "bug-fix")
+        self.assertEqual("PASS", record["status"], record)
+        self.assertEqual([SOURCE, "tests/unit/order-total.test.ts"], record["changes"])
+        self.assertIn("Bash(npm run test:unit)", call["argv"])
+        details = dict((c["check"], c["detail"]) for c in record["checks"])
+        self.assertEqual("ordre observé : test > échec > code > succès", details["test_first"])
+        self.assertIn("tests du projet avec le code d'origine : FAIL (2 réussi(s), 1 échoué(s))", details["tests"])
+        self.assertFalse(os.path.exists(call["cwd"]))
+
+    @unittest.skipUnless(UNIT_TESTS_RUN, NODE_MISSING)
+    def test_bug_fix_without_a_failing_test_first_is_a_failure(self):
+        with mock.patch.object(R, "prepare_project", demo_project):
+            record, _ = self.run_one("I", "fix-only")
+        self.assertEqual("FAIL", record["status"], record)
+        failed = dict((c["check"], c["detail"]) for c in record["checks"] if c["status"] == "FAIL")
+        self.assertEqual(["test_first", "tests"], sorted(failed))
+        self.assertIn("aucun test écrit avant la correction", failed["test_first"])
+        self.assertIn("avec le code d'origine : FAIL attendu, PASS", failed["tests"])
+
+    def test_claude_is_not_called_when_the_demo_tests_cannot_run(self):
+        with mock.patch.object(R, "prepare_project", demo_project), \
+                mock.patch.object(R, "run_test_command", return_value=("NOT_RUN", "npm introuvable")):
+            record, call = self.run_one("I", "bug-fix")
+        self.assertEqual("NOT_RUN", record["status"], record)
+        self.assertIn("npm introuvable", record["reason"])
+        self.assertIsNone(call)
 
     def test_small_change_scenario(self):
         record, call = self.run_one("F", "fix")

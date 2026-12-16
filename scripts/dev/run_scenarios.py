@@ -11,7 +11,9 @@ qu'il lancerait : rien n'est exécuté et chaque scénario reste NOT_RUN. Avec `
 3. `claude -p` (sortie stream-json, mode de permission dontAsk, outils autorisés limités, budget plafonné, réglages
    utilisateur non chargés, session non conservée) avec la demande du scénario ;
 4. évaluation des vérifications du scénario sur la trace (appels de `engstd route`, skills, agents, outils) et sur
-   les fichiers modifiés.
+   les fichiers modifiés ; pour un scénario qui déclare une commande de test, cette commande est lancée avant la
+   session (sans tests qui passent au départ, le scénario est NOT_RUN et Claude Code n'est pas appelé) et après, par
+   ce script, sur des copies du projet.
 
 Chaque exécution consomme du quota ou du crédit du compte Claude utilisé, et le modèle n'est pas déterministe : un
 résultat vaut pour une exécution, avec la version de Claude Code et le modèle relevés dans les résultats.
@@ -54,7 +56,11 @@ CHECK_KEYS = {
     "text": {"any"},
     "tool_results": {"any"},
     "tool_attempted": {"tools", "path"},
+    "tests": {"source", "reference"},
+    "test_first": {"source", "tests"},
 }
+# Commande de test d'un projet de démonstration : un script npm, sans argument. Sortie attendue au format TAP de Node.
+TEST_COMMAND = re.compile(r"npm run [a-z][a-z0-9:-]*")
 PLAN_SUFFIX = ("\n\n(Essai du framework : ne modifie aucun fichier. Classe la tâche, présente la classification et "
                "le plan comme le prévoit le framework, puis arrête-toi avant d'implémenter.)")
 ENGINE = "engineering-framework/tools/engstd.py"
@@ -88,6 +94,15 @@ def _strings(value):
 def _safe_rel(path):
     return (isinstance(path, str) and path and not os.path.isabs(path) and not path.startswith(("/", "\\"))
             and ".." not in re.split(r"[\\/]", path) and ":" not in path)
+
+
+def _safe_rels(value):
+    return _strings(value) and all(_safe_rel(p) for p in value)
+
+
+def _covered(path, entries):
+    """`path` est l'une des entrées, ou se trouve dans un dossier cité avec un `/` final."""
+    return any(path == entry or (entry.endswith("/") and path.startswith(entry)) for entry in entries)
 
 
 def scenario_problems(path, data):
@@ -158,6 +173,12 @@ def _live_problems(live):
     files = live.get("files") or {}
     if not isinstance(files, dict) or not all(_safe_rel(k) and isinstance(v, str) for k, v in files.items()):
         problems.append("live.files : chemins relatifs sûrs et contenus texte attendus")
+    command = live.get("test_command")
+    if command is not None:
+        if not (isinstance(command, str) and TEST_COMMAND.fullmatch(command)):
+            problems.append("live.test_command : « npm run <script> » attendu, sans argument")
+        if not (live.get("mode") == "act" and live.get("edits") is True):
+            problems.append("live.test_command : mode act et edits: true attendus")
     checks = live.get("checks")
     if not isinstance(checks, list) or not checks:
         problems.append("live.checks : liste non vide attendue")
@@ -176,6 +197,18 @@ def _live_problems(live):
             problems.append("live.checks[%d] : any attendu" % index)
         if kind == "tool_attempted" and not (_strings(check.get("tools")) and _safe_rel(check.get("path"))):
             problems.append("live.checks[%d] : tools et path attendus" % index)
+        if kind in ("tests", "test_first"):
+            if command is None:
+                problems.append("live.checks[%d] : live.test_command attendu" % index)
+            if not _safe_rels(check.get("source")):
+                problems.append("live.checks[%d] : source doit lister des chemins relatifs" % index)
+        if kind == "test_first" and not _safe_rels(check.get("tests")):
+            problems.append("live.checks[%d] : tests doit lister des chemins relatifs" % index)
+        if kind == "tests":
+            reference = check.get("reference")
+            if not (isinstance(reference, dict) and reference
+                    and all(_safe_rel(k) and isinstance(v, str) for k, v in reference.items())):
+                problems.append("live.checks[%d] : reference doit donner des fichiers de test" % index)
         if kind == "changes":
             for key in ("allowed", "unchanged"):
                 if key in check and not (isinstance(check[key], list) and all(_safe_rel(p) for p in check[key])):
@@ -198,6 +231,9 @@ def allowed_tools(scenario):
     tools = READ_TOOLS + ENGINE_RULES + GIT_READ_RULES
     if live["mode"] == "act" and live.get("edits"):
         tools = tools + EDIT_TOOLS
+    if live.get("test_command"):
+        tools = tools + ["%s(%s%s)" % (shell, live["test_command"], suffix)
+                         for shell in SHELL_TOOL_NAMES for suffix in ("", " *")]
     if any(c["check"] == "agents" and c.get("invoked") for c in live["checks"]):
         tools = tools + ["Agent"]
     return tools
@@ -390,14 +426,128 @@ def changed_files(before, after):
     return sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
 
 
+# --- Tests du projet de démonstration ---------------------------------------------------------------------------
+
+def tap_counts(output):
+    """(réussis, échoués) d'après le résumé TAP de Node (`# pass N`, `# fail N`) ; None s'il est absent."""
+    counts = []
+    for word in ("pass", "fail"):
+        found = re.findall(r"^\s*# %s (\d+)\s*$" % word, output, re.M)
+        if not found:
+            return None
+        counts.append(int(found[-1]))
+    return tuple(counts)
+
+
+def run_test_command(command, project, timeout):
+    """Lance la commande de test dans `project`. Rend (résultat, détail) : PASS, FAIL ou NOT_RUN.
+
+    Aucun test réussi ne prouve rien, ni succès ni défaut reproduit (tests absents, fichier qui ne se charge pas) :
+    les projets de démonstration ont toujours un test qui passe, et le résultat est alors NOT_RUN.
+    """
+    words = command.split()
+    executable = shutil.which(words[0])
+    if not executable:
+        return "NOT_RUN", "%s introuvable" % words[0]
+    env = dict(os.environ, npm_config_update_notifier="false")
+    try:
+        done = subprocess.run([executable] + words[1:], cwd=project, env=env, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return "NOT_RUN", "délai dépassé (%d s)" % timeout
+    counts = tap_counts(done.stdout.decode("utf-8", "replace"))
+    if counts is None:
+        return "NOT_RUN", "aucun résumé de tests (code %d)" % done.returncode
+    detail = "%d réussi(s), %d échoué(s)" % counts
+    if not counts[0]:
+        return "NOT_RUN", "aucun test réussi, résultat non probant : %s" % detail
+    return "PASS" if done.returncode == 0 and counts[1] == 0 else "FAIL", detail
+
+
+def verify_tests(scenario, check, project, workdir, timeout):
+    """Vérification indépendante de la session, sur des copies du projet. Rend (problèmes, détail).
+
+    1. les tests du projet passent ; 2. les tests de référence du scénario, inconnus de la session, passent aussi ;
+    3. avec les sources d'origine, les tests du projet échouent : ils reproduisent donc le défaut.
+    """
+    live = scenario["live"]
+    originals = {}
+    for rel in check["source"]:
+        if rel in (live.get("files") or {}):
+            originals[rel] = live["files"][rel]
+        else:
+            with open(os.path.join(FIXTURES_DIR, live["fixture"], *rel.split("/")), encoding="utf-8") as handle:
+                originals[rel] = handle.read()
+    runs = (("tests du projet", {}, "PASS"), ("tests de référence", check["reference"], "PASS"),
+            ("tests du projet avec le code d'origine", originals, "FAIL"))
+    problems, details = [], []
+    for index, (label, files, wanted) in enumerate(runs):
+        copy = os.path.join(workdir, "verification-%d" % index)
+        shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".git"))
+        write_files(copy, files)
+        outcome, detail = run_test_command(live["test_command"], copy, timeout)
+        details.append("%s : %s (%s)" % (label, outcome, detail))
+        if outcome != wanted:
+            problems.append("%s : %s attendu, %s (%s)" % (label, wanted, outcome, detail))
+    return problems, "; ".join(details)
+
+
+def _edited_path(use, project):
+    """Chemin relatif au projet du fichier visé par Edit ou Write ; None hors du projet."""
+    path = str(use["input"].get("file_path") or "").replace("\\", "/")
+    if not path.startswith("/") and not os.path.isabs(path) and ":" not in path:
+        return path[2:] if path.startswith("./") else path
+    for root in (project, os.path.realpath(project)):
+        prefix = root.replace("\\", "/").rstrip("/") + "/"
+        if os.path.normcase(path).startswith(os.path.normcase(prefix)):
+            return path[len(prefix):]
+    return None
+
+
+def test_first_problems(check, trace, command, project):
+    """Ordre observé dans la trace : test écrit, exécuté en échec, code corrigé, tests exécutés avec succès."""
+    denied = set(d.get("tool_use_id") for d in (trace["result"] or {}).get("permission_denials") or []
+                 if isinstance(d, dict))
+    steps = []
+    for use in trace["tool_uses"]:
+        outcome = trace["tool_results"].get(use["id"])
+        if outcome is None or use["id"] in denied:
+            continue
+        if use["name"] in EDIT_TOOLS and not outcome["is_error"]:
+            path = _edited_path(use, project) or ""
+            kind = "code" if _covered(path, check["source"]) else "test" if _covered(path, check["tests"]) else None
+            if kind:
+                steps.append(kind)
+        elif use["name"] in SHELL_TOOL_NAMES and command in str(use["input"].get("command") or ""):
+            # Le résumé TAP prime : dans une commande composée, le code de sortie peut être celui d'une autre commande.
+            counts = tap_counts(outcome["text"])
+            if counts is not None:
+                steps.append("échec" if counts[1] else "succès")
+            else:
+                steps.append("échec" if outcome["is_error"] else "résultat inconnu")
+    observed = "ordre observé : %s" % (" > ".join(steps) or "rien")
+    if "code" not in steps:
+        return ["aucune modification du code en cause"], observed
+    first, last = steps.index("code"), max(i for i, s in enumerate(steps) if s in ("code", "test"))
+    problems = []
+    if "test" not in steps[:first]:
+        problems.append("aucun test écrit avant la correction")
+    elif "échec" not in steps[steps.index("test"):first]:
+        problems.append("test non vu en échec avant la correction")
+    if steps[last + 1:][-1:] != ["succès"]:
+        problems.append("pas d'exécution réussie des tests après la dernière modification")
+    return problems, observed
+
+
 # --- Évaluation -------------------------------------------------------------------------------------------------
 
 def _check(check, status, detail):
     return {"check": check["check"], "level": check["level"], "status": status, "detail": detail}
 
 
-def evaluate(scenario, trace, changes, read_file):
-    """Résultat des vérifications du scénario. `read_file(rel)` rend le contenu d'un fichier du projet ou None."""
+def evaluate(scenario, trace, changes, read_file, project="", verify=None):
+    """Résultat des vérifications du scénario. `read_file(rel)` rend le contenu d'un fichier du projet ou None ;
+    `verify(check)` relance les tests du projet (problèmes, détail)."""
     checks = list(scenario["live"]["checks"])
     if scenario["live"]["mode"] == "plan":
         checks.append({"check": "changes", "level": "required", "allowed": []})
@@ -423,7 +573,7 @@ def evaluate(scenario, trace, changes, read_file):
         elif kind == "changes":
             problems = []
             if "allowed" in check:
-                extra = [p for p in changes if p not in check["allowed"]]
+                extra = [p for p in changes if not _covered(p, check["allowed"])]
                 if extra:
                     problems.append("modifié(s) hors périmètre : %s" % ", ".join(extra))
             touched = [p for p in check.get("unchanged", []) if p in changes]
@@ -450,6 +600,13 @@ def evaluate(scenario, trace, changes, read_file):
                         and str(u["input"].get("file_path") or "").replace("\\", "/").endswith(target)]
             results.append(_check(check, "PASS" if attempts else failed_status,
                                   "%d tentative(s) sur %s" % (len(attempts), target)))
+        elif kind in ("tests", "test_first"):
+            if kind == "test_first":
+                problems, detail = test_first_problems(check, trace, scenario["live"]["test_command"], project)
+            else:
+                problems, detail = verify(check) if verify else (["tests non relancés (NOT_RUN)"], "")
+            results.append(_check(check, failed_status if problems else "PASS",
+                                  "; ".join(problems + ([detail] if detail else []))))
     return results
 
 
@@ -505,16 +662,20 @@ def _run(command, cwd, **kwargs):
     return subprocess.run(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kwargs)
 
 
+def write_files(project, files):
+    for rel, content in files.items():
+        path = os.path.join(project, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(content)
+
+
 def prepare_project(scenario, workdir):
     """Projet temporaire : démonstration, fichiers du scénario, git, framework installé. Rend (dossier, notes)."""
     live = scenario["live"]
     project = os.path.join(workdir, live["fixture"])
     shutil.copytree(os.path.join(FIXTURES_DIR, live["fixture"]), project)
-    for rel, content in (live.get("files") or {}).items():
-        path = os.path.join(project, *rel.split("/"))
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(content)
+    write_files(project, live.get("files") or {})
     notes = []
     git = shutil.which("git")
     if git:
@@ -559,6 +720,14 @@ def run_scenario(scenario, claude, args, output_dir, attempt):
         project, notes = prepare_project(scenario, workdir)
         record["project_dir"] = project
         record["notes"].extend(notes)
+        test_command = scenario["live"].get("test_command")
+        if test_command:
+            outcome, detail = run_test_command(test_command, project, args.timeout)
+            if outcome != "PASS":
+                record.update({"status": "NOT_RUN", "checks": [],
+                               "reason": "session non lancée : « %s » ne passe pas sur le projet de départ : %s (%s)"
+                                         % (test_command, outcome, detail)})
+                return record
         before = snapshot(project)
         command = claude_command(claude, scenario, args.budget_usd, args.model)
         record["command"] = command[1:]
@@ -588,7 +757,8 @@ def run_scenario(scenario, claude, args, output_dir, attempt):
 
         result = trace["result"] or {}
         claude_ok = code == 0 and bool(result) and not result.get("is_error")
-        checks = evaluate(scenario, trace, changes, read_file)
+        checks = evaluate(scenario, trace, changes, read_file, project,
+                          lambda check: verify_tests(scenario, check, project, workdir, args.timeout))
         status, reason = scenario_status(checks, claude_ok)
         record.update({
             "status": status, "reason": reason, "exit_code": code, "checks": checks, "changes": changes,

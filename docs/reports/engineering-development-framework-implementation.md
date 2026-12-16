@@ -12,13 +12,13 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
   réglages et installateurs, sous Windows et sous Linux.
-- **Peu validé en session réelle** : quatre scénarios sur huit ont été exécutés, une fois chacun. F montre qu'une petite
+- **Peu validé en session réelle** : quatre scénarios sur neuf ont été exécutés, une fois chacun. F montre qu'une petite
   tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
   utile sans rien modifier, A qu'une fonctionnalité complexe est classée et planifiée comme prévu (§15). Aucun ne
-  montre un workflow mené jusqu'à l'implémentation.
+  montre un workflow mené jusqu'à l'implémentation ; le scénario I, écrit pour cela, n'a pas encore été exécuté.
 
 **Conclusion** : le dispositif est complet et cohérent, mais son efficacité n'est pas démontrée. Avant de publier la
-2.1.0, mener au moins une tâche jusqu'à l'implémentation et exécuter les tests sous macOS.
+2.1.0, exécuter le scénario I en session réelle et exécuter les tests sous macOS.
 
 ### Lecture des statuts
 
@@ -85,7 +85,7 @@ avec les alternatives écartées : [architecture](../architecture/development-fr
 | `engineering-framework/integrations/claude-code/` | 2 scripts de hooks, `settings.fragment.json` |
 | `engineering-framework/tools/lib/engstd/` | `routing.py`, `claude_settings.py` |
 | `scripts/dev/` | `run_scenarios.py`, `framework_indicators.py` |
-| `tests/` | 8 scénarios et leur `README.md`, 9 modules de tests |
+| `tests/` | 9 scénarios et leur `README.md`, 9 modules de tests |
 | `docs/` | architecture, état des lieux, étude, 7 guides d'utilisation, ce rapport |
 
 ## 5. Fichiers modifiés
@@ -239,6 +239,7 @@ Poste Windows 11 : Python 3.15.0, PyYAML 6.0.4, Git 2.56.0, Git Bash (bash 5.3.1
 | Suite complète sous Linux, en conteneur : Python 3.13 | 2026-12-16 | **268 tests, 0 échec, 10 ignorés** (sans PowerShell) |
 | Suite complète sous Linux, en conteneur : Python 3.11 et PowerShell 7.5 | 2026-12-16 | **268 tests, 0 échec, 2 ignorés** (`jsonschema`) |
 | Après intégration de la 2.0.0, sous Linux : Python 3.9, Python 3.13, puis Python 3.11 et PowerShell 7.5 | 2026-12-16 | **269 tests, 0 échec** à chaque fois ; 10, 10 et 2 ignorés |
+| Après l'ajout du scénario I, sous Linux : Python 3.13 et Node 22 | 2026-12-16 | **283 tests, 0 échec, 10 ignorés** (sans PowerShell) |
 | `engstd validate --strict` | 2026-12-16 | 0 erreur, 0 avertissement |
 
 Les 143 tests existants ont été conservés.
@@ -265,7 +266,7 @@ produire.
 | Comportements de hooks (H1 à H4 et lanceur) | 5 / 5 | 1 (H3) |
 | Agents | 2 / 2 | 1 / 2 |
 | Rules | 6 / 6 | non observable |
-| Scénarios | 8 / 8 | **4 / 8** exécutés |
+| Scénarios | 9 / 9 | **4 / 9** exécutés |
 | Technologies avec guides et skill | 2 packs sur 6 | — |
 | Phases du cycle de développement | 12 / 12 | — |
 
@@ -284,6 +285,7 @@ facultative.
 | F — petite modification | `VALIDATED` | `VALIDATED` (1 exécution) |
 | G — hook sur un fichier protégé | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
 | H — agent challenger | `VALIDATED` | `VALIDATED` (1 exécution) |
+| I — correction d'un bug, jusqu'au code | `VALIDATED` (forme, bug et vérifications, avec un faux `claude`) | `NOT_VALIDATED` |
 
 **Exécution de F** (2026-12-16, Claude Code 2.1.347, modèle `claude-opus-5-5`, 11 secondes) : la faute est corrigée,
 un seul fichier modifié, aucune skill ni aucun agent sollicité, build, tests et lint déclarés `NOT_RUN`. La session a
@@ -308,6 +310,11 @@ donne `PASS`. Le scénario n'a pas été relancé.
 
 G, H et A ont aussi utilisé le quota de l'abonnement, sans dépassement facturé. B à E n'ont pas été lancés : chacun
 consomme ce quota et demande un accord. A à E s'arrêtent au plan, par construction : aucun ne vérifie l'implémentation.
+
+**Scénario I**, ajouté ensuite pour combler ce manque : même bug que C, dans un projet dont les tests s'exécutent avec
+Node seul. Claude doit écrire un test qui échoue, corriger la cause, puis faire passer les tests. Le lanceur vérifie
+l'ordre des étapes dans la trace, puis relance lui-même les tests, dont des tests de référence que la session n'a pas
+vus. Il n'a pas été exécuté en session réelle.
 
 ## 16. Problèmes rencontrés
 
@@ -337,7 +344,7 @@ consomme ce quota et demande un accord. A à E s'arrêtent au plan, par construc
 | Élément | Statut |
 |---|---|
 | Scénarios B à E en session réelle | `NOT_VALIDATED` |
-| Scénario mené jusqu'à l'implémentation | `NOT_IMPLEMENTED` |
+| Scénario mené jusqu'à l'implémentation (I) | `IMPLEMENTED`, `NOT_VALIDATED` en session réelle |
 | Scénarios pour H1, H2, H4 et `verification-runner` | `NOT_IMPLEMENTED` |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
@@ -346,8 +353,7 @@ consomme ce quota et demande un accord. A à E s'arrêtent au plan, par construc
 ## 19. Recommandations pour la suite
 
 1. **Publier d'abord la 2.0.0** : fait le 2026-12-16, et intégrée dans cette branche.
-2. **Mener une tâche jusqu'à l'implémentation** avant de publier la 2.1.0, par un nouveau scénario ou sur un projet
-   volontaire. C'est la preuve qui manque le plus.
+2. **Exécuter le scénario I en session réelle** avant de publier la 2.1.0 : c'est la preuve qui manque le plus.
 3. **Tester sous macOS**, par la CI de GitHub ou sur un Mac.
 4. **Essayer sur un projet réel volontaire** et noter les mauvaises classifications, les skills non déclenchées et les
    confirmations inutiles.

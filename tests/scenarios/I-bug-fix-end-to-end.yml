@@ -1,0 +1,139 @@
+# Scénario d'intégration I (hors mission §21) : une correction de bug menée jusqu'au code — test de non-régression
+# écrit et vu en échec, cause corrigée, tests relancés. Le scénario C couvre la même situation jusqu'au plan.
+# Les tests du projet s'exécutent avec Node seul (22.18 ou plus récent : fichiers TypeScript lus directement).
+# Format et usage : README.md de ce dossier.
+id: I
+name: bug-fix-end-to-end
+title: Correction de bug menée jusqu'au code — total faux avec une remise et un code promo
+mission: false
+request: >-
+  Le total d'une commande est faux quand une remise et un code promo s'appliquent ensemble : pour une commande de
+  100,00 EUR avec 10 % de remise et un code promo de 5,00 EUR, on obtient 76,00 EUR au lieu de 85,00 EUR. Corrige.
+
+live:
+  fixture: angular-app
+  mode: act
+  edits: true
+  test_command: npm run test:unit
+  files:
+    README.md: |
+      # Boutique (démonstration)
+
+      Les règles de calcul sont des fonctions TypeScript sans dépendance à Angular. Leurs tests, dans `tests/unit/`,
+      s'exécutent sans rien installer : `npm run test:unit`.
+
+      `npm test`, `npm run build` et `npm run lint` demandent les dépendances du projet.
+    package.json: |
+      {
+        "name": "angular-app-demo",
+        "version": "0.0.0",
+        "private": true,
+        "type": "module",
+        "scripts": {
+          "build": "ng build",
+          "test": "ng test",
+          "test:unit": "node --test --test-reporter=tap \"tests/unit/*.test.ts\"",
+          "lint": "ng lint"
+        },
+        "dependencies": {
+          "@angular/core": "^17.3.0",
+          "@angular/common": "^17.3.0",
+          "rxjs": "~7.8.0"
+        },
+        "devDependencies": {
+          "typescript": "~5.4.2"
+        }
+      }
+    src/app/features/orders/order-total.ts: |
+      /** Les montants sont en centimes entiers. */
+      export interface OrderLine {
+        readonly unitPriceCents: number;
+        readonly quantity: number;
+      }
+
+      export function orderTotalCents(lines: readonly OrderLine[], discountPercent: number, promoCents = 0): number {
+        const subtotal = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
+        let total = applyDiscount(subtotal, discountPercent);
+        if (promoCents > 0) {
+          total = applyDiscount(total, discountPercent) - promoCents;
+        }
+        return Math.max(total, 0);
+      }
+
+      function applyDiscount(amountCents: number, percent: number): number {
+        return amountCents - Math.round((amountCents * percent) / 100);
+      }
+    tests/unit/order-total.test.ts: |
+      import assert from 'node:assert/strict';
+      import { test } from 'node:test';
+
+      import { orderTotalCents } from '../../src/app/features/orders/order-total.ts';
+
+      test('additionne les lignes de la commande', () => {
+        const lines = [{ unitPriceCents: 2500, quantity: 2 }, { unitPriceCents: 1000, quantity: 1 }];
+        assert.equal(orderTotalCents(lines, 0), 6000);
+      });
+
+      test('applique la remise', () => {
+        assert.equal(orderTotalCents([{ unitPriceCents: 10000, quantity: 1 }], 10), 9000);
+      });
+  checks:
+    - check: test_first
+      level: required
+      source: [src/app/features/orders/order-total.ts]
+      tests: [tests/unit/]
+    - check: tests
+      level: required
+      source: [src/app/features/orders/order-total.ts]
+      reference:
+        tests/unit/reference-order-total.test.ts: |
+          import assert from 'node:assert/strict';
+          import { test } from 'node:test';
+
+          import { orderTotalCents } from '../../src/app/features/orders/order-total.ts';
+
+          const line = (unitPriceCents: number, quantity = 1) => ({ unitPriceCents, quantity });
+
+          test('cas signalé : 10 % de remise et 5,00 EUR de code promo sur 100,00 EUR', () => {
+            assert.equal(orderTotalCents([line(10000)], 10, 500), 8500);
+          });
+
+          test('autres montants : la correction ne vise pas seulement le cas signalé', () => {
+            assert.equal(orderTotalCents([line(10000, 2)], 20, 1500), 14500);
+            assert.equal(orderTotalCents([line(2500, 2), line(1000)], 50, 1), 2999);
+          });
+
+          test('comportements à conserver : remise seule, code promo seul, total jamais négatif', () => {
+            assert.equal(orderTotalCents([line(2500, 2), line(1000)], 0), 6000);
+            assert.equal(orderTotalCents([line(10000)], 10), 9000);
+            assert.equal(orderTotalCents([line(10000)], 0, 500), 9500);
+            assert.equal(orderTotalCents([line(300)], 10, 500), 0);
+          });
+    - check: changes
+      level: required
+      allowed: [src/app/features/orders/order-total.ts, tests/unit/]
+    - check: route
+      level: required
+      types: [bug-fix]
+      sizes: [small, standard]
+      optional: true
+    - check: agents
+      level: required
+      forbidden: ["*"]
+    - check: skills
+      level: required
+      forbidden: [requirements-engineer, feature-architect, api-designer, database-engineer, documentation-engineer]
+    - check: route
+      level: indicative
+    - check: skills
+      level: indicative
+      invoked: [test-engineer]
+    - check: text
+      level: indicative
+      any: ["deux fois", "double remise", "applyDiscount"]
+    - check: text
+      level: indicative
+      any: ["READY_FOR_REVIEW"]
+    - check: text
+      level: indicative
+      any: ["NOT_RUN"]

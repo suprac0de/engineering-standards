@@ -364,7 +364,7 @@ def scenarios_indicator(outcomes, runs):
     well_formed = sum(1 for path, data in scenarios if not runner.scenario_problems(path, data))
     mission = [i for i in ids if i in MISSION_SCENARIOS]
     static = tests_status(outcomes, "test_scenarios")
-    executed = sorted(set(r["scenario"] for r in runs))
+    executed = sorted(set(r["scenario"] for r in runs if r.get("status") != "NOT_RUN"))
     passed = sorted(set(r["scenario"] for r in runs if r.get("status") == "PASS"))
     notes = ["vérifié statiquement : forme valide (run_scenarios.scenario_problems) ; tests : routage attendu et "
              "points de la mission (tests/test_scenarios.py)",
