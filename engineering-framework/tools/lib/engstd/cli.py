@@ -335,16 +335,21 @@ def cmd_exceptions(args):
 
 # -- analyseur ------------------------------------------------------------------------------------
 
-def build_parser():
-    # Options communes acceptées avant ou après la commande (SUPPRESS : un sous-analyseur n'écrase pas
-    # une valeur déjà fournie avant la commande).
+def _common_options(default):
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--project", default=argparse.SUPPRESS, help="racine du projet analysé (défaut : dossier parent de engineering-framework/)")
-    common.add_argument("--framework", default=argparse.SUPPRESS, help="racine du framework (défaut : <projet>/engineering-framework, sinon celui du moteur)")
-    common.add_argument("--lang", choices=("fr", "en"), default=argparse.SUPPRESS, help="langue des rapports (défaut : project.reporting_language, sinon fr)")
+    common.add_argument("--project", default=default, help="racine du projet analysé (défaut : dossier parent de engineering-framework/)")
+    common.add_argument("--framework", default=default, help="racine du framework (défaut : <projet>/engineering-framework, sinon celui du moteur)")
+    common.add_argument("--lang", choices=("fr", "en"), default=default, help="langue des rapports (défaut : project.reporting_language, sinon fr)")
+    return common
 
-    parser = argparse.ArgumentParser(prog="engstd", description="Engineering Standards Platform — moteur de contrôle.", parents=[common])
-    parser.set_defaults(project=None, framework=None, lang=None)
+
+def build_parser():
+    # Options communes acceptées avant ou après la commande. SUPPRESS : une commande n'écrase pas une valeur donnée
+    # avant elle. `parents` partage les objets d'option : l'analyseur principal a donc les siens, sinon son défaut
+    # (None) remplacerait SUPPRESS dans toutes les commandes.
+    common = _common_options(argparse.SUPPRESS)
+    parser = argparse.ArgumentParser(prog="engstd", description="Engineering Standards Platform — moteur de contrôle.",
+                                     parents=[_common_options(None)])
     sub = parser.add_subparsers(dest="command", metavar="commande")
     sub.required = True
 

@@ -5,6 +5,7 @@ import unittest
 
 from support import IsolatedTestCase
 
+from engstd.cli import build_parser
 from engstd.fitness import FitnessConfigError, run_fitness
 from engstd.redact import Redactor
 
@@ -65,10 +66,22 @@ class CliTest(IsolatedTestCase):
 
     def test_common_options_before_or_after_the_command(self):
         root = self.project("angular-app")
-        self.assertEqual(0, self.engstd("--project", root, "detect")[0])
-        code, out, err = self.engstd("detect", "--project", root, "--json")
-        self.assertEqual(0, code)
-        self.assertIn('"typescript/angular"', out)
+        for arguments in (("--project", root, "detect", "--json"), ("detect", "--project", root, "--json")):
+            with self.subTest(arguments=arguments):
+                code, out, err = self.engstd(*arguments)
+                self.assertEqual(0, code, err)
+                self.assertIn('"typescript/angular"', out)
+
+    def test_common_options_given_before_the_command_are_kept(self):
+        values = ["--project", "P", "--framework", "F", "--lang", "en"]
+        for arguments in (values + ["detect"], ["detect"] + values, values[:2] + ["detect"] + values[2:]):
+            with self.subTest(arguments=arguments):
+                args = build_parser().parse_args(arguments)
+                self.assertEqual(("P", "F", "en"), (args.project, args.framework, args.lang))
+        args = build_parser().parse_args(["detect"])
+        self.assertEqual((None, None, None), (args.project, args.framework, args.lang))
+        # Donnée des deux côtés, l'option la plus proche de la commande l'emporte.
+        self.assertEqual("B", build_parser().parse_args(["--project", "A", "detect", "--project", "B"]).project)
 
     def test_unknown_policy_is_a_configuration_error(self):
         code, out, err = self.engstd("controls", "--project", self.project("angular-app"))
