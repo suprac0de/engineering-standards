@@ -7,7 +7,7 @@ branche `feature/engineering-development-framework`. Rien n'est poussé, fusionn
 
 Le framework savait auditer un changement terminé. Il accompagne maintenant aussi son développement : il classe la
 tâche, choisit une procédure et des skills proportionnées, questionne les décisions risquées, puis recommande les
-audits. Le catalogue de contrôles, les verdicts et les skills d'audit existants ne changent pas.
+audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalogue reçoit deux contrôles (§12).
 
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
@@ -90,17 +90,18 @@ avec les alternatives écartées : [architecture](../architecture/development-fr
 
 ## 5. Fichiers modifiés
 
-29 fichiers, aucun supprimé.
+36 fichiers, aucun supprimé.
 
 | Fichiers | Changement |
 |---|---|
 | `spring-boot-baseline`, `angular-baseline` | chargement des guides de leur pack |
 | `standards-maintenance` (interne) | prise en compte des nouveaux composants |
 | `engineering-framework/CLAUDE.md`, bloc `CLAUDE.md` des projets | skills de développement, import automatique des règles |
-| `catalog.py`, `cli.py` | commandes `route` et `claude-settings` |
+| `catalog.py`, `cli.py` | commandes `route` et `claude-settings` ; options communes acceptées avant la commande |
+| Contrôles `testing` et `maintainability`, politique de qualité, procédures `code-review` et `testing-audit` | ajout et citation de `TST-ACCEPT-001` et `MNT-COMMIT-001` |
 | `install.sh`, `install.ps1` | installation des agents et des rules, bloc `.gitignore` |
 | `integration.yml`, manifestes et `README.md` des packs et de l'intégration | déclaration et documentation des composants |
-| 5 fichiers de tests | nouveaux cas |
+| 7 fichiers de tests | nouveaux cas |
 | `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `CLAUDE.md`, `docs/` | documentation |
 
 ## 6. Skills implémentées
@@ -198,14 +199,20 @@ personnel ou global n'a été modifié pendant la mission.
 | Signaux du routage alignés sur la matrice de risque des changements | `IMPLEMENTED` | `VALIDATED` |
 | Filtrage des contrôles selon le profil du projet | `IMPLEMENTED` | `VALIDATED` |
 | Mention « recommandation non référencée » pour une pratique sans contrôle | `IMPLEMENTED` | `NOT_VALIDATED` |
-| Nouveaux contrôles | `NOT_IMPLEMENTED` : choix DF10 | `NOT_APPLICABLE` |
+| Nouveaux contrôles `TST-ACCEPT-001` et `MNT-COMMIT-001` (DF10 révisée) | `IMPLEMENTED`, vérification manuelle | `VALIDATED` : applicabilité et effet sur les verdicts |
 
-La couche développement cite 127 des 148 contrôles, dont 46 par les signaux du routage. Citer un contrôle ne prouve pas
+La couche développement cite 129 des 150 contrôles, dont 46 par les signaux du routage. Citer un contrôle ne prouve pas
 qu'il est appliqué dans un projet. L'identifiant donné en exemple par la mission (« SEC-AUTH-001 ») n'existe pas : le
 contrôle réel est `SEC-AUTHN-001`.
 
-**Candidats à un nouveau contrôle**, à décider par les mainteneurs, car ils s'appliqueraient à tous les projets :
-critères d'acceptation vérifiables ; hygiène des commits (taille, message, séparation du reformatage).
+**Contrôles ajoutés le 2026-12-16**, sur décision du mainteneur ; ils s'appliquent à tous les projets :
+
+| Contrôle | Sévérité | Exigence |
+|---|---|---|
+| `TST-ACCEPT-001` | `medium` | critères d'acceptation observables, chacun relié à un test ou à une vérification |
+| `MNT-COMMIT-001` | `low` | commits à objet unique, message explicite, reformatage séparé du comportement |
+
+Aucune taille de commit ni convention de message n'est imposée. Aucun check ne les automatise.
 
 ## 13. Intégration au framework d'audit
 
@@ -215,7 +222,9 @@ critères d'acceptation vérifiables ; hygiène des commits (taille, message, s�
 | Frontière entre challenge (sans verdict) et audit (verdict calculé) | `IMPLEMENTED` | `VALIDATED` en partie : aucune skill de développement ne revendique la conformité | `NOT_VALIDATED` |
 | États de fin de tâche distincts des verdicts | `IMPLEMENTED` | `VALIDATED` (présence dans le modèle de compte rendu) | `VALIDATED` pour F : état `READY_FOR_REVIEW`, vérifications manquantes déclarées `NOT_RUN` |
 
-Les skills d'audit, checks et politiques de gate sont inchangés : le verdict d'un projet existant ne change pas.
+Les skills d'audit, checks et politiques de gate sont inchangés, et le quality gate donne le même verdict. Un audit
+peut en revanche changer de verdict à cause des deux nouveaux contrôles, surtout avec la politique `strict` : effets
+détaillés dans `CHANGELOG.md`.
 
 ## 14. Tests exécutés et résultats
 
@@ -224,7 +233,8 @@ Poste Windows 11 : Python 3.15.0, PyYAML 6.0.4, Git 2.56.0, Git Bash (bash 5.3.1
 | Vérification | Date | Résultat |
 |---|---|---|
 | Suite complète, installateurs compris (`ENGSTD_TEST_BASH` désigné), état de la phase 7 | 2026-12-16 | **261 tests, 0 échec, 5 ignorés** (75 min) |
-| Suite complète, installateurs compris, état de la phase 8 (seule cette ligne du rapport a changé ensuite) | 2026-12-16 | **265 tests, 0 échec, 5 ignorés** (87 min) |
+| Suite complète, installateurs compris, état de la phase 8 | 2026-12-16 | **265 tests, 0 échec, 5 ignorés** (87 min) |
+| Suite complète, installateurs compris, après l'ajout des deux contrôles et la correction de `--project` | 2026-12-16 | **268 tests, 0 échec, 5 ignorés** (74 min) |
 | `engstd validate --strict` | 2026-12-16 | 0 erreur, 0 avertissement |
 
 Les 143 tests existants ont été conservés.
@@ -282,7 +292,7 @@ Les autres scénarios n'ont pas été lancés, car chacun consomme le quota du c
 
 | Problème | Suite donnée |
 |---|---|
-| Avec Python 3.15, `engstd --project X <commande>` ignore `--project` | défaut de la V2, **non corrigé** ; placer l'option après la commande ([dépannage](../development-framework/troubleshooting.md)) |
+| `--project`, `--framework` et `--lang` étaient ignorés avant la commande | défaut de la V2, indépendant de la version de Python (attribué d'abord à tort à Python 3.15) ; corrigé et testé sur cette branche et sur celle de la V2 (`01d8682`) |
 | `openjdk.org` et `java.com` refusent la lecture automatique | documentation d'Oracle utilisée ; la liste des versions LTS de Java, non vérifiée, n'est pas citée |
 | Sous Windows, le lanceur de scénarios laissait des dossiers temporaires | corrigé et testé |
 | Le montant affiché par le lanceur ressemblait à une facture | libellé corrigé : estimation au tarif API |
@@ -317,9 +327,7 @@ Les autres scénarios n'ont pas été lancés, car chacun consomme le quota du c
 3. **Faire passer la CI** sous Linux et macOS en ouvrant la demande de fusion.
 4. **Essayer sur un projet réel volontaire** et noter les mauvaises classifications, les skills non déclenchées et les
    confirmations inutiles.
-5. **Corriger l'option `--project`** pour Python 3.15, de préférence avant la 2.0.0.
-6. **Décider des deux contrôles candidats** (§12).
-7. **N'ajouter une skill ou un agent** que si l'usage montre un manque.
+5. **N'ajouter une skill ou un agent** que si l'usage montre un manque.
 
 ## Annexe — Critères d'acceptation de la mission
 

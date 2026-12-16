@@ -15,7 +15,8 @@ Suivre `engineering-framework/core/development/workflows/feature-completion.md` 
    suivi (`engstd route` si disponible).
 2. Relire le diff : changements involontaires, code de débogage ou commenté, TODO non suivis (`CQ-DEAD-001`), secrets
    ou données réelles (`SEC-SECRET-001`), fichiers générés ajoutés par erreur.
-3. Relier chaque critère d'acceptation à un test ou à une vérification nommée ; lister ceux qui ne le sont pas.
+3. Relier chaque critère d'acceptation à un test ou à une vérification nommée ; lister ceux qui ne le sont pas
+   (`TST-ACCEPT-001`).
 4. Exécuter les vérifications : ciblées, puis build, lint et tests du projet, puis
    `python3 engineering-framework/tools/engstd.py gate` si Python est disponible. Seul ce qui a été exécuté dans la
    session est rapporté comme exécuté ; le reste est `NOT_RUN`.

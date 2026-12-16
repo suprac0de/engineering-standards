@@ -20,7 +20,6 @@
 | `--type et --size sont obligatoires` | les indiquer, ou lister les valeurs avec `route --list` |
 | `type de tâche inconnu`, `signal inconnu`, `composant inconnu` | le message liste les valeurs admises |
 | `catalogue invalide` | lancer `engstd validate` : un fichier installé a sans doute été modifié |
-| `--project` semble ignoré | le placer **après** la commande : `engstd.py route --project <dossier> …`. Placé avant, il est ignoré avec Python 3.15 (défaut connu) |
 
 Sans Python, les skills appliquent la table de routage à la main et marquent `NOT_RUN` ce qui exige le moteur.
 

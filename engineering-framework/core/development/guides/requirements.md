@@ -42,10 +42,10 @@ Questions ouvertes : Q1 — <question> — hypothèse : <…> — bloquante : ou
 ## Règles
 - Ne pas présenter une hypothèse comme une exigence validée.
 - Ne pas étendre le besoin (fonctionnalités « utiles » non demandées) ; les proposer à part.
-- Chaque critère sera relié à un test ou à une vérification dans le compte rendu (`test-engineer`,
+- Chaque critère sera relié à un test ou à une vérification dans le compte rendu (`TST-ACCEPT-001`, `test-engineer`,
   `feature-completion`).
-- Les critères d'acceptation n'ont pas de contrôle dédié au catalogue : recommandation non référencée, appuyée par
-  `SEC-REQ-001` et `PERF-SLO-001` pour leurs volets sécurité et performance.
+- Les volets sécurité et performance des critères relèvent aussi de `SEC-REQ-001` et `PERF-SLO-001`.
 
 ## Contrôles liés
-`SEC-REQ-001`, `SEC-AUTHZ-005`, `SEC-DATA-002`, `PERF-SLO-001`, `DOC-SEC-001`, `NG-A11Y-001` (pack Angular).
+`TST-ACCEPT-001`, `SEC-REQ-001`, `SEC-AUTHZ-005`, `SEC-DATA-002`, `PERF-SLO-001`, `DOC-SEC-001`,
+`NG-A11Y-001` (pack Angular).

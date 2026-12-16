@@ -39,8 +39,7 @@ Un code vit plus longtemps que la tâche qui l'a créé. Ces principes protègen
   ensemble.
 - **Risques d'une application mécanique** : commits mêlant reformatage et changement de comportement, ruptures de
   contrat déguisées en évolutions mineures.
-- **Contrôles liés** : `ARC-CONTRACT-001`, `MSVC-CONTRACT-001`. L'hygiène des commits (taille, message) est une
-  recommandation non référencée.
+- **Contrôles liés** : `MNT-COMMIT-001`, `ARC-CONTRACT-001`, `MSVC-CONTRACT-001`.
 
 ## Dette technique
 - **Objet** : la dette est un choix visible : consignée, chiffrée par son impact, avec un responsable et une échéance.

@@ -26,6 +26,8 @@ modifie aucun test, même pour le faire passer.
 8. **Non-régression** : les corrections récentes ont-elles un test qui échouait avant (`TST-REG-001`) ?
 9. **Couverture** : mesurée, avec des seuils proportionnés au risque et sans exclusion de complaisance
    (`TST-COV-001`) ; architecture modulaire testable isolément (`MODMONO-TEST-001`).
+10. **Critères d'acceptation** : sur un échantillon de changements récents, chaque critère est-il observable et relié
+    à un test ou à une vérification nommée (`TST-ACCEPT-001`) ?
 
 ## Consigner
 - Citer les tests par classe et méthode (ou fichier et `describe`/`it`).

@@ -18,7 +18,7 @@ rendu »). Ce n'est pas un audit : il vérifie que les preuves existent, il ne j
 2. `[tous]` **Relire le diff** — changements involontaires, code de débogage, code commenté, TODO non suivis
    (`CQ-DEAD-001`), secrets ou données réelles (`SEC-SECRET-001`), fichiers générés ajoutés par erreur.
 3. `[small+]` **Relier les critères d'acceptation** — chacun à un test ou à une vérification nommée ; les critères non
-   couverts sont listés.
+   couverts sont listés (`TST-ACCEPT-001`).
 4. `[tous]` **Exécuter les vérifications** — ciblées, puis build, lint et tests du projet, puis `engstd gate` si
    Python est disponible. Ce qui n'est pas exécuté est `NOT_RUN`.
 5. `[small+]` **Contrôler les conditions de sortie** — celles du workflow suivi, une par une.

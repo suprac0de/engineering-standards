@@ -135,6 +135,9 @@ décisions D1 à D9 inchangées.
   rapport final pour décision des mainteneurs.
 - **Raisons** : un nouveau contrôle s'applique à tous les projets et peut changer leurs verdicts ; il mérite une
   décision séparée.
+- **Révision du 2026-12-16** : décision prise par le mainteneur, les deux candidats sont ajoutés (`TST-ACCEPT-001`,
+  `medium` ; `MNT-COMMIT-001`, `low`). Contrôles manuels, hors du quality gate ; effets mesurés par
+  `tests/test_reports.py` et annoncés dans `CHANGELOG.md`.
 
 ### DF11 — Les règles globales restent dans `engineering-framework/CLAUDE.md`, importé automatiquement
 - **Décision** : le bloc `CLAUDE.md` installé dans le projet importe `@engineering-framework/CLAUDE.md` au lieu de

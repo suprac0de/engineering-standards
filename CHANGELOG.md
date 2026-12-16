@@ -9,7 +9,7 @@ peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
 ## [Non publié] — prévu pour 2.1.0
 
-Engineering Development Framework : une couche **développement** s'ajoute aux audits existants, sans les modifier.
+Engineering Development Framework : une couche **développement** s'ajoute aux audits existants.
 Architecture : [`docs/architecture/development-framework.md`](docs/architecture/development-framework.md).
 
 ### Ajouts
@@ -51,6 +51,9 @@ Architecture : [`docs/architecture/development-framework.md`](docs/architecture/
   budget plafonné). Indicateurs du dispositif : `scripts/dev/framework_indicators.py` (présent, vérifié
   statiquement, tests, session réelle).
 
+- **Contrôles** : `TST-ACCEPT-001` (critères d'acceptation observables, reliés à un test ou à une vérification) et
+  `MNT-COMMIT-001` (commits à objet unique, message explicite, reformatage séparé du comportement). Le catalogue compte
+  150 contrôles.
 - **Documentation d'utilisation** (`docs/development-framework/`) : présentation, catalogue des skills, workflows et
   routage, intégration Claude Code, installation et personnalisation, six exemples comparés au moteur par
   `tests/test_development_docs.py`, dépannage. Procédure d'ajout d'une technologie dans
@@ -58,6 +61,8 @@ Architecture : [`docs/architecture/development-framework.md`](docs/architecture/
   [`docs/reports/engineering-development-framework-implementation.md`](docs/reports/engineering-development-framework-implementation.md).
 
 ### Modifications
+- Politique de qualité, procédures `code-review` et `testing-audit`, guides et skills de développement citent les deux
+  nouveaux contrôles.
 - `engineering-framework/CLAUDE.md` et le bloc `CLAUDE.md` des projets citent les skills de développement, la
   commande `route` et le modèle de compte rendu.
 - Le bloc `CLAUDE.md` des projets **importe** `engineering-framework/CLAUDE.md` (ligne `@engineering-framework/CLAUDE.md`)
@@ -70,7 +75,14 @@ Architecture : [`docs/architecture/development-framework.md`](docs/architecture/
   développement renvoient aux guides du pack plutôt qu'à son `README.md`.
 
 ### Effet sur les verdicts
-Aucun : le catalogue de contrôles, les checks et les politiques de gate sont inchangés.
+Deux contrôles manuels s'appliquent désormais à tous les projets. Le quality gate (`engstd gate`) n'est pas concerné ;
+checks et politiques sont inchangés. Dans les audits qui couvrent leur domaine :
+- `TST-ACCEPT-001` (`medium`) : non évalué, il est signalé comme limite avec les politiques `default` et `internal`, et
+  donne `INSUFFICIENT_EVIDENCE` avec `strict` ; en échec, il donne au mieux `GO_WITH_CONDITIONS`, et `NO_GO` avec
+  `strict`.
+- `MNT-COMMIT-001` (`low`) : jamais bloquant ; en échec, il donne au mieux `GO_WITH_CONDITIONS`.
+- Le score de maturité des domaines tests et maintenabilité les prend en compte : il peut baisser tant qu'ils ne sont
+  pas évalués.
 
 ## [2.0.0] — non publiée (en préparation)
 

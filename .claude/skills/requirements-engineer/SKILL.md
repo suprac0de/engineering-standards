@@ -33,6 +33,6 @@ solution (`feature-architect`).
 ## Règles
 - Une hypothèse n'est jamais présentée comme une exigence validée.
 - Ne pas étendre le besoin : une amélioration non demandée est proposée à part.
-- Les critères d'acceptation n'ont pas de contrôle dédié au catalogue : recommandation non référencée, appuyée par
-  `SEC-REQ-001` (sécurité) et `PERF-SLO-001` (performance).
+- Chaque critère d'acceptation est observable et pourra être relié à un test ou à une vérification
+  (`TST-ACCEPT-001`) ; volets sécurité et performance : `SEC-REQ-001`, `PERF-SLO-001`.
 - Rédiger dans `project.reporting_language` du profil s'il est renseigné (pas `REPLACE_ME`), sinon en français.

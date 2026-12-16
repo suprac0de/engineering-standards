@@ -69,6 +69,40 @@ class AuditReportTest(IsolatedTestCase):
         control = next(c for c in report["controls"] if c["id"] == "SEC-AUTHZ-002")
         self.assertEqual(("FAIL", "moderate"), (control["status"], control["evidence_quality"]))
 
+    def verdict_when_not_passing(self, control_id, policy, kind, status=None):
+        """Verdict d'un audit dont tous les contrôles sont PASS, sauf `control_id` : sans évaluation, ou à `status`."""
+        line = '  - {control_id: %s, status: %s, evidence: [{type: file, ref: pom.xml}], justification: preuve de test}\n'
+        _, report, _ = self.run_report(kind, "--policy", policy)
+        passed = [c["id"] for c in report["controls"] if c["in_scope"] and c["id"] != control_id]
+        evaluations = "".join(line % (cid, "PASS") for cid in passed)
+        if status:
+            evaluations += line % (control_id, status)
+        _, report, _ = self.run_report(kind, "--policy", policy, *self.files(evaluations=evaluations))
+        control = next(c for c in report["controls"] if c["id"] == control_id)
+        self.assertEqual((True, status or "NOT_RUN"), (control["in_scope"], control["status"]))
+        return report["verdict"]["decision"]
+
+    def test_effect_of_the_2_1_controls_on_verdicts(self):
+        # Effet annoncé dans CHANGELOG.md (« Effet sur les verdicts » de la 2.1.0).
+        expected = [
+            ("TST-ACCEPT-001", "default", "testing-audit", None, "GO"),
+            ("TST-ACCEPT-001", "default", "testing-audit", "FAIL", "GO_WITH_CONDITIONS"),
+            ("TST-ACCEPT-001", "strict", "testing-audit", None, "INSUFFICIENT_EVIDENCE"),
+            ("TST-ACCEPT-001", "strict", "testing-audit", "FAIL", "NO_GO"),
+            ("MNT-COMMIT-001", "strict", "full-audit", None, "GO"),
+            ("MNT-COMMIT-001", "strict", "full-audit", "FAIL", "GO_WITH_CONDITIONS"),
+        ]
+        for control_id, policy, kind, status, decision in expected:
+            with self.subTest(control=control_id, policy=policy, status=status):
+                self.assertEqual(decision, self.verdict_when_not_passing(control_id, policy, kind, status))
+
+    def test_2_1_controls_are_outside_the_quality_gate(self):
+        code, out, err = self.engstd("gate", "--project", self.root, "--policy", "strict")
+        report, _ = self.report_from_output(self.root, out)
+        scope = set(c["id"] for c in report["controls"] if c["in_scope"])
+        self.assertTrue(scope)
+        self.assertFalse(scope & {"TST-ACCEPT-001", "MNT-COMMIT-001"})
+
     def test_full_scope_without_evidence_is_insufficient(self):
         code, report, _ = self.run_report("security-audit")
         self.assertEqual(3, code)

@@ -69,3 +69,24 @@ controls:
     remediation: Créer les tickets manquants et les prioriser.
     status: implemented
     since: 2.0.0
+
+  - id: MNT-COMMIT-001
+    title: Historique de changements cohérent et explicite
+    description: L'historique permet de relire, de comprendre et d'annuler un changement sans en toucher un autre.
+    domain: maintainability
+    severity: low
+    applicability: {level: baseline, components: [any]}
+    requirement: >-
+      Chaque commit intégré à la branche principale a un seul objet et un message qui dit ce qui change et pourquoi ; un
+      reformatage ou un renommage de masse est séparé des changements de comportement.
+    verification:
+      mode: manual
+      method: >-
+        Lire les commits récents de la branche principale, ou ceux du changement revu ; si l'équipe les regroupe à la
+        fusion, juger le commit obtenu. Aucune taille maximale ni convention de message n'est imposée.
+      expected_evidence: [commit_history]
+    references:
+      - {source: ISO-IEC-25010-2023, id: maintainability}
+    remediation: Séparer les prochains changements par objet et compléter leurs messages ; ne pas réécrire un historique déjà partagé.
+    status: implemented
+    since: 2.1.0

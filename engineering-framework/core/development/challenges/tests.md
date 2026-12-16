@@ -26,7 +26,7 @@ test à revoir dans son ensemble, recommander `testing-audit` en fin de tâche.
 ## Contrôles liés
 | Question | Contrôles |
 |---|---|
-| 1 | `TST-UNIT-001`, `TST-COV-001` |
+| 1 | `TST-ACCEPT-001`, `TST-UNIT-001`, `TST-COV-001` |
 | 2 | `TST-NEG-001`, `TST-AUTHZ-001` |
 | 3 | `TST-NEG-001` |
 | 4 | `TST-INT-001`, `TST-MIG-001`, `TST-E2E-001`, `TST-REG-001` |

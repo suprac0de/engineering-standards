@@ -159,3 +159,25 @@ controls:
     remediation: Ajouter un test de migration en CI sur une base réelle et documenter la restauration.
     status: implemented
     since: 2.0.0
+
+  - id: TST-ACCEPT-001
+    title: Critères d'acceptation vérifiables et reliés à une vérification
+    description: Le comportement attendu d'un changement est écrit avant la revue sous une forme qu'on peut constater, puis relié aux vérifications.
+    domain: testing
+    severity: medium
+    applicability: {level: baseline, components: [any]}
+    requirement: >-
+      Tout changement de comportement a des critères d'acceptation observables, consignés avant la revue (ticket,
+      spécification ou demande de fusion) et proportionnés à sa taille ; chaque critère est relié à un test ou à une
+      vérification nommée, et les critères non couverts sont listés.
+    verification:
+      mode: manual
+      method: >-
+        Sur un échantillon de changements récents, ou sur le changement revu, retrouver les critères d'acceptation et
+        rapprocher chacun d'un test ou d'une vérification ; relever les critères invérifiables ou non couverts.
+      expected_evidence: [acceptance_criteria, test_report]
+    references:
+      - {source: ISO-IEC-25010-2023, id: functional-suitability}
+    remediation: Reformuler les critères vagues en comportements observables, puis ajouter les tests ou vérifications manquants.
+    status: implemented
+    since: 2.1.0
