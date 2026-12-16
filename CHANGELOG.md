@@ -7,7 +7,7 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
-## [2.0.0] — non publiée (en préparation)
+## [2.0.0] — 2026-12-16
 
 Refonte en **Engineering Standards Platform**. Version majeure : l'installateur exige `--allow-major` pour mettre à
 jour une installation 1.x. Guide : [`docs/getting-started/migration-1.x-to-2.0.md`](docs/getting-started/migration-1.x-to-2.0.md).

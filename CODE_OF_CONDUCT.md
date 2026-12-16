@@ -15,6 +15,8 @@ attaques personnelles ; la publication d'informations privées d'autrui sans son
 
 ## Signalement
 
-Signaler tout comportement inacceptable aux mainteneurs : **contact à définir par les mainteneurs avant la
-publication de la version 2.0.0**. Les signalements sont traités avec discrétion ; les mesures possibles vont du
-rappel à l'exclusion du projet, selon les lignes directrices du Contributor Covenant.
+Aucun contact dédié n'est encore publié ; il sera ajouté ici. D'ici là, un contenu inacceptable publié sur GitHub peut
+être signalé à GitHub avec la commande « Report content » du commentaire concerné.
+
+Les signalements reçus par les mainteneurs sont traités avec discrétion ; les mesures possibles vont du rappel à
+l'exclusion du projet, selon les lignes directrices du Contributor Covenant.

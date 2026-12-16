@@ -2,10 +2,10 @@
 
 Rapport de clôture du chantier V2 (« Engineering Standards Platform », version visée `2.0.0`) sur la branche
 `feature/v2-engineering-platform`. Il remplace la note de passation `v2-handoff.md`, dont il reprend les décisions ;
-la note a été retirée à la clôture et reste lisible dans le commit « WIP V2 » (`0e93c9b`). Rédigé le 2026-12-05.
+la note a été retirée à la clôture et reste lisible dans le commit « WIP V2 » (`0e93c9b`). Rédigé le 2026-12-05,
+complété le 2026-12-16 avant la publication.
 
-À la rédaction de ce rapport, rien n'est fusionné dans `main` et aucun tag n'est posé : les projets qui installent le
-framework ne voient encore aucun changement.
+À la rédaction de ce rapport, rien n'était fusionné dans `main` et aucun tag n'était posé.
 
 ## 1. Ce que livre la V2
 
@@ -49,24 +49,34 @@ n'a pas été relancée : les tests des installateurs ne copient que `engineerin
 Pour mémoire, la dernière exécution complète de la première session (Linux, Python 3.14, bash, sans PowerShell)
 donnait 127 tests, 2 échecs attendus (documentation alors manquante) et 8 ignorés (tous les tests de `install.ps1`).
 
+### Complément du 2026-12-16 : Linux et PowerShell 7
+
+La CI de GitHub n'ayant pas pu démarrer (§3), ses étapes ont été exécutées sous Linux dans des conteneurs Docker, sur la
+branche corrigée (§5) :
+
+| Environnement | Résultat |
+|---|---|
+| Python 3.13 | 144 tests, 0 échec, 9 ignorés (PowerShell 8, `jsonschema` 1) |
+| Python 3.9 | 144 tests, 0 échec, 9 ignorés (mêmes motifs) |
+| Python 3.11 et PowerShell 7.5 | 144 tests, 0 échec, 1 ignoré (`jsonschema`) |
+
+`validate --strict`, les empreintes 1.x, `bash -n` et `shellcheck` y passent aussi. Sous Windows, seuls les tests
+concernés par ces corrections ont été relancés, sans échec.
+
 ## 3. Vérifications `NOT_RUN`
 
 Rien de ce qui suit n'est réputé réussi :
 
-- **Liens symboliques** (3 tests : `install.sh` ×2, `install.ps1` ×1) : création de liens impossible sur le poste
-  Windows (mode développeur inactif). Ces tests avaient été exécutés sous Linux pendant la première session pour la
-  partie `install.sh`, jamais pour `install.ps1`.
+- **Liens symboliques sous Windows** (3 tests : `install.sh` ×2, `install.ps1` ×1) : création de liens impossible sur le
+  poste (mode développeur inactif). Ces tests passent sous Linux.
 - **Validation croisée avec `jsonschema`** (1 test) : dépendance de test facultative non installée ; le validateur
   intégré, lui, est testé.
-- **PowerShell 7** (`pwsh`) : absent du poste ; seul Windows PowerShell 5.1 a exécuté `install.ps1`.
+- **PowerShell 7 sous Windows et macOS** : exécuté seulement sous Linux ; sous Windows, `install.ps1` a été exécuté par
+  Windows PowerShell 5.1.
 - **macOS et bash 3.2** : jamais exécutés. `install.sh` est écrit pour bash 3.2, sans vérification réelle.
-- **Linux** pendant cette session : les modifications de `install.sh` faites pendant la clôture (`grep -U`,
-  `awk -v BINMODE=3`, renseignement du profil par `awk`) n'ont été exécutées que sous Git Bash.
-- **Python 3.9** : la version minimale annoncée n'a été exécutée ni pendant cette session (3.15) ni pendant la
-  première (3.14).
-- **`shellcheck`** : absent du poste ; il ne tourne que dans la CI GitHub (Linux).
 - **CI** : les workflows du dépôt (`.github/workflows/ci.yml`, `.gitlab-ci.yml`) et les modèles pour les projets
-  n'ont jamais tourné sur GitHub ni sur GitLab. Les tests exécutent localement les scripts des modèles, sauf l'étape
+  n'ont jamais tourné sur GitHub ni sur GitLab. Sur la demande de fusion, GitHub a refusé de démarrer les tâches
+  (« account is locked due to a billing issue »). Les tests exécutent localement les scripts des modèles, sauf l'étape
   `pip install --require-hashes` (réseau).
 - **Outils réels des checks** (Maven, Gradle, npm, gitleaks, semgrep, trivy, sonar-scanner, ZAP) : les checks sont
   testés avec un outil simulé (`tests/support/fake_tool.py`), jamais avec les vrais outils.
@@ -144,33 +154,39 @@ Détaillées dans [`target-architecture.md`](../architecture/target-architecture
   le défaut 1.x de détection de Checkstyle (`checkstyle-maven-plugin` au lieu de `maven-checkstyle-plugin`, I12) ;
   `target-architecture.md` §5 aligné sur le code (style 1.x et absence de champ `architecture.contexts`).
 
+Corrigé le 2026-12-16, avant la publication :
+
+- **Options du moteur** : `--project`, `--framework` et `--lang` étaient ignorées quand elles précédaient la commande.
+- **Tests des modèles de CI sous Linux** : adresse `file://` incorrecte hors de Windows, trois tests en échec.
+- **`shellcheck`** : huit remarques mineures sur `install.sh` faisaient échouer l'étape de CI ; comportement inchangé.
+
 ## 6. PowerShell : historique
 
 Pendant la première session (Linux), `install.ps1` n'avait jamais été exécuté : le binaire `pwsh` téléchargé
 (sommes de contrôle vérifiées) avait été bloqué par le classifieur de sécurité de Claude Code, et ce blocage n'a pas
 été contourné. Pendant la clôture, sur un poste Windows 11, `install.ps1` a été exécuté par ses tests sous Windows
-PowerShell 5.1, y compris le test de parité octet pour octet avec `install.sh` (Git Bash). PowerShell 7 n'était pas
-disponible sur ce poste.
+PowerShell 5.1, y compris le test de parité octet pour octet avec `install.sh` (Git Bash). Le 2026-12-16, les mêmes
+tests ont été exécutés avec PowerShell 7.5 sous Linux, dans un conteneur.
 
 ## 7. Points ouverts, à décider par les mainteneurs
 
-1. **Contact du code de conduite** : `CODE_OF_CONDUCT.md` indique un contact « à définir par les mainteneurs avant la
-   publication de la version 2.0.0 ». À renseigner avant la publication.
-2. **Signalement privé des vulnérabilités** : `SECURITY.md` s'appuie sur le signalement privé de GitHub (« Private
-   vulnerability reporting »), à activer dans les paramètres du dépôt (onglet Security).
+1. **Contact du code de conduite** : reporté par les mainteneurs le 2026-12-16 ; la 2.0.0 est publiée sans lui et
+   `CODE_OF_CONDUCT.md` l'indique.
+2. **Signalement privé des vulnérabilités** : activé sur GitHub (vérifié le 2026-12-16).
 3. **Ordre de publication** : fusionner dans `main`, puis poser aussitôt le tag `v2.0.0`. Entre les deux, un projet
    qui lance l'installateur depuis `main` installe la branche `main` avec un avertissement « non reproductible »
    (D4), et une installation 1.x existante s'arrête tant que `--allow-major` n'est pas donné.
-4. **CI jamais exécutée** : les workflows GitHub Actions et GitLab CI n'ont jamais tourné.
+4. **CI jamais exécutée** : les workflows GitHub Actions et GitLab CI n'ont jamais tourné (§3).
    Points à confirmer au premier passage :
    - disponibilité de Python 3.9 pour `setup-python` sur `ubuntu-24.04` (version en fin de vie depuis octobre 2025) ;
    - prise en compte par Dependabot de `engineering-framework/tools/requirements-ci.txt` (nom de fichier et empreintes) ;
-   - comportement des tests de `install.sh` sous macOS (`/bin/bash` 3.2) et de PowerShell 7 sur les trois systèmes.
+   - comportement des tests de `install.sh` sous macOS (`/bin/bash` 3.2) et de PowerShell 7 sous Windows et macOS.
 
 ## 8. Découpage des commits
 
 Le commit « WIP V2 » (`0e93c9b`) était déjà poussé sur `origin/feature/v2-engineering-platform` : il n'a pas été
-réécrit, car une scission aurait imposé une poussée forcée. Le travail de clôture forme neuf commits successifs
+scindé. Le 2026-12-16, l'historique de la branche a été réécrit, à la demande du mainteneur, pour retirer une mention de
+co-auteur des messages : identifiants changés, contenu identique aux identifiants cités près. Le travail de clôture forme neuf commits successifs
 au-dessus de lui (découpage validé par les mainteneurs le 2026-12-05) :
 
 | # | Commit | Fichiers |
