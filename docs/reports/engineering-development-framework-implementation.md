@@ -19,7 +19,7 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
   l'implémentation.
 
 **Conclusion** : le dispositif est complet et cohérent, mais son efficacité n'est pas démontrée. Avant de publier la
-2.1.0, relancer la suite complète sous Windows et, si possible, exécuter les tests sous macOS.
+2.1.0, exécuter si possible les tests sous macOS.
 
 ### Lecture des statuts
 
@@ -241,6 +241,7 @@ Poste Windows 11 : Python 3.15.0, PyYAML 6.0.4, Git 2.56.0, Git Bash (bash 5.3.1
 | Suite complète sous Linux, en conteneur : Python 3.11 et PowerShell 7.5 | 2026-12-16 | **268 tests, 0 échec, 2 ignorés** (`jsonschema`) |
 | Après intégration de la 2.0.0, sous Linux : Python 3.9, Python 3.13, puis Python 3.11 et PowerShell 7.5 | 2026-12-16 | **269 tests, 0 échec** à chaque fois ; 10, 10 et 2 ignorés |
 | Après l'ajout du scénario I, sous Linux : Python 3.13 et Node 22 | 2026-12-16 | **283 tests, 0 échec, 10 ignorés** (sans PowerShell) |
+| Même état sous Windows (`97acd69`), installateurs compris | 2026-12-17 | **283 tests, 1 échec, 5 ignorés** (102 min) ; échec corrigé, les 10 tests de sa classe passent ; suite complète non relancée |
 | `engstd validate --strict` | 2026-12-16 | 0 erreur, 0 avertissement |
 
 Les 143 tests existants ont été conservés.
@@ -252,7 +253,6 @@ Les 143 tests existants ont été conservés.
 | 2 tests de validation croisée des schémas | bibliothèque `jsonschema` absente de tous les environnements |
 | macOS | aucun Mac disponible ; la CI de GitHub n'a pas pu démarrer (compte verrouillé) |
 | PowerShell 7 sous Windows | exécuté seulement sous Linux |
-| Suite complète sous Windows après les corrections du 2026-12-16 pour Linux (`install.sh`, `test_ci_templates.py`) | seuls les tests concernés ont été relancés, sur la branche de la V2 |
 | Installation dans un projet réel | jamais faite : tests en dossiers temporaires seulement |
 
 ### Indicateurs du dispositif
@@ -339,6 +339,7 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 | Les serveurs MCP personnels se chargeaient dans les scénarios | ignorés depuis la phase 7 |
 | Le lanceur comptait le cache de Python comme une modification du projet | corrigé et testé (scénario A) |
 | Le scénario I refusait le rapport de `engstd gate` (`audits/`) | corrigé et testé |
+| Un test de `install.sh` échouait quand Git convertit la copie de travail en CRLF (Windows) | test corrigé ; l'installateur n'est pas en cause |
 | Une première exécution de la suite, en phase 7, a été interrompue | relancée en entier ; l'exécution partielle n'est pas comptée |
 
 ## 17. Limitations connues

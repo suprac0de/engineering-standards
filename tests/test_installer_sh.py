@@ -61,7 +61,8 @@ class FreshInstallTest(InstallerTestCase):
                      ".claude/settings.local.json"):
             self.assertIn(line + "\n", gitignore)
         self.assertNotIn("standards-maintenance", gitignore)
-        self.assertIn("\n@engineering-framework/CLAUDE.md\n", claude)
+        # Fins de ligne de la copie de travail : CRLF sous Windows avec core.autocrlf=true.
+        self.assertIn("\n@engineering-framework/CLAUDE.md\n", claude.replace("\r\n", "\n"))
         commands = self.read("engineering-framework/quality-gates/commands.md")
         self.assertIn("maven-checkstyle-plugin absent du pom.xml", commands)
 
