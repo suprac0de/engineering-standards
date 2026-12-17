@@ -103,6 +103,11 @@ def installed_tree(root):
     return state
 
 
+def current_version():
+    with open(os.path.join(REPO_ROOT, "VERSION"), encoding="utf-8") as handle:
+        return handle.read().strip()
+
+
 def history_available():
     if not GIT:
         return False
@@ -148,9 +153,7 @@ class InstallerFixture(unittest.TestCase):
             shutil.copytree(os.path.join(REPO_ROOT, ".claude", sub), os.path.join(root, ".claude", sub))
         os.makedirs(os.path.join(root, "scripts"))
         shutil.copy(os.path.join(REPO_ROOT, "scripts", "legacy-checksums.txt"), os.path.join(root, "scripts"))
-        with open(os.path.join(REPO_ROOT, "VERSION"), encoding="utf-8") as handle:
-            current = handle.read().strip()
-        self.write(os.path.join(root, "VERSION"), (version or current) + "\n")
+        self.write(os.path.join(root, "VERSION"), (version or current_version()) + "\n")
         for rel, content in (extra or {}).items():
             self.write(os.path.join(root, rel), content)
         for rel in drop:

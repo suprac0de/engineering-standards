@@ -4,7 +4,7 @@ Le Development Framework accompagne une tâche de développement dans Claude Cod
 choisit la procédure et les skills selon la tâche, questionne les décisions risquées en cours de route, puis indique
 les audits à demander. Il s'ajoute aux audits du framework sans les remplacer.
 
-Il arrive avec la version 2.1.0 ; le [journal des modifications](../../CHANGELOG.md) dit si elle est publiée.
+Il est disponible à partir de la version 2.1.0 ([journal des modifications](../../CHANGELOG.md)).
 
 ## Commencer
 

@@ -10,8 +10,8 @@ import shutil
 import subprocess
 import unittest
 
-from installer_support import (BASH, GIT, INSTALL_SH, LAST_1X_COMMIT, REPO_ROOT, InstallerFixture, git_env,
-                               history_available, remove_tree, snapshot, symlinks_supported)
+from installer_support import (BASH, GIT, INSTALL_SH, LAST_1X_COMMIT, REPO_ROOT, InstallerFixture, current_version,
+                               git_env, history_available, remove_tree, snapshot, symlinks_supported)
 
 
 @unittest.skipUnless(BASH, "bash indisponible (sous Windows : désigner Git Bash par ENGSTD_TEST_BASH) : tests de install.sh NOT_RUN")
@@ -51,7 +51,7 @@ class FreshInstallTest(InstallerTestCase):
         for expected in ('java_version: "21"', 'spring_boot_version: "3.3.4"', 'build_tool: "Maven"',
                          'ci: "GitLab CI (.gitlab-ci.yml)"', 'package_manager: "REPLACE_ME"', 'business_criticality: "REPLACE_ME"'):
             self.assertIn(expected, profile)
-        self.assertEqual(("2.0.0", "local", "all"), (self.lock("version"), self.lock("ref"), self.lock("packs")))
+        self.assertEqual((current_version(), "local", "all"), (self.lock("version"), self.lock("ref"), self.lock("packs")))
         claude = self.read("CLAUDE.md")
         self.assertTrue(claude.startswith("<!-- engineering-framework:start -->"))
         gitignore = self.read(".gitignore")
@@ -322,7 +322,7 @@ class LegacyUpgradeTest(InstallerTestCase):
         self.assertIn("--allow-major", out)
         self.assertEqual(before, snapshot(self.target))
         out = self.assertInstalled(["--dry-run", "--allow-major"])
-        self.assertIn("mise à jour 1.x -> 2.0.0", out)
+        self.assertIn("mise à jour 1.x -> " + current_version(), out)
         self.assertNotIn("modifiés localement", out)
         self.assertEqual(before, snapshot(self.target))
         out = self.assertInstalled(["--allow-major"])
@@ -332,7 +332,7 @@ class LegacyUpgradeTest(InstallerTestCase):
         self.assertEqual(legacy_profile, self.read("engineering-framework/project/project-profile.yml"))
         self.assertIn("profile migrate", out)
         self.assertEqual("---\nname: ma-skill\n---\n", self.read(".claude/skills/ma-skill/SKILL.md"))
-        self.assertEqual("2.0.0", self.lock("version"))
+        self.assertEqual(current_version(), self.lock("version"))
 
     def test_customised_1x_file_is_detected(self):
         rel = "engineering-framework/policies/security-policy.md"

@@ -5,6 +5,7 @@ import unittest
 
 from support import IsolatedTestCase
 
+from engstd import ENGINE_VERSION
 from engstd.cli import build_parser
 from engstd.fitness import FitnessConfigError, run_fitness
 from engstd.redact import Redactor
@@ -62,7 +63,7 @@ class CliTest(IsolatedTestCase):
         self.assertEqual(0, self.engstd("validate")[0])
         code, out, err = self.engstd("version")
         self.assertEqual(0, code)
-        self.assertIn("engstd 2.0.0", out)
+        self.assertIn("engstd " + ENGINE_VERSION, out)
 
     def test_common_options_before_or_after_the_command(self):
         root = self.project("angular-app")

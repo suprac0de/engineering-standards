@@ -213,6 +213,7 @@ class TemplateEndToEndTest(InstallerFixture):
         self.repo = os.path.join(self.tmp, "depot")
         shutil.copytree(self.source, self.repo)
         shutil.copy(INSTALL_SH, os.path.join(self.repo, "scripts", "install.sh"))
+        self.write(os.path.join(self.repo, "VERSION"), "2.0.0\n")
         self.git(self.repo, "init", "-q", "-b", "main")
         self.git(self.repo, "add", "-A")
         self.git(self.repo, "commit", "-q", "-m", "version 2.0.0")

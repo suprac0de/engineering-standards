@@ -1,7 +1,7 @@
 # Rapport de mise en œuvre — Engineering Development Framework
 
-Rapport final de la mission *Engineering Development Framework* (version visée 2.1.0), rédigé le 2026-12-16 sur la
-branche `feature/engineering-development-framework`. Rien n'est poussé, fusionné ni publié à cette date.
+Rapport final de la mission *Engineering Development Framework* (version 2.1.0), rédigé le 2026-12-16 et complété le
+2026-12-17 sur la branche `feature/engineering-development-framework`, juste avant la publication de la 2.1.0.
 
 ## 1. Résumé exécutif
 
@@ -242,7 +242,10 @@ Poste Windows 11 : Python 3.15.0, PyYAML 6.0.4, Git 2.56.0, Git Bash (bash 5.3.1
 | Après intégration de la 2.0.0, sous Linux : Python 3.9, Python 3.13, puis Python 3.11 et PowerShell 7.5 | 2026-12-16 | **269 tests, 0 échec** à chaque fois ; 10, 10 et 2 ignorés |
 | Après l'ajout du scénario I, sous Linux : Python 3.13 et Node 22 | 2026-12-16 | **283 tests, 0 échec, 10 ignorés** (sans PowerShell) |
 | Même état sous Windows (`97acd69`), installateurs compris | 2026-12-17 | **283 tests, 1 échec, 5 ignorés** (102 min) ; échec corrigé, les 10 tests de sa classe passent ; suite complète non relancée |
-| `engstd validate --strict` | 2026-12-16 | 0 erreur, 0 avertissement |
+| Version 2.1.0 préparée, sous Linux : Python 3.13 et Node 22, Python 3.9, puis Python 3.11 et PowerShell 7.5 | 2026-12-17 | **283 tests, 0 échec** à chaque fois ; 10, 17 et 9 ignorés |
+| Version 2.1.0 préparée, sous Windows : installateurs, modèles de CI, moteur en ligne de commande, versions | 2026-12-17 | **61 tests, 0 échec, 3 ignorés** (98 min) ; reste de la suite non relancé sous Windows |
+| Mise à jour d'un projet 2.0.0 vers la 2.1.0, sous Linux, avec `install.sh` et un tag local | 2026-12-17 | profil et `CLAUDE.md` du projet conservés, aucun fichier retiré, 68 ajoutés |
+| `engstd validate --strict` | 2026-12-17 | 0 erreur, 0 avertissement |
 
 Les 143 tests existants ont été conservés.
 
@@ -340,6 +343,7 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 | Le lanceur comptait le cache de Python comme une modification du projet | corrigé et testé (scénario A) |
 | Le scénario I refusait le rapport de `engstd gate` (`audits/`) | corrigé et testé |
 | Un test de `install.sh` échouait quand Git convertit la copie de travail en CRLF (Windows) | test corrigé ; l'installateur n'est pas en cause |
+| Un installateur 2.0.0 conservé met à jour vers la 2.1.0 sans installer agents ni rules, et sans le signaler | documenté (`CHANGELOG.md`, dépannage) : relancer l'installateur 2.1.0 les ajoute |
 | Une première exécution de la suite, en phase 7, a été interrompue | relancée en entier ; l'exécution partielle n'est pas comptée |
 
 ## 17. Limitations connues
@@ -362,7 +366,6 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 | Scénarios pour H1, H2, H4 et `verification-runner` | `NOT_IMPLEMENTED` |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
-| Publication de la 2.1.0 (`VERSION`, tag) | `NOT_IMPLEMENTED` : après la 2.0.0 |
 
 ## 19. Recommandations pour la suite
 

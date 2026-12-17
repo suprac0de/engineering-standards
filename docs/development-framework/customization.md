@@ -3,16 +3,15 @@
 ## Installer
 
 Le Development Framework est installé avec le reste du framework, sans option particulière :
-[installation](../../README.md#installation). Depuis une version 2.0, une mise à jour ajoute les nouveaux fichiers et
-n'en retire aucun.
-
-Tant que la 2.1.0 n'est pas publiée, l'installer depuis une copie locale du dépôt, placée sur la bonne branche :
+[installation](../../README.md#installation). Depuis une version 2.0, une mise à jour (`--update`) ajoute les nouveaux
+fichiers et n'en retire aucun. Télécharger le nouvel installateur avant de
+mettre à jour : celui de la 2.0.0 n'installe ni les agents ni les rules. Pour voir d'abord ce qui changerait :
 
 ```bash
-bash scripts/install.sh --source /chemin/de/engineering-standards --dry-run /chemin/du/projet
+bash scripts/install.sh --update --dry-run /chemin/du/projet
 ```
 
-Retirer `--dry-run` après avoir lu la simulation. Sous Windows : `scripts\install.ps1` avec `-Source` et `-DryRun`.
+Retirer `--dry-run` après avoir lu la simulation. Sous Windows : `scripts\install.ps1` avec `-Update` et `-DryRun`.
 
 Vérifier ensuite :
 
@@ -21,8 +20,7 @@ python3 engineering-framework/tools/engstd.py route --list
 ```
 
 La liste des types, tailles et signaux doit s'afficher. Dans une nouvelle session Claude Code,
-`/development-workflow` doit être proposé. Avant la publication de la 2.1.0, `engstd version` affiche encore `2.0.0`,
-même avec le Development Framework installé.
+`/development-workflow` doit être proposé. S'il ne l'est pas, vérifier que `engstd version` affiche `2.1.0` ou plus.
 
 ## Configurer
 

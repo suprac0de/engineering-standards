@@ -7,7 +7,7 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
-## [Non publié] — prévu pour 2.1.0
+## [2.1.0] — 2026-12-17
 
 Engineering Development Framework : une couche **développement** s'ajoute aux audits existants.
 Architecture : [`docs/architecture/development-framework.md`](docs/architecture/development-framework.md).
@@ -83,6 +83,18 @@ checks et politiques sont inchangés. Dans les audits qui couvrent leur domaine 
 - `MNT-COMMIT-001` (`low`) : jamais bloquant ; en échec, il donne au mieux `GO_WITH_CONDITIONS`.
 - Le score de maturité des domaines tests et maintenabilité les prend en compte : il peut baisser tant qu'ils ne sont
   pas évalués.
+
+### Migration
+Depuis une 2.0 : **retélécharger l'installateur** ([`README.md`](README.md#installation)), puis `install.sh --update` (ou
+`install.ps1 -Update`), sans `--allow-major` ; `--dry-run` montre d'abord les fichiers ajoutés. Un installateur 2.0.0
+conservé met bien à jour le framework et les skills, mais n'installe ni les agents ni les rules, sans le signaler :
+relancer l'installateur 2.1.0, sans option, les ajoute. Aucun fichier n'est à modifier dans le projet. Hooks et permissions
+restent inactifs tant que `engstd claude-settings --write` n'a pas été lancé.
+
+### Limites connues
+- En session réelle, cinq scénarios sur neuf ont été exécutés, une fois chacun ; seule une correction de bug simple a
+  été menée jusqu'au code.
+- Non testé sous macOS.
 
 ## [2.0.0] — 2026-12-16
 
