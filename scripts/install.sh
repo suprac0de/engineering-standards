@@ -365,6 +365,9 @@ version_cmp() { # affiche -1, 0 ou 1
   awk -v a="$1" -v b="$2" 'BEGIN{split(a,x,".");split(b,y,".");for(i=1;i<=3;i++){if(x[i]+0<y[i]+0){print -1;exit}
     if(x[i]+0>y[i]+0){print 1;exit}}print 0}'
 }
+if [ "$(version_cmp "$INSTALLER_VERSION" "$SRC_VERSION")" = "-1" ]; then
+  warn "cet installateur ($INSTALLER_VERSION) est plus ancien que la version à installer ($SRC_VERSION) : il peut en ignorer des fichiers ; le retélécharger, puis relancer"
+fi
 TRANSITION="installation initiale"
 if [ -n "$INSTALLED" ]; then
   if [ "$INSTALLED" = "1.x" ]; then

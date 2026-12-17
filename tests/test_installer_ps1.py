@@ -203,7 +203,7 @@ class PowerShellVersionPolicyTest(PowerShellTestCase):
         return out
 
     def test_latest_release_lock_update_and_major(self):
-        self.remote_install()
+        self.assertNotIn("est plus ancien que", self.remote_install())
         self.assertEqual(("2.0.0", "v2.0.0", self.git("rev-parse", "v2.0.0")),
                          (self.lock("version"), self.lock("ref"), self.lock("commit")))
         self.publish("2.1.0")
@@ -213,8 +213,9 @@ class PowerShellVersionPolicyTest(PowerShellTestCase):
         self.assertEqual("2.1.0", self.lock("version"))
         self.publish("3.0.0")
         self.remote_install("-Update", code=4)
-        self.remote_install("-Update", "-AllowMajor")
+        out = self.remote_install("-Update", "-AllowMajor")
         self.assertEqual("3.0.0", self.lock("version"))
+        self.assertIn("est plus ancien que la version a installer (3.0.0)", out)
         self.remote_install("-Version", "2.1.0")
         self.assertEqual("2.1.0", self.lock("version"))
 

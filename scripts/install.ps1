@@ -316,6 +316,9 @@ foreach ($dir in @('engineering-framework', '.claude/skills', $AgentsRel, $Rules
 }
 
 # --- Politique de version --------------------------------------------------------------------------------------
+if ((Compare-Version $InstallerVersion $SrcVersion) -lt 0) {
+    Warn "cet installateur ($InstallerVersion) est plus ancien que la version a installer ($SrcVersion) : il peut en ignorer des fichiers ; le retelecharger, puis relancer"
+}
 $Transition = 'installation initiale'
 if ($Installed) {
     if ($Installed -eq '1.x') { $installedMajor = 1; $cmp = 1 }

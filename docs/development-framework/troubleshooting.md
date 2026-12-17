@@ -50,6 +50,8 @@ Sans Python, les skills appliquent la table de routage à la main et marquent `N
 | L'installateur s'arrête avec le code 3 | des fichiers du framework ont été modifiés localement : choisir `--on-modified keep` ou `overwrite` ([détails](customization.md#modifier-un-fichier-installé)) |
 | La mise à jour ne change rien | sans `--update`, la version verrouillée est réinstallée |
 | Skills présentes, mais `.claude/agents/engineering-framework/` absent | version installée antérieure à 2.1 : mettre à jour avec `--update` ; ou mise à jour faite avec un ancien installateur 2.0.0 : retélécharger l'installateur et le relancer sans option |
+| `engstd` affiche « installation incomplète » | des skills, agents ou rules livrés manquent dans `.claude/`, souvent après une mise à jour avec un ancien installateur : même solution |
+| L'installateur se dit « plus ancien que la version à installer » | il peut ignorer des fichiers de cette version : le retélécharger, puis relancer |
 
 ## Signaler un problème
 

@@ -7,6 +7,15 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [Non publié] — prévu pour 2.1.1
+
+### Corrections
+- **Installation incomplète signalée** : `engstd version`, `validate`, `detect` et `route` avertissent, sur la sortie
+  d'erreur, quand des skills, agents ou rules livrés par le framework manquent dans le projet. C'est le cas d'un projet
+  mis à jour avec un installateur 2.0.0. Sortie standard et codes retour inchangés.
+- **Installateur trop ancien signalé** : `install.sh` et `install.ps1` avertissent quand ils sont plus anciens que la
+  version à installer. L'installation continue.
+
 ## [2.1.0] — 2026-12-17
 
 Engineering Development Framework : une couche **développement** s'ajoute aux audits existants.

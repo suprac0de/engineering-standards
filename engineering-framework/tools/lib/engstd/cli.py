@@ -19,6 +19,7 @@ from .errors import ConfigError, DependencyError, EngstdError
 from .evaluate import audit_focus, decide, evaluate_controls
 from .fitness import FitnessConfigError, run_fitness
 from .gates import Gate
+from .installation import notice as installation_notice
 from .maturity import assess as assess_maturity
 from .paths import ProjectPaths, framework_version
 from .profile import Profile
@@ -606,6 +607,11 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        # Sur la sortie d'erreur : la sortie standard (dont --json) et le code retour ne changent pas.
+        if args.func in (cmd_version, cmd_validate, cmd_detect, cmd_route):
+            message = installation_notice(ProjectPaths(args.project, args.framework))
+            if message:
+                sys.stderr.write("engstd : attention : %s\n" % message)
         return args.func(args)
     except DependencyError as exc:
         sys.stderr.write("engstd : %s\n" % exc)

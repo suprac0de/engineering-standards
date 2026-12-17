@@ -371,7 +371,7 @@ class VersionPolicyTest(InstallerTestCase):
         return out
 
     def test_latest_release_then_lock_then_update(self):
-        self.remote_install()
+        self.assertNotIn("est plus ancien que", self.remote_install())
         self.assertEqual(("2.0.0", "v2.0.0"), (self.lock("version"), self.lock("ref")))
         self.assertEqual(self.git("rev-parse", "v2.0.0"), self.lock("commit"))
         self.publish("2.1.0")
@@ -382,8 +382,9 @@ class VersionPolicyTest(InstallerTestCase):
         self.publish("3.0.0")
         out = self.remote_install("--update", code=4)
         self.assertIn("--allow-major", out)
-        self.remote_install("--update", "--allow-major")
+        out = self.remote_install("--update", "--allow-major")
         self.assertEqual("3.0.0", self.lock("version"))
+        self.assertIn("est plus ancien que la version à installer (3.0.0)", out)
         out = self.remote_install("--version", "2.1.0")
         self.assertIn("retour arrière", out)
         self.assertEqual("2.1.0", self.lock("version"))
