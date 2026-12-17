@@ -45,8 +45,10 @@ raisons : `python3 engineering-framework/tools/engstd.py controls --explain`.
   représentés exactement (`CQ-MONEY-001`).
 - Versions supportées, dépendances justifiées, cohérence avec les conventions existantes, dette suivie
   (`MNT-VERSION-001`, `MNT-DEPS-001`, `MNT-CONSIST-001`, `MNT-DEBT-001`).
+- Commits à objet unique, message qui dit quoi et pourquoi, reformatage séparé du comportement (`MNT-COMMIT-001`).
 
 ## Tests
+- Critères d'acceptation observables, chacun relié à un test ou à une vérification (`TST-ACCEPT-001`).
 - Tests déterministes, isolés et porteurs d'assertions significatives (`TST-QUAL-001`).
 - Tester le comportement observable et les cas d'échec, pas les détails d'implémentation privés (`TST-NEG-001`).
 - Tests unitaires pour les règles du domaine ; tests d'intégration pour la persistance, la sécurité et la

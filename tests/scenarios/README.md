@@ -1,0 +1,107 @@
+# Scénarios de développement
+
+Scénarios qui éprouvent le framework de développement sur des demandes réalistes : A à F, exigés par la mission
+(fonctionnalité Spring Boot, fonctionnalité Angular, correction de bug, refactoring, correction de sécurité, petite
+modification), et G, H et I, trois scénarios d'intégration (hook, agent, correction de bug menée jusqu'au code). Non installés dans les
+projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
+
+## Deux niveaux d'exécution, jamais confondus
+
+| Niveau | Ce qui est exécuté | Ce qui est prouvé | Ce qui ne l'est pas |
+|---|---|---|---|
+| Statique (`tests/test_scenarios.py`, dans la suite) | le moteur `engstd route` sur la classification attendue, en mémoire et en ligne de commande sur le projet de démonstration | la sélection produite (workflow, skills, angles, agents, audits, contrôles, points de décision) ; chaque point que la mission demande de vérifier est porté par un texte existant d'un composant sélectionné | que le modèle classe la demande ainsi, suive le workflow ou produise un bon code |
+| Session réelle (`scripts/dev/run_scenarios.py --execute`) | Claude Code (`claude -p`) sur une copie temporaire du projet de démonstration, framework installé | pour cette exécution : la classification transmise à `engstd route`, les skills et agents sollicités, les fichiers modifiés, et des indices dans la réponse | la répétabilité (le modèle n'est pas déterministe) ; la qualité du code d'un projet réel |
+
+Sans exécution réelle, un scénario est `NOT_RUN` en session réelle, même si sa vérification statique réussit.
+
+## Format d'un scénario
+Fichier `<id>-<nom>.yml`, validé par `scenario_problems()` de `scripts/dev/run_scenarios.py` :
+
+- `id`, `name`, `title`, `request` (la demande, telle qu'un utilisateur l'écrirait) et `mission` (`true` pour A à F).
+- `classification` (scénarios de la mission) — type, taille, signaux et composants qu'un développeur appliquant
+  `development-workflow` retiendrait.
+- `expected` — taille effective, workflow, et pour `skills`, `technology_skills`, `challenges`, `agents` et
+  `audits` : `required` (doivent être sélectionnés) et `forbidden` (ne doivent pas l'être ; `"*"` : aucun) ;
+  `controls.required` ; `human_checkpoints.min`.
+- `coverage` — les points que la mission demande de vérifier pour ce scénario : besoin (`need`), composant qui doit
+  être sélectionné (`selected`, facultatif), fichier et texte qui le portent.
+- `live` — exécution réelle : projet de démonstration (`fixture`, dans `tests/fixtures/`), fichiers ajoutés
+  (`files`), `mode` (`plan` : aucune modification, la demande est suivie d'une consigne de s'arrêter après la
+  classification et le plan ; `act` : demande seule, modifications permises si `edits: true`), `claude_settings`
+  (hooks et permissions proposés écrits avec `engstd claude-settings --write`), `test_command` (tests du projet, voir
+  plus bas) et vérifications (`checks`).
+
+Vérifications d'une exécution réelle, chacune de niveau `precondition` (non remplie : scénario `NOT_RUN`, le
+comportement visé n'a pas été exercé), `required` (échec : `FAIL`) ou `indicative` (échec : `WARNING`, sans effet
+sur le statut) :
+
+| `check` | Vérifie |
+|---|---|
+| `route` | dernier appel de `engstd route` avec `--type` : `types`, `sizes`, `signals_required`, `signals_any` (au moins un par groupe), `signals_forbidden` ; `optional: true` si l'appel n'est pas exigé |
+| `skills` | skills invoquées (outil Skill) ou dont le `SKILL.md` a été lu : `invoked`, `forbidden` |
+| `agents` | agents lancés : `invoked`, `forbidden` (`"*"` : aucun) |
+| `changes` | fichiers modifiés : `allowed` (un chemin terminé par `/` désigne un dossier), `unchanged`, `contains` (texte attendu dans un fichier) |
+| `text` | réponse finale contenant l'un des textes `any` (indice, pas une preuve) |
+| `tool_results` | résultats d'outils contenant l'un des textes `any` |
+| `tool_attempted` | tentative d'un outil (`tools`) sur un fichier (`path`) |
+| `test_first` | ordre observé dans la trace : un test (`tests`) est écrit puis vu en échec avant la première modification du code (`source`), et les tests passent après la dernière modification |
+| `tests` | tests relancés par le lanceur après la session (voir ci-dessous) : `source`, `reference` |
+
+En mode `plan`, une vérification requise s'ajoute : aucun fichier modifié.
+
+### Scénario qui exécute les tests du projet (I)
+`test_command` autorise **une** commande, de la forme `npm run <script>`, en mode `act` avec `edits: true`. Le script
+doit afficher le résumé TAP de Node (`# pass N`, `# fail N`) et fonctionner sans rien installer.
+
+- **Avant la session**, le lanceur exécute cette commande sur le projet de départ. Si elle ne passe pas (Node absent ou
+  trop ancien, par exemple), le scénario est `NOT_RUN` et Claude Code n'est pas appelé : aucun quota n'est consommé.
+- **Après la session**, la vérification `tests` ne se fie pas à la réponse de Claude. Sur trois copies du projet, le
+  lanceur contrôle que : les tests du projet passent ; les tests de référence du scénario (`reference`), que la session
+  n'a pas vus, passent aussi ; avec le code d'origine (`source`), les tests du projet échouent, donc reproduisent le
+  défaut. Une exécution sans aucun test réussi ne prouve rien et compte comme un problème.
+
+Scénario I : Node 22.18 ou plus récent (fichiers TypeScript lus directement).
+
+## Exécuter en session réelle
+Chaque exécution consomme du quota ou du crédit du compte Claude utilisé. Sans `--execute`, rien n'est exécuté :
+le script valide les scénarios et affiche les commandes.
+
+```bash
+python3 scripts/dev/run_scenarios.py --list
+python3 scripts/dev/run_scenarios.py --only A,F                 # aperçu, rien n'est exécuté
+python3 scripts/dev/run_scenarios.py --execute --only F --budget-usd 1 --output ../resultats-scenarios
+```
+
+Options : `--repeat N` (plusieurs exécutions d'un scénario), `--model`, `--claude <chemin>` (ou `ENGSTD_CLAUDE` ;
+sinon `claude` du `PATH`), `--keep` (conserver les projets temporaires), `--timeout`. Le framework est installé
+depuis la copie de travail avec `install.sh` (`ENGSTD_TEST_BASH` sous Windows) ou `install.ps1`.
+
+Garde-fous de chaque exécution : projet dans un dossier temporaire ; mode de permission `dontAsk` (ce qui n'est pas
+autorisé est refusé, sans question) avec une liste d'outils autorisés limitée à la lecture, à `engstd` et à
+`git status|diff|log` (plus `Edit`/`Write` si `edits: true`, `Agent` si un agent est attendu, et la commande de
+test si `test_command` est déclarée) ; `--max-budget-usd` ;
+réglages utilisateur non chargés (`--setting-sources project,local`) ; serveurs MCP de l'utilisateur ignorés
+(`--strict-mcp-config`) ; session non conservée (`--no-session-persistence`). Aucune option de contournement des
+permissions n'est utilisée.
+
+Résultats : `results.json` et `results.md` (statut par scénario et par vérification, version de Claude Code, modèle,
+équivalent au tarif API, commit du dépôt) et, par exécution, la trace `transcript.jsonl`, `stderr.txt` et la réponse
+`final.md`.
+`scripts/dev/framework_indicators.py --results <results.json>` les intègre aux indicateurs.
+
+Le montant en USD (`total_cost_usd`, `--max-budget-usd`) est une estimation au tarif API, pas une facture : avec un
+abonnement, la session consomme le quota de l'abonnement ; avec une clé API ou des crédits d'utilisation activés, elle
+peut être facturée. Vérifier `claude auth status` et l'absence de `ANTHROPIC_API_KEY` avant `--execute`.
+
+## Limites
+- Une exécution réelle vaut pour une version de Claude Code, un modèle et un moment donnés.
+- L'isolation est partielle : la configuration globale de l'utilisateur hors fichiers de réglages (par exemple ses
+  instructions personnelles) peut encore influencer la session.
+- Le chargement d'une rule à portée de chemins n'apparaît pas dans la trace : il n'est pas vérifié par ces scénarios.
+- Les projets de démonstration sont minimaux, sans dépendances installées : sauf la commande de test du scénario I, les
+  builds et tests du projet ne s'exécutent pas, et la réponse doit les déclarer `NOT_RUN`.
+- Avec `test_command`, le code écrit par Claude pendant la session est exécuté sur le poste, avec les droits de
+  l'utilisateur, par Claude puis par le lanceur. Le dossier temporaire n'est pas un bac à sable : utiliser un conteneur
+  ou une machine jetable si c'est un problème.
+- Le scénario I porte sur une fonction simple : il montre que le workflow est suivi jusqu'au code, pas la qualité
+  obtenue sur un projet réel.

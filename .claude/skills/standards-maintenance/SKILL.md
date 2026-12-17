@@ -48,7 +48,8 @@ Sous Windows, désigner Git Bash pour les tests de `install.sh` : `ENGSTD_TEST_B
 Puis : entrée dans `CHANGELOG.md` (section de la version en préparation), documentation à jour (`README.md`,
 `docs/`), liste des skills synchronisée si un skill change (`.claude/skills/<nom>/`,
 `engineering-framework/integrations/claude-code/integration.yml` et `claude-md-block.md`,
-`engineering-framework/CLAUDE.md`, `README.md` ; les installateurs lisent la liste dans `integration.yml`). Les deux
+`engineering-framework/CLAUDE.md`, `README.md` ; les installateurs lisent la liste dans `integration.yml` ; de même
+pour les agents et les rules). Les deux
 installateurs évoluent ensemble : une modification de `scripts/install.sh` se reporte dans `scripts/install.ps1`, et
 inversement (test de parité).
 

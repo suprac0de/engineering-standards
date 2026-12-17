@@ -25,6 +25,9 @@ Le framework sépare trois choses :
 Le niveau de revue selon le type de changement :
 [matrice de risque des changements](../../engineering-framework/core/audits/change-risk-matrix.md).
 
+Pendant une tâche de développement, `engstd route` recommande les audits adaptés au changement :
+[du développement à l'audit](../development-framework/README.md#du-développement-à-laudit).
+
 ## Principes
 
 - L'auteur d'un changement ne l'approuve pas ; un audit ne modifie rien.

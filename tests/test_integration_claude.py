@@ -4,6 +4,8 @@ import os
 import re
 import unittest
 
+import yaml
+
 from support import FRAMEWORK_ROOT
 
 from engstd.yamlio import load_yaml
@@ -11,6 +13,14 @@ from engstd.yamlio import load_yaml
 REPO_ROOT = os.path.dirname(FRAMEWORK_ROOT)
 INTEGRATION = os.path.join(FRAMEWORK_ROOT, "integrations", "claude-code")
 SKILLS_DIR = os.path.join(REPO_ROOT, ".claude", "skills")
+
+# En-tête des skills : champs natifs de Claude Code retenus (docs/architecture/development-framework.md, DF4).
+OPTIONAL_FRONTMATTER = ("argument-hint",)
+# Claude Code charge au démarrage le nom et la description de chaque skill dans un budget limité (de l'ordre de 1 %
+# de la fenêtre de contexte) : les skills propres au projet doivent aussi y trouver place.
+MAX_DESCRIPTION = 350
+MAX_DESCRIPTIONS_TOTAL = 6000
+MAX_SKILL_LINES = 120
 
 
 def read(path):
@@ -42,14 +52,33 @@ class ClaudeIntegrationTest(unittest.TestCase):
                 lines.append(match.group(1))
         self.assertEqual(self.public, lines)
 
+    def frontmatter(self, skill):
+        text = read(os.path.join(SKILLS_DIR, skill, "SKILL.md"))
+        match = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+        self.assertIsNotNone(match, skill)
+        return match.group(1)
+
     def test_skill_frontmatter_is_native(self):
         for skill in self.public + self.internal:
-            text = read(os.path.join(SKILLS_DIR, skill, "SKILL.md"))
-            match = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-            self.assertIsNotNone(match, skill)
-            keys = [line.split(":", 1)[0] for line in match.group(1).splitlines() if line and not line.startswith(" ")]
-            self.assertEqual(["name", "description"], keys, skill)
-            self.assertIn("name: %s\n" % skill, match.group(1) + "\n")
+            header = self.frontmatter(skill)
+            keys = [line.split(":", 1)[0] for line in header.splitlines() if line and not line.startswith(" ")]
+            self.assertEqual(["name", "description"], keys[:2], skill)
+            self.assertEqual([], [k for k in keys[2:] if k not in OPTIONAL_FRONTMATTER], skill)
+            self.assertEqual(len(keys), len(set(keys)), skill)
+            self.assertIn("name: %s\n" % skill, header + "\n")
+
+    def test_skill_descriptions_fit_the_listing_budget(self):
+        total = 0
+        for skill in self.public:
+            description = yaml.safe_load(self.frontmatter(skill))["description"]
+            self.assertLessEqual(len(description), MAX_DESCRIPTION, skill)
+            total += len(description)
+        self.assertLessEqual(total, MAX_DESCRIPTIONS_TOTAL)
+
+    def test_skills_stay_short(self):
+        for skill in self.public + self.internal:
+            lines = read(os.path.join(SKILLS_DIR, skill, "SKILL.md")).count("\n")
+            self.assertLessEqual(lines, MAX_SKILL_LINES, skill)
 
     def test_skill_lists_are_in_sync(self):
         block = read(os.path.join(INTEGRATION, "claude-md-block.md"))

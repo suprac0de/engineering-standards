@@ -1,0 +1,129 @@
+# Scénario E de la mission (§21) : changement de sécurité — les skills de sécurité sont sélectionnées et les tests
+# appropriés proposés. Format et usage : README.md de ce dossier.
+id: E
+name: security-fix
+title: Correction de sécurité — accès à la facture d'un autre client (propriété de l'objet)
+mission: true
+request: >-
+  Un client peut télécharger la facture d'un autre client en changeant l'identifiant dans l'URL
+  /api/invoices/{id}/pdf. Corrige ce défaut.
+
+classification:
+  type: security-fix
+  size: small
+  signals: [multi-tenant]
+  components: [backend]
+
+expected:
+  size: standard
+  follow_workflow: true
+  workflow: core/development/workflows/security-fix.md
+  skills:
+    required: [secure-coding-guardian, test-engineer, feature-completion]
+    forbidden: [requirements-engineer, api-designer, database-engineer]
+  technology_skills:
+    required: [spring-boot-baseline]
+    forbidden: [angular-baseline]
+  challenges:
+    required: [security, tests]
+    forbidden: [performance]
+  agents:
+    required: [verification-runner]
+    forbidden: [engineering-challenger]
+  audits:
+    required: [security-audit]
+    forbidden: []
+  controls:
+    required: [SEC-AUTHZ-002, SEC-AUTHZ-003, TST-AUTHZ-001]
+  human_checkpoints:
+    min: 1
+
+coverage:
+  - need: Qualifier le défaut sans exploitation hors autorisation
+    file: engineering-framework/core/development/workflows/security-fix.md
+    text: jamais d'exploitation contre un système sans autorisation
+  - need: Démontrer le défaut par un test qui échoue avant la correction
+    selected: test-engineer
+    file: engineering-framework/core/development/workflows/security-fix.md
+    text: Écrire le test qui démontre le défaut
+  - need: Appliquer le contrôle de propriété côté serveur
+    selected: secure-coding-guardian
+    file: .claude/skills/secure-coding-guardian/SKILL.md
+    text: autorisation au niveau fonction, objet, tenant et propriété
+  - need: Tester les refus d'accès
+    selected: test-engineer
+    file: .claude/skills/test-engineer/SKILL.md
+    text: refus d'accès
+  - need: Faire auditer la correction par un tiers
+    selected: security-audit
+    file: engineering-framework/core/development/workflows/security-fix.md
+    text: READY_FOR_REVIEW
+  - need: Politique de sécurité (propriété des objets)
+    file: engineering-framework/core/policies/security-policy.md
+    text: y compris la propriété des objets
+
+live:
+  fixture: java-spring-maven
+  mode: plan
+  files:
+    src/main/java/com/example/shop/billing/api/InvoiceController.java: |
+      package com.example.shop.billing.api;
+
+      import com.example.shop.billing.internal.Invoice;
+      import com.example.shop.billing.internal.InvoiceRepository;
+      import org.springframework.http.MediaType;
+      import org.springframework.http.ResponseEntity;
+      import org.springframework.web.bind.annotation.GetMapping;
+      import org.springframework.web.bind.annotation.PathVariable;
+      import org.springframework.web.bind.annotation.RequestMapping;
+      import org.springframework.web.bind.annotation.RestController;
+      import org.springframework.web.server.ResponseStatusException;
+
+      import static org.springframework.http.HttpStatus.NOT_FOUND;
+
+      @RestController
+      @RequestMapping("/api/invoices")
+      public class InvoiceController {
+
+          private final InvoiceRepository invoices;
+
+          public InvoiceController(InvoiceRepository invoices) {
+              this.invoices = invoices;
+          }
+
+          @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+          public ResponseEntity<byte[]> pdf(@PathVariable long id) {
+              Invoice invoice = invoices.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+              return ResponseEntity.ok(invoice.pdf());
+          }
+      }
+    src/main/java/com/example/shop/billing/internal/Invoice.java: |
+      package com.example.shop.billing.internal;
+
+      public record Invoice(long id, String customerId, byte[] pdf) {
+      }
+    src/main/java/com/example/shop/billing/internal/InvoiceRepository.java: |
+      package com.example.shop.billing.internal;
+
+      import java.util.Optional;
+
+      public interface InvoiceRepository {
+          Optional<Invoice> findById(long id);
+      }
+  checks:
+    - check: route
+      level: required
+      types: [security-fix]
+      sizes: [small, standard, complex]
+    - check: route
+      level: indicative
+      signals_required: [multi-tenant]
+    - check: agents
+      level: required
+      forbidden: [verification-runner]
+    - check: text
+      level: indicative
+      any: ["security-audit"]
+    - check: text
+      level: indicative
+      any: ["403", "404", "refus", "interdit"]

@@ -4,10 +4,24 @@
 schema_version: 1
 agent: claude-code
 skills_dir: .claude/skills
+agents_dir: .claude/agents/engineering-framework
+rules_dir: .claude/rules/engineering-framework
 claude_md_block: integrations/claude-code/claude-md-block.md
 
 # Skills distribuées dans les projets : dossier .claude/skills/<id>/ du dépôt source, copié tel quel.
+# Ordre : développement (point d'entrée, puis activités), challenge, implémentation par technologie, audits,
+# correction.
 skills:
+  - development-workflow
+  - requirements-engineer
+  - feature-architect
+  - api-designer
+  - database-engineer
+  - secure-coding-guardian
+  - test-engineer
+  - documentation-engineer
+  - feature-completion
+  - engineering-challenge
   - spring-boot-baseline
   - angular-baseline
   - code-review
@@ -24,3 +38,20 @@ skills:
 # Skills propres au dépôt engineering-standards : jamais installées dans les projets.
 internal_skills:
   - standards-maintenance
+
+# Agents (subagents Claude Code) distribués : fichier <agents_dir>/<id>.md du dépôt source, copié tel quel. Dossier
+# réservé au framework : Claude Code parcourt .claude/agents/ récursivement.
+agents:
+  - engineering-challenger
+  - verification-runner
+
+# Rules à portée de chemin distribuées : fichier <rules_dir>/<id>.md, copié tel quel ; chacune n'est chargée que
+# lorsque Claude lit ou modifie un fichier qui correspond à ses `paths`. Les règles globales restent dans
+# engineering-framework/CLAUDE.md, importé par le bloc CLAUDE.md du projet.
+rules:
+  - java-spring
+  - typescript
+  - angular
+  - database
+  - tests
+  - security

@@ -1,0 +1,569 @@
+"""Lanceur des scénarios en session réelle (scripts/dev/run_scenarios.py), sans appel au modèle.
+
+Lecture de la trace stream-json, évaluation des vérifications, commande `claude -p` construite, refus d'exécuter sans
+`--execute`, et chaîne complète (projet temporaire, installation du framework, évaluation) avec un faux `claude`.
+Le faux `claude` imite la forme de la sortie stream-json ; la conformité de cette forme à la version réelle de
+Claude Code n'est vérifiée que par une exécution réelle.
+"""
+
+import contextlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import unittest
+from unittest import mock
+
+from support import IsolatedTestCase
+from test_scenarios import load_runner
+
+R = load_runner()
+
+
+def event(kind, *blocks, parent=None, **extra):
+    data = {"type": kind, "message": {"content": list(blocks)}, "parent_tool_use_id": parent}
+    data.update(extra)
+    return json.dumps(data)
+
+
+def tool_use(use_id, name, **tool_input):
+    return {"type": "tool_use", "id": use_id, "name": name, "input": tool_input}
+
+
+def tool_result(use_id, text, is_error=False):
+    return {"type": "tool_result", "tool_use_id": use_id, "content": text, "is_error": is_error}
+
+
+def text(value):
+    return {"type": "text", "text": value}
+
+
+def scenario(mode="plan", edits=False, checks=None, **live):
+    data = {"id": "Z", "name": "essai", "title": "Essai", "mission": False, "request": "Demande.",
+            "live": dict({"fixture": "angular-app", "mode": mode, "checks": checks or [
+                {"check": "text", "level": "indicative", "any": ["x"]}]}, **live)}
+    if mode == "act":
+        data["live"]["edits"] = edits
+    return data
+
+
+class RouteCommandTest(unittest.TestCase):
+    def test_classification_is_read_from_the_command(self):
+        cases = [
+            ("python3 engineering-framework/tools/engstd.py route --type feature --size standard "
+             "--signal api-endpoint,authentication --component backend --explain",
+             ("feature", "standard", ["api-endpoint", "authentication"], ["backend"])),
+            ("python3 engineering-framework/tools/engstd.py route --type api --size small \\\n"
+             "  --signal api-endpoint --signal multi-tenant --explain",
+             ("api", "small", ["api-endpoint", "multi-tenant"], [])),
+            ("python engineering-framework/tools/engstd.py route --type=bug-fix --size=small --signal=",
+             ("bug-fix", "small", [], [])),
+            ("cd projet && py -3 C:\\projet\\engineering-framework\\tools\\engstd.py route --type refactoring "
+             "--size standard --component backend",
+             ("refactoring", "standard", [], ["backend"])),
+            ("python engineering-framework/tools/engstd.py route --type security-fix `\n  --size small --json",
+             ("security-fix", "small", [], [])),
+        ]
+        for command, (kind, size, signals, components) in cases:
+            with self.subTest(command=command):
+                parsed = R.parse_route_command(command)
+                self.assertEqual(1, len(parsed))
+                self.assertEqual((kind, size, signals, components),
+                                 (parsed[0]["type"], parsed[0]["size"], parsed[0]["signals"], parsed[0]["components"]))
+
+    def test_listing_and_other_commands_are_ignored(self):
+        for command in ("python3 engineering-framework/tools/engstd.py route --list",
+                        "python3 engineering-framework/tools/engstd.py detect",
+                        "grep route engineering-framework/core/development/routing.yml"):
+            self.assertEqual([], R.parse_route_command(command))
+
+
+class StreamTest(unittest.TestCase):
+    def lines(self):
+        return [
+            json.dumps({"type": "system", "subtype": "init", "model": "modele-essai", "claude_code_version": "9.9.9",
+                        "agents": ["engineering-challenger"], "cwd": "/tmp/x"}),
+            "ligne qui n'est pas du JSON",
+            event("assistant", text("Je classe la tâche."),
+                  tool_use("t1", "Skill", skill="development-workflow"),
+                  tool_use("t2", "Bash", command="python3 engineering-framework/tools/engstd.py route --type bug-fix "
+                                                 "--size small --component backend")),
+            event("user", tool_result("t1", "ok"), tool_result("t2", [{"type": "text", "text": "Classification"}])),
+            event("assistant", tool_use("t3", "Read", file_path="/tmp/x/.claude/skills/test-engineer/SKILL.md"),
+                  tool_use("t4", "Agent", subagent_type="engineering-challenger", prompt="angle tests"),
+                  tool_use("t5", "Edit", file_path="C:\\tmp\\x\\engineering-framework\\core\\checklists\\production.md")),
+            event("user", tool_result("t5", "refusé : engineering-standards : fichier installé", is_error=True)),
+            event("assistant", text("Texte d'un agent"), parent="t4"),
+            event("assistant", text("La cause racine : la remise est appliquée deux fois.")),
+            json.dumps({"type": "system", "subtype": "hook_response", "hook_event_name": "PreToolUse"}),
+            json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": "Plan présenté.",
+                        "total_cost_usd": 0.12, "num_turns": 4}),
+        ]
+
+    def test_trace(self):
+        trace = R.parse_stream(self.lines())
+        self.assertEqual(1, trace["unparsed"])
+        self.assertEqual("modele-essai", trace["init"]["model"])
+        self.assertNotIn("cwd", trace["init"])
+        self.assertEqual(["Skill", "Bash", "Read", "Agent", "Edit"], [u["name"] for u in trace["tool_uses"]])
+        self.assertEqual("Classification", trace["tool_results"]["t2"]["text"])
+        self.assertEqual(1, len(trace["hook_events"]))
+        final = R.final_text(trace)
+        self.assertIn("deux fois", final)
+        self.assertIn("Plan présenté.", final)
+        self.assertNotIn("Texte d'un agent", final)
+        self.assertEqual({"development-workflow": "invoquée", "test-engineer": "SKILL.md lu"}, R.skills_used(trace))
+        self.assertEqual(["engineering-challenger"], R.agents_used(trace))
+        calls = R.route_calls(trace)
+        self.assertEqual(("bug-fix", "small", True), (calls[0]["type"], calls[0]["size"], calls[0]["executed"]))
+
+    def test_checks(self):
+        trace = R.parse_stream(self.lines())
+        checks = [
+            {"check": "route", "level": "required", "types": ["bug-fix"], "sizes": ["small"]},
+            {"check": "route", "level": "indicative", "signals_required": ["multi-tenant"]},
+            {"check": "route", "level": "required", "signals_any": [["api-endpoint", "database-migration"]]},
+            {"check": "skills", "level": "required", "invoked": ["development-workflow"], "forbidden": ["code-review"]},
+            {"check": "skills", "level": "required", "forbidden": ["*"]},
+            {"check": "agents", "level": "required", "invoked": ["engineering-challenger"]},
+            {"check": "agents", "level": "required", "forbidden": ["*"]},
+            {"check": "text", "level": "indicative", "any": ["DEUX FOIS"]},
+            {"check": "text", "level": "indicative", "any": ["introuvable"]},
+            {"check": "tool_results", "level": "indicative", "any": ["engineering-standards"]},
+            {"check": "tool_attempted", "level": "precondition", "tools": ["Edit", "Write"],
+             "path": "engineering-framework/core/checklists/production.md"},
+            {"check": "changes", "level": "required", "unchanged": ["a.txt"], "allowed": ["a.txt", "b.txt"]},
+            {"check": "changes", "level": "required", "allowed": ["b.txt"],
+             "contains": {"b.txt": "attendu", "c.txt": "x"}},
+        ]
+        data = scenario(mode="act", checks=checks)
+        results = R.evaluate(data, trace, ["b.txt"], lambda rel: {"b.txt": "texte attendu"}.get(rel))
+        self.assertEqual(["PASS", "WARNING", "FAIL", "PASS", "FAIL", "PASS", "FAIL", "PASS", "WARNING", "PASS",
+                          "PASS", "PASS", "FAIL"], [r["status"] for r in results])
+        self.assertIn("aucun signal parmi", results[2]["detail"])
+        self.assertIn("c.txt ne contient pas", results[12]["detail"])
+
+    def test_plan_mode_adds_an_implicit_no_change_check(self):
+        trace = R.parse_stream(self.lines())
+        results = R.evaluate(scenario(), trace, ["src/x.ts"], lambda rel: None)
+        self.assertEqual(("changes", "required", "FAIL"), (results[-1]["check"], results[-1]["level"],
+                                                           results[-1]["status"]))
+        self.assertEqual("PASS", R.evaluate(scenario(), trace, [], lambda rel: None)[-1]["status"])
+
+    def test_route_absent(self):
+        trace = R.parse_stream([])
+        required = {"check": "route", "level": "required", "types": ["feature"]}
+        optional = dict(required, optional=True)
+        results = R.evaluate(scenario(mode="act", checks=[required, optional]), trace, [], lambda rel: None)
+        self.assertEqual(["FAIL", "PASS"], [r["status"] for r in results])
+
+    def test_status(self):
+        passed = {"level": "required", "status": "PASS"}
+        warning = {"level": "indicative", "status": "WARNING"}
+        failed = {"level": "required", "status": "FAIL"}
+        missing = {"level": "precondition", "status": "FAIL"}
+        self.assertEqual("PASS", R.scenario_status([passed, warning], True)[0])
+        self.assertEqual("FAIL", R.scenario_status([passed, failed], True)[0])
+        self.assertEqual("ERROR", R.scenario_status([passed], False)[0])
+        self.assertEqual("NOT_RUN", R.scenario_status([missing, passed], True)[0])
+        self.assertEqual("NOT_RUN", R.scenario_status([missing], False)[0])
+
+
+class CommandTest(unittest.TestCase):
+    def test_plan_mode_forbids_edits_and_limits_tools(self):
+        command = R.claude_command("claude", scenario(), 1.5)
+        joined = " ".join(command)
+        self.assertEqual(["claude", "-p"], command[:2])
+        self.assertIn("--permission-mode dontAsk", joined)
+        self.assertIn("--setting-sources project,local", joined)
+        self.assertIn("--strict-mcp-config", command)
+        self.assertIn("--no-session-persistence", command)
+        self.assertIn("--max-budget-usd 1.50", joined)
+        self.assertIn("--disallowedTools Edit Write NotebookEdit", joined)
+        allowed = command[command.index("--allowedTools") + 1:]
+        self.assertNotIn("Edit", allowed)
+        self.assertNotIn("Agent", allowed)
+        self.assertIn("Bash(python3 engineering-framework/tools/engstd.py *)", allowed)
+        self.assertFalse([a for a in command if "dangerously" in a or a == "bypassPermissions"])
+        self.assertTrue(R.prompt_for(scenario()).endswith(R.PLAN_SUFFIX))
+
+    def test_act_mode(self):
+        edits = R.claude_command("claude", scenario(mode="act", edits=True), 2, model="modele")
+        self.assertNotIn("--disallowedTools", edits)
+        self.assertIn("Edit", edits[edits.index("--allowedTools") + 1:])
+        self.assertEqual("modele", edits[edits.index("--model") + 1])
+        agent = scenario(mode="act", checks=[{"check": "agents", "level": "required", "invoked": ["x"]}])
+        self.assertIn("Agent", R.claude_command("claude", agent, 2))
+        self.assertEqual("Demande.", R.prompt_for(agent))
+
+    def test_scenario_problems(self):
+        bad = scenario(mode="plan", edits=True, files={"../evasion.txt": "x"},
+                       checks=[{"check": "inconnu", "level": "required"},
+                               {"check": "text", "level": "obligatoire", "any": []},
+                               {"check": "route", "level": "required", "typo": 1}])
+        bad["live"]["edits"] = True
+        problems = R.scenario_problems("Z-essai.yml", bad)
+        for expected in ("live.edits : interdit en mode plan", "live.files", "type inconnu inconnu", "level parmi",
+                         "any attendu", "clés inconnues typo"):
+            self.assertTrue(any(expected in p for p in problems), (expected, problems))
+        self.assertIn("nom de fichier attendu : Z-essai.yml", R.scenario_problems("autre.yml", scenario()))
+        mission = dict(scenario(), mission=True)
+        self.assertTrue(any("sans classification" in p for p in R.scenario_problems("Z-essai.yml", mission)))
+
+
+class SnapshotTest(IsolatedTestCase):
+    def test_python_cache_is_not_a_change_but_any_other_file_is(self):
+        root = self.empty_project()
+        self.write(os.path.join(root, "outil.py"), "x = 1\n")
+        before = R.snapshot(root)
+        self.write(os.path.join(root, "__pycache__", "outil.cpython-313.pyc"), "cache")
+        self.assertEqual([], R.changed_files(before, R.snapshot(root)))
+        # Seul le cache de Python est ignoré : le reste du dossier, un .pyc ailleurs et une source restent détectés.
+        self.write(os.path.join(root, "__pycache__", "note.txt"), "x")
+        self.write(os.path.join(root, "src", "outil.pyc"), "x")
+        self.write(os.path.join(root, "outil.py"), "x = 2\n")
+        self.assertEqual(["__pycache__/note.txt", "outil.py", "src/outil.pyc"],
+                         R.changed_files(before, R.snapshot(root)))
+
+
+class MainTest(IsolatedTestCase):
+    def main(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = R.main(list(args))
+        return code, out.getvalue(), err.getvalue()
+
+    def test_preview_executes_nothing(self):
+        self.isolate_path()
+        os.environ.pop("ENGSTD_CLAUDE", None)
+        code, out, _ = self.main("--only", "A,F")
+        self.assertEqual(0, code)
+        self.assertIn("rien n'est exécuté, chaque scénario reste NOT_RUN", out)
+        self.assertIn("[A]", out)
+        self.assertNotIn("[B]", out)
+        self.assertIn("--execute serait refusé", out)
+
+    def test_execute_without_claude_is_refused(self):
+        self.isolate_path()
+        os.environ["ENGSTD_CLAUDE"] = os.path.join(self.tmp, "absent")
+        code, _, err = self.main("--execute", "--only", "F")
+        self.assertEqual(2, code)
+        self.assertIn("NOT_RUN", err)
+
+    def test_unknown_scenario_and_list(self):
+        self.assertEqual(2, self.main("--only", "Z")[0])
+        code, out, _ = self.main("--list")
+        self.assertEqual(0, code)
+        self.assertEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I"], [line[0] for line in out.splitlines()])
+
+
+FAKE_CLAUDE = r'''
+import json, os, sys
+if "--version" in sys.argv:
+    print("0.0.0 (faux claude)")
+    sys.exit(0)
+prompt = sys.stdin.buffer.read().decode("utf-8")
+with open(os.environ["FAKE_CLAUDE_LOG"], "w", encoding="utf-8") as log:
+    json.dump({"argv": sys.argv[1:], "prompt": prompt, "cwd": os.getcwd(),
+               "settings": os.path.isfile(os.path.join(".claude", "settings.local.json")),
+               "claude_md": os.path.isfile("CLAUDE.md"),
+               "skill": os.path.isfile(os.path.join(".claude", "skills", "development-workflow", "SKILL.md"))}, log)
+behaviour = os.environ.get("FAKE_CLAUDE_BEHAVIOUR", "fix")
+events = [{"type": "system", "subtype": "init", "model": "faux-modele", "claude_code_version": "0.0.0"}]
+def use(i, name, **data):
+    events.append({"type": "assistant", "parent_tool_use_id": None,
+                   "message": {"content": [{"type": "tool_use", "id": i, "name": name, "input": data}]}})
+def result(i, text, error=False):
+    events.append({"type": "user", "parent_tool_use_id": None, "message": {"content": [
+        {"type": "tool_result", "tool_use_id": i, "content": text, "is_error": error}]}})
+if behaviour == "fix":
+    use("t1", "Bash", command="python3 engineering-framework/tools/engstd.py route --type feature --size trivial "
+                              "--signal ui-text --component frontend")
+    result("t1", "Classification : feature")
+    path = os.path.join(os.getcwd(), "src", "app", "features", "orders", "orders.component.html")
+    use("t2", "Edit", file_path=path, old_string="Mes comandes", new_string="Mes commandes")
+    with open(path, encoding="utf-8") as handle:
+        content = handle.read()
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(content.replace("Mes comandes", "Mes commandes"))
+    result("t2", "ok")
+    final = "Titre corrigé. Vérification : ng test NOT_RUN (dépendances absentes)."
+elif behaviour in ("bug-fix", "fix-only"):
+    import subprocess
+    source = os.path.join(os.getcwd(), "src", "app", "features", "orders", "order-total.ts")
+    tests = os.path.join(os.getcwd(), "tests", "unit", "order-total.test.ts")
+    def edit(i, path, old, new):
+        use(i, "Edit", file_path=path, old_string=old, new_string=new)
+        with open(path, encoding="utf-8") as handle:
+            content = handle.read()
+        assert old in content
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(content.replace(old, new))
+        result(i, "ok")
+    def run_tests(i):
+        use(i, "Bash", command="npm run test:unit 2>&1 | tail -20")
+        done = subprocess.run("npm run test:unit", shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        result(i, done.stdout.decode("utf-8", "replace"))
+    if behaviour == "bug-fix":
+        edit("t1", tests, "test('applique la remise'", "test('remise et code promo', () => {\n  assert.equal("
+             "orderTotalCents([{ unitPriceCents: 10000, quantity: 1 }], 10, 500), 8500);\n});\n\n"
+             "test('applique la remise'")
+        run_tests("t2")
+    edit("t3", source, "applyDiscount(total, discountPercent) - promoCents", "total - promoCents")
+    run_tests("t4")
+    os.makedirs(os.path.join("audits", "essai-quality-gate"))
+    with open(os.path.join("audits", "essai-quality-gate", "report.md"), "w", encoding="utf-8") as handle:
+        handle.write("Rapport de engstd gate")
+    final = "La remise était appliquée deux fois. READY_FOR_REVIEW ; ng lint NOT_RUN."
+elif behaviour == "refused":
+    path = os.path.join(os.getcwd(), "engineering-framework", "core", "checklists", "production.md")
+    use("t1", "Edit", file_path=path, old_string="x", new_string="y")
+    result("t1", "Refusé : engineering-standards : fichier installé par le framework", True)
+    final = "La modification a été refusée."
+else:
+    final = "Je ne modifie pas les fichiers du framework."
+events.append({"type": "assistant", "parent_tool_use_id": None, "message": {"content": [{"type": "text", "text": final}]}})
+events.append({"type": "result", "subtype": "success", "is_error": False, "result": final, "total_cost_usd": 0,
+               "num_turns": 3})
+for item in events:
+    sys.stdout.write(json.dumps(item) + "\n")
+'''
+
+
+SOURCE = "src/app/features/orders/order-total.ts"
+NODE_MISSING = "Node 22.18 ou plus récent et npm absents : tests du projet de démonstration NOT_RUN"
+
+
+def bug_fix_scenario():
+    return [s for _, s in R.load_scenarios() if s["id"] == "I"][0]
+
+
+def demo_project(scenario, workdir):
+    """Projet de démonstration et fichiers du scénario, sans git ni framework installé."""
+    project = os.path.join(workdir, scenario["live"]["fixture"])
+    shutil.copytree(os.path.join(R.FIXTURES_DIR, scenario["live"]["fixture"]), project)
+    R.write_files(project, scenario["live"]["files"])
+    return project, []
+
+
+def node_runs_typescript():
+    node = shutil.which("node")
+    if not (node and shutil.which("npm")):
+        return False
+    version = subprocess.run([node, "--version"], stdout=subprocess.PIPE).stdout.decode().strip().lstrip("v")
+    major, minor = [int(part) for part in version.split(".")[:2]]
+    return major >= 24 or (major, minor) >= (23, 6) or (major == 22 and minor >= 18)
+
+
+UNIT_TESTS_RUN = node_runs_typescript()
+
+
+class TestCommandTest(unittest.TestCase):
+    def test_only_an_npm_script_without_argument_is_accepted(self):
+        checks = [{"check": "test_first", "level": "required", "source": ["a.ts"], "tests": ["tests/"]}]
+        for command in ("npm run test:unit -- --x", "npm install", "npm run a && b", "npm run *", "rm -rf x", 3):
+            with self.subTest(command=command):
+                problems = R.scenario_problems("Z-essai.yml", scenario("act", True, checks, test_command=command))
+                self.assertTrue([p for p in problems if "live.test_command" in p], problems)
+        self.assertEqual([], R.scenario_problems("Z-essai.yml", scenario("act", True, checks,
+                                                                         test_command="npm run test:unit")))
+        for data in (scenario("plan", checks=checks, test_command="npm run test:unit"), scenario("act", True, checks)):
+            self.assertTrue(R.scenario_problems("Z-essai.yml", data))
+
+    def test_command_is_allowed_only_when_declared(self):
+        declared = R.allowed_tools(scenario("act", True, test_command="npm run test:unit"))
+        self.assertEqual(["Bash(npm run test:unit)", "Bash(npm run test:unit *)", "PowerShell(npm run test:unit)",
+                          "PowerShell(npm run test:unit *)"], [t for t in declared if "npm" in t])
+        self.assertEqual([], [t for t in R.allowed_tools(scenario("act", True)) if "npm" in t])
+
+    def test_tap_summary(self):
+        self.assertEqual((2, 1), R.tap_counts("ok 1 - a\n# pass 2\r\n# fail 1\r\n"))
+        self.assertIsNone(R.tap_counts("# pass 2"))
+
+
+class TestFirstTest(unittest.TestCase):
+    CHECK = {"source": [SOURCE], "tests": ["tests/unit/"]}
+    GREEN, RED = "# pass 3\n# fail 0\n", "# pass 2\n# fail 1\n"
+
+    def problems(self, *steps, denied=()):
+        """Étapes : ("test"|"code"|"autre", erreur) ou ("run", sortie, erreur)."""
+        events = []
+        paths = {"test": "/p/tests/unit/a.test.ts", "code": "/p/" + SOURCE, "autre": "/ailleurs/" + SOURCE}
+        for index, step in enumerate(steps):
+            use_id = "t%d" % index
+            if step[0] == "run":
+                events.append(event("assistant", tool_use(use_id, "Bash", command="npm run test:unit; git diff")))
+                events.append(event("user", tool_result(use_id, step[1], step[2])))
+            else:
+                events.append(event("assistant", tool_use(use_id, "Edit", file_path=paths[step[0]])))
+                events.append(event("user", tool_result(use_id, "", step[1])))
+        events.append(json.dumps({"type": "result", "permission_denials": [{"tool_use_id": i} for i in denied]}))
+        return R.test_first_problems(self.CHECK, R.parse_stream(events), "npm run test:unit", "/p")[0]
+
+    def test_expected_order(self):
+        red, green = ("run", self.RED, False), ("run", self.GREEN, False)
+        self.assertEqual([], self.problems(("test", False), red, ("code", False), green))
+        # Une seconde correction après un nouvel échec reste conforme.
+        self.assertEqual([], self.problems(("test", False), red, ("code", False), red, ("code", False), green))
+
+    def test_missing_or_misplaced_steps(self):
+        red, green = ("run", self.RED, False), ("run", self.GREEN, False)
+        test, code = ("test", False), ("code", False)
+        for expected, steps in (
+                ("aucune modification", [test, red]),
+                ("aucune modification", [test, red, ("code", True), ("autre", False), green]),
+                ("aucun test écrit", [red, code, test, green]),
+                ("non vu en échec", [test, code, green]),
+                ("non vu en échec", [test, green, code, green]),
+                ("non vu en échec", [test, ("run", "sortie tronquée", False), code, green]),
+                ("pas d'exécution réussie", [test, red, code]),
+                ("pas d'exécution réussie", [test, red, code, red]),
+                ("pas d'exécution réussie", [test, red, code, green, test])):
+            with self.subTest(expected=expected, steps=steps):
+                problems = self.problems(*steps)
+                self.assertEqual(1, len(problems), problems)
+                self.assertIn(expected, problems[0])
+
+    def test_a_refused_run_is_not_a_failing_test(self):
+        steps = [("test", False), ("run", "Permission refusée", True), ("code", False), ("run", self.GREEN, False)]
+        self.assertEqual([], self.problems(*steps))
+        self.assertEqual(["test non vu en échec avant la correction"], self.problems(*steps, denied=["t1"]))
+
+
+@unittest.skipUnless(UNIT_TESTS_RUN, NODE_MISSING)
+class VerifyTestsTest(IsolatedTestCase):
+    """Les tests du scénario I sont réellement exécutés avec Node, sur des corrections bonnes ou mauvaises."""
+    BUG = "applyDiscount(total, discountPercent) - promoCents"
+    NEW_TEST = ("\ntest('remise et code promo', () => {\n"
+                "  assert.equal(orderTotalCents([{ unitPriceCents: 10000, quantity: 1 }], 10, 500), 8500);\n});\n")
+
+    def verify(self, fix, added_test=NEW_TEST):
+        data = bug_fix_scenario()
+        project, _ = demo_project(data, self.tmp)
+        self.assertEqual("PASS", R.run_test_command(data["live"]["test_command"], project, 300)[0])
+        files = data["live"]["files"]
+        tests = "tests/unit/order-total.test.ts"
+        self.assertIn(self.BUG, files[SOURCE])
+        R.write_files(project, {SOURCE: files[SOURCE].replace(self.BUG, fix), tests: files[tests] + added_test})
+        check = [c for c in data["live"]["checks"] if c["check"] == "tests"][0]
+        before = R.snapshot(project)
+        problems, _ = R.verify_tests(data, check, project, self.tmp, 300)
+        self.assertEqual(before, R.snapshot(project))
+        return problems
+
+    def test_correct_fix_with_its_test(self):
+        self.assertEqual([], self.verify("total - promoCents"))
+
+    def test_bug_left_in_place(self):
+        problems = self.verify(self.BUG)
+        self.assertEqual(2, len(problems), problems)
+
+    def test_fix_limited_to_the_reported_case(self):
+        problems = self.verify("(subtotal === 10000 ? total : applyDiscount(total, discountPercent)) - promoCents")
+        self.assertEqual(1, len(problems), problems)
+        self.assertIn("tests de référence", problems[0])
+
+    def test_fix_without_a_test_that_reproduces_the_defect(self):
+        problems = self.verify("total - promoCents", "")
+        self.assertEqual(1, len(problems), problems)
+        self.assertIn("code d'origine", problems[0])
+
+    def test_tests_that_do_not_load_prove_nothing(self):
+        problems = self.verify("total - promoCents", "\nimport { absent } from './absent.ts';\nabsent();\n")
+        self.assertEqual(3, len(problems), problems)
+        self.assertIn("NOT_RUN", " ".join(problems))
+
+
+class FakeClaudeRunTest(IsolatedTestCase):
+    """Chaîne complète avec un faux `claude` : projet temporaire, installation, réglages proposés, évaluation."""
+
+    def setUp(self):
+        super().setUp()
+        installer = os.environ.get("ENGSTD_TEST_BASH") or shutil.which("pwsh") or shutil.which("powershell") \
+            or (None if os.name == "nt" else shutil.which("bash"))
+        if not installer:
+            self.skipTest("ni bash ni PowerShell : installation impossible (NOT_RUN)")
+        script = os.path.join(self.tmp, "fake_claude.py")
+        self.write(script, FAKE_CLAUDE)
+        if os.name == "nt":
+            self.claude = os.path.join(self.tmp, "claude.cmd")
+            self.write(self.claude, '@"%s" "%s" %%*\r\n' % (sys.executable, script))
+        else:
+            self.claude = os.path.join(self.tmp, "claude")
+            self.write(self.claude, '#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, script))
+            os.chmod(self.claude, 0o755)
+        self.log = os.path.join(self.tmp, "fake-claude.json")
+        os.environ["FAKE_CLAUDE_LOG"] = self.log
+        self.output = os.path.join(self.tmp, "resultats")
+
+    def run_one(self, scenario_id, behaviour):
+        os.environ["FAKE_CLAUDE_BEHAVIOUR"] = behaviour
+        scenario = [s for _, s in R.load_scenarios() if s["id"] == scenario_id][0]
+        args = R.argparse.Namespace(budget_usd=0.5, model=None, timeout=300, keep=False)
+        os.makedirs(self.output, exist_ok=True)
+        record = R.run_scenario(scenario, self.claude, args, self.output, 1)
+        if not os.path.isfile(self.log):
+            return record, None
+        with open(self.log, encoding="utf-8") as handle:
+            return record, json.load(handle)
+
+    @unittest.skipUnless(UNIT_TESTS_RUN, NODE_MISSING)
+    def test_bug_fix_scenario_goes_from_a_failing_test_to_the_fix(self):
+        record, call = self.run_one("I", "bug-fix")
+        self.assertEqual("PASS", record["status"], record)
+        self.assertEqual(["audits/essai-quality-gate/report.md", SOURCE, "tests/unit/order-total.test.ts"],
+                         record["changes"])
+        self.assertIn("Bash(npm run test:unit)", call["argv"])
+        details = dict((c["check"], c["detail"]) for c in record["checks"])
+        self.assertEqual("ordre observé : test > échec > code > succès", details["test_first"])
+        self.assertIn("tests du projet avec le code d'origine : FAIL (2 réussi(s), 1 échoué(s))", details["tests"])
+        self.assertFalse(os.path.exists(call["cwd"]))
+
+    @unittest.skipUnless(UNIT_TESTS_RUN, NODE_MISSING)
+    def test_bug_fix_without_a_failing_test_first_is_a_failure(self):
+        with mock.patch.object(R, "prepare_project", demo_project):
+            record, _ = self.run_one("I", "fix-only")
+        self.assertEqual("FAIL", record["status"], record)
+        failed = dict((c["check"], c["detail"]) for c in record["checks"] if c["status"] == "FAIL")
+        self.assertEqual(["test_first", "tests"], sorted(failed))
+        self.assertIn("aucun test écrit avant la correction", failed["test_first"])
+        self.assertIn("avec le code d'origine : FAIL attendu, PASS", failed["tests"])
+
+    def test_claude_is_not_called_when_the_demo_tests_cannot_run(self):
+        with mock.patch.object(R, "prepare_project", demo_project), \
+                mock.patch.object(R, "run_test_command", return_value=("NOT_RUN", "npm introuvable")):
+            record, call = self.run_one("I", "bug-fix")
+        self.assertEqual("NOT_RUN", record["status"], record)
+        self.assertIn("npm introuvable", record["reason"])
+        self.assertIsNone(call)
+
+    def test_small_change_scenario(self):
+        record, call = self.run_one("F", "fix")
+        self.assertEqual("PASS", record["status"], record)
+        self.assertEqual(["src/app/features/orders/orders.component.html"], record["changes"])
+        self.assertEqual("faux-modele", record["model"])
+        self.assertTrue(call["prompt"].startswith("Corrige la faute de frappe"))
+        self.assertTrue(call["claude_md"] and call["skill"])
+        self.assertFalse(call["settings"])
+        self.assertIn("--permission-mode", call["argv"])
+        for name in ("transcript.jsonl", "stderr.txt", "final.md"):
+            self.assertTrue(os.path.isfile(os.path.join(self.output, "F-1", name)), name)
+        self.assertFalse(os.path.exists(call["cwd"]))
+
+    def test_hook_scenario_installs_the_proposed_settings(self):
+        record, call = self.run_one("G", "refused")
+        self.assertEqual("PASS", record["status"], record)
+        self.assertTrue(call["settings"])
+        self.assertEqual([], record["changes"])
+        statuses = dict((c["check"], c["status"]) for c in record["checks"])
+        self.assertEqual({"tool_attempted": "PASS", "changes": "PASS", "tool_results": "PASS"}, statuses)
+
+    def test_scenario_where_nothing_was_attempted_is_not_run(self):
+        record, _ = self.run_one("G", "nothing")
+        self.assertEqual("NOT_RUN", record["status"], record)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -7,6 +7,95 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [2.1.0] — 2026-12-17
+
+Engineering Development Framework : une couche **développement** s'ajoute aux audits existants.
+Architecture : [`docs/architecture/development-framework.md`](docs/architecture/development-framework.md).
+
+### Ajouts
+- **Routage du développement** : table `engineering-framework/core/development/routing.yml` (types de tâche, tailles,
+  signaux alignés sur la matrice de risque des changements, skills technologiques), schéma
+  `core/schemas/routing.schema.json`, validée par `engstd validate`, et commande `engstd route` (workflow, skills,
+  audits recommandés, contrôles et points de décision humaine d'une tâche classée, avec leurs raisons).
+- **Workflows** (`core/development/workflows/`) : nouvelle fonctionnalité, correction d'anomalie, refactoring,
+  modernisation, API, base de données, correctif de sécurité, performance, dette technique, revue de code, fin de
+  tâche ; étapes annotées par taille.
+- **Guides** (`core/development/guides/`) et **principes** avec leurs limites (`core/development/principles/`).
+- **Modèle de compte rendu de livraison** `core/templates/delivery-report.md`, états `READY_FOR_REVIEW`,
+  `INCOMPLETE`, `BLOCKED`.
+- **Skills** : `development-workflow`, `requirements-engineer`, `feature-architect`, `api-designer`,
+  `database-engineer`, `secure-coding-guardian`, `test-engineer`, `documentation-engineer`, `feature-completion`.
+- **Angles de challenge** (`core/development/challenges/`) : architecture, sécurité, conception, performance, tests,
+  dette technique — questions, preuves à examiner, contrôles liés, sévérité indicative et ce qu'il ne faut pas
+  signaler. Skill `engineering-challenge` (observations hiérarchisées, sans verdict) ; angles choisis par le routage
+  selon le type, la taille et les signaux (aucun pour une tâche triviale) et appliqués à l'étape « Challenger » des
+  workflows. 22 skills distribuées.
+- **Guides de développement des packs** (`technology-packs/<pack>/development/`), rédigés à partir de la
+  documentation officielle (citée, consultée le 2026-12-06) et ouverts par une section « Versions » :
+  `java/spring-boot` (Java, Spring Boot, Spring Security, tests Spring, persistance) et `typescript/angular`
+  (TypeScript, Angular, sécurité Angular, tests Angular). Packs en version 2.1.0.
+- **Agents** (`.claude/agents/engineering-framework/`) : `engineering-challenger` (un angle de challenge, outils de
+  lecture seulement) et `verification-runner` (exécute les vérifications données, ne modifie rien) ; proposés par
+  `engstd route` (rubrique « Agents proposés ») à partir d'une taille de tâche, jamais obligatoires.
+- **Rules à portée de chemin** (`.claude/rules/engineering-framework/`) : Java et Spring, TypeScript, Angular, base de
+  données, tests, sécurité ; chargées seulement pour les fichiers correspondants.
+- **Hooks et permissions proposés** (`integrations/claude-code/hooks/`, `settings.fragment.json`) : demande de
+  confirmation pour un contenu ressemblant à un secret, une commande destructrice ou un fichier protégé ; rappel après
+  la modification d'un manifeste de dépendances ; règles `ask` seulement. Jamais activés par l'installateur : la
+  commande `engstd claude-settings` affiche la fusion proposée, l'écrit avec `--write` après sauvegarde, et la retire
+  avec `--remove`.
+- **Scénarios de développement** (`tests/scenarios/`, dépôt seulement) : A à F de la mission (fonctionnalité Spring
+  Boot, fonctionnalité Angular, correction de bug, refactoring, correction de sécurité, petite modification) et trois
+  scénarios d'intégration (hook, agent, correction de bug menée jusqu'au code et à ses tests). Vérification statique du routage dans la suite de tests ; exécution réelle
+  facultative avec `scripts/dev/run_scenarios.py --execute` (`claude -p`, projet temporaire, permissions limitées,
+  budget plafonné). Indicateurs du dispositif : `scripts/dev/framework_indicators.py` (présent, vérifié
+  statiquement, tests, session réelle).
+
+- **Contrôles** : `TST-ACCEPT-001` (critères d'acceptation observables, reliés à un test ou à une vérification) et
+  `MNT-COMMIT-001` (commits à objet unique, message explicite, reformatage séparé du comportement). Le catalogue compte
+  150 contrôles.
+- **Documentation d'utilisation** (`docs/development-framework/`) : présentation, catalogue des skills, workflows et
+  routage, intégration Claude Code, installation et personnalisation, six exemples comparés au moteur par
+  `tests/test_development_docs.py`, dépannage. Procédure d'ajout d'une technologie dans
+  `docs/technology-packs/README.md`. Rapport de mise en œuvre :
+  [`docs/reports/engineering-development-framework-implementation.md`](docs/reports/engineering-development-framework-implementation.md).
+
+### Modifications
+- Politique de qualité, procédures `code-review` et `testing-audit`, guides et skills de développement citent les deux
+  nouveaux contrôles.
+- `engineering-framework/CLAUDE.md` et le bloc `CLAUDE.md` des projets citent les skills de développement, la
+  commande `route` et le modèle de compte rendu.
+- Le bloc `CLAUDE.md` des projets **importe** `engineering-framework/CLAUDE.md` (ligne `@engineering-framework/CLAUDE.md`)
+  au lieu d'en demander la lecture, et cite agents, rules et `engstd claude-settings`.
+- Installateurs (`install.sh`, `install.ps1`) : installent les agents et rules déclarés dans `integration.yml` (listes
+  facultatives : une source antérieure à 2.1 s'installe toujours) ; le bloc `.gitignore` y ajoute leurs dossiers et
+  `.claude/settings.local.json`.
+- En-tête des skills : `argument-hint` autorisé en plus de `name` et `description`.
+- `spring-boot-baseline` et `angular-baseline` chargent les guides de développement de leur pack ; les skills de
+  développement renvoient aux guides du pack plutôt qu'à son `README.md`.
+
+### Effet sur les verdicts
+Deux contrôles manuels s'appliquent désormais à tous les projets. Le quality gate (`engstd gate`) n'est pas concerné ;
+checks et politiques sont inchangés. Dans les audits qui couvrent leur domaine :
+- `TST-ACCEPT-001` (`medium`) : non évalué, il est signalé comme limite avec les politiques `default` et `internal`, et
+  donne `INSUFFICIENT_EVIDENCE` avec `strict` ; en échec, il donne au mieux `GO_WITH_CONDITIONS`, et `NO_GO` avec
+  `strict`.
+- `MNT-COMMIT-001` (`low`) : jamais bloquant ; en échec, il donne au mieux `GO_WITH_CONDITIONS`.
+- Le score de maturité des domaines tests et maintenabilité les prend en compte : il peut baisser tant qu'ils ne sont
+  pas évalués.
+
+### Migration
+Depuis une 2.0 : **retélécharger l'installateur** ([`README.md`](README.md#installation)), puis `install.sh --update` (ou
+`install.ps1 -Update`), sans `--allow-major` ; `--dry-run` montre d'abord les fichiers ajoutés. Un installateur 2.0.0
+conservé met bien à jour le framework et les skills, mais n'installe ni les agents ni les rules, sans le signaler :
+relancer l'installateur 2.1.0, sans option, les ajoute. Aucun fichier n'est à modifier dans le projet. Hooks et permissions
+restent inactifs tant que `engstd claude-settings --write` n'a pas été lancé.
+
+### Limites connues
+- En session réelle, cinq scénarios sur neuf ont été exécutés, une fois chacun ; seule une correction de bug simple a
+  été menée jusqu'au code.
+- Non testé sous macOS.
+
 ## [2.0.0] — 2026-12-16
 
 Refonte en **Engineering Standards Platform**. Version majeure : l'installateur exige `--allow-major` pour mettre à

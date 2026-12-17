@@ -1,6 +1,6 @@
 # Technology Pack `java/spring-boot`
 
-**Statut : implémenté** — version du pack 2.0.0. Java ≥ 17, Spring Boot ≥ 3.0 et < 5.0 (voir `pack.yml`).
+**Statut : implémenté** — version du pack 2.1.0. Java ≥ 17, Spring Boot ≥ 3.0 et < 5.0 (voir `pack.yml`).
 
 Ce pack raffine les contrôles universels du Core pour Spring Boot et Spring Security, et fournit les vérifications Maven et Gradle exécutées par `engstd gate`. Il ne redéfinit aucune exigence du Core : chaque contrôle `SPRING-*` déclare le contrôle du Core qu'il raffine (`refines`).
 
@@ -11,6 +11,7 @@ Ce pack raffine les contrôles universels du Core pour Spring Boot et Spring Sec
 | Vérifications automatisées | [`quality-gates/checks.yml`](quality-gates/checks.yml) |
 | Checklist de sortie | [`checklists/backend.md`](checklists/backend.md) |
 | Guide de revue | [`audits/review-guide.md`](audits/review-guide.md) |
+| Guides de développement (Java, Spring Boot, Spring Security, tests, persistance) | [`development/`](development/README.md) |
 
 ## Détection
 Un composant est détecté dans tout dossier (profondeur ≤ 3, hors `target/`, `build/`, `node_modules/`…) contenant un `pom.xml` qui mentionne `spring-boot`, ou un `build.gradle(.kts)` qui mentionne `org.springframework.boot`. Les versions Java et Spring Boot sont lues par expressions régulières (limite : les versions héritées d'un BOM ou d'un catalogue Gradle ne sont pas résolues).
@@ -28,6 +29,9 @@ Un composant est détecté dans tout dossier (profondeur ≤ 3, hors `target/`, 
 Le wrapper (`./mvnw`, `./gradlew`) est préféré à l'outil global. Les commandes sont personnalisables dans `engineering-framework/project/quality-gates.yml` (`overrides`).
 
 ## Guide d'implémentation (repris de la baseline 1.x)
+
+Résumé par thème ; le détail, avec les différences entre versions et les sources, est dans les
+[guides de développement](development/README.md).
 
 ### Structure applicative — `ARC-LAYER-001`, `SPRING-TX-001`
 Adapter à l'architecture retenue ; ne pas imposer des patterns de microservices à un monolithe.

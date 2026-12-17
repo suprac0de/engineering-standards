@@ -20,7 +20,9 @@ est fournie — la revue porte sur le changement, pas sur l'état global du proj
    `ARC-DESIGN-001`).
 7. Tests : couvrent-ils le cas nominal, les erreurs, les refus d'accès et la régression ? Échoueraient-ils sans le
    changement ? (`TST-NEG-001`, `TST-REG-001`, `TST-QUAL-001`, `TST-AUTHZ-001`).
-8. Vérifications automatisées : `engstd gate` (ou les commandes du projet dans
+8. Critères d'acceptation observables et reliés à une vérification (`TST-ACCEPT-001`) ; commits à objet unique,
+   reformatage séparé du comportement (`MNT-COMMIT-001`).
+9. Vérifications automatisées : `engstd gate` (ou les commandes du projet dans
    `engineering-framework/quality-gates/commands.md`). Un check non exécuté reste `NOT_RUN`.
 
 ## Consigner

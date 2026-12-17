@@ -5,6 +5,8 @@
 #
 # Ce que l'installation ajoute au projet cible :
 #   - .claude/skills/<skill>/        skills Claude Code distribuées (liste : integrations/claude-code/integration.yml)
+#   - .claude/agents/engineering-framework/, .claude/rules/engineering-framework/
+#                                    agents et rules à portée de chemin (mêmes listes)
 #   - engineering-framework/         Core, packs, profils d'architecture, moteur engstd, intégrations
 #   - engineering-framework/project/ fichiers propres au projet : profil (créé s'il manque, jamais écrasé),
 #                                    framework.lock (version installée)
@@ -29,7 +31,7 @@ set -o pipefail
 # Tri et classes de caractères indépendants de la langue du poste (ordre identique à install.ps1).
 export LC_ALL=C
 
-INSTALLER_VERSION="2.0.0"
+INSTALLER_VERSION="2.1.0"
 REPO_URL="https://github.com/suprac0de/engineering-standards.git"
 # Miroir du dépôt (option prise en charge, utilisée par les modèles de CI et les tests) : https:// ou file:// seulement.
 # La source utilisée est toujours affichée et enregistrée dans le verrou ; --expected-commit en vérifie l'intégrité.
@@ -222,7 +224,7 @@ hash_rels() {
 without() { awk 'FILENAME == ARGV[1] { skip[$0] = 1; next } !($0 in skip)' "$1" "$2"; }
 # invalid_rels <liste> : affiche les chemins refusés (hors des emplacements gérés, remontée, caractères inattendus).
 invalid_rels() {
-  awk '!/^(engineering-framework|\.claude\/skills)\/[A-Za-z0-9._@+\/-]+$/ || /\.\./ || /\/\// || /^engineering-framework\/project\//' "$1"
+  awk '!/^(engineering-framework|\.claude\/skills|\.claude\/(agents|rules)\/engineering-framework)\/[A-Za-z0-9._@+\/-]+$/ || /\.\./ || /\/\// || /^engineering-framework\/project\//' "$1"
 }
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/engstd-install.XXXXXX")" || die 2 "impossible de créer un dossier temporaire"
@@ -235,7 +237,10 @@ trap cleanup EXIT
 FW="$TARGET/engineering-framework"
 LOCK="$FW/project/framework.lock"
 MANIFEST="$FW/.install-manifest"
-for path in "$FW" "$FW/project" "$TARGET/.claude" "$TARGET/.claude/skills"; do
+AGENTS_REL=".claude/agents/engineering-framework"
+RULES_REL=".claude/rules/engineering-framework"
+for path in "$FW" "$FW/project" "$TARGET/.claude" "$TARGET/.claude/skills" "$TARGET/.claude/agents" "$TARGET/$AGENTS_REL" \
+  "$TARGET/.claude/rules" "$TARGET/$RULES_REL"; do
   [ ! -L "$path" ] || die 2 "${path#"$TARGET"/} est un lien symbolique : refus d'écrire au travers (le remplacer par un dossier)"
 done
 [ ! -e "$FW" ] || [ -d "$FW" ] || die 2 "engineering-framework existe dans le projet mais n'est pas un dossier"
@@ -350,7 +355,8 @@ if [ "$KIND" = "locked" ] && [ -n "$LOCK_COMMIT" ] && [ "$LOCK_COMMIT" != "incon
       ;;
   esac
 fi
-if [ -n "$(find "$SRC/engineering-framework" "$SRC/.claude/skills" -type l 2>/dev/null | head -1)" ]; then
+if [ -n "$(find "$SRC/engineering-framework" "$SRC/.claude/skills" "$SRC/$AGENTS_REL" "$SRC/$RULES_REL" -type l 2>/dev/null |
+  head -1)" ]; then
   die 1 "la source contient des liens symboliques : installation refusée"
 fi
 
@@ -399,6 +405,17 @@ for skill in $SKILLS; do
   matches "$skill" '^[a-z0-9][a-z0-9-]*$' || die 1 "integration.yml : identifiant de skill invalide : $skill"
   [ -f "$SRC/.claude/skills/$skill/SKILL.md" ] || die 1 "skill déclarée mais absente de la source : $skill"
 done
+# Agents et rules : listes facultatives (absentes des versions antérieures à 2.1).
+AGENTS="$(yaml_list agents "$INTEGRATION")"
+for agent in $AGENTS; do
+  matches "$agent" '^[a-z0-9][a-z0-9-]*$' || die 1 "integration.yml : identifiant d'agent invalide : $agent"
+  [ -f "$SRC/$AGENTS_REL/$agent.md" ] || die 1 "agent déclaré mais absent de la source : $agent"
+done
+RULES="$(yaml_list rules "$INTEGRATION")"
+for rule in $RULES; do
+  matches "$rule" '^[a-z0-9][a-z0-9-]*$' || die 1 "integration.yml : identifiant de rule invalide : $rule"
+  [ -f "$SRC/$RULES_REL/$rule.md" ] || die 1 "rule déclarée mais absente de la source : $rule"
+done
 
 AVAILABLE_PACKS="$(cd "$SRC/engineering-framework/technology-packs" && find . -mindepth 3 -maxdepth 3 -name pack.yml |
   sed -e 's#^\./##' -e 's#/pack\.yml$##' | sort)"
@@ -436,6 +453,8 @@ done
 for skill in $SKILLS; do
   (cd "$SRC" && find ".claude/skills/$skill" -type f ! -name '.DS_Store') >>"$PLAN/files.raw"
 done
+for agent in $AGENTS; do printf '%s/%s.md\n' "$AGENTS_REL" "$agent" >>"$PLAN/files.raw"; done
+for rule in $RULES; do printf '%s/%s.md\n' "$RULES_REL" "$rule" >>"$PLAN/files.raw"; done
 printf '%s\n' "engineering-framework/VERSION" >>"$PLAN/files.raw"
 sort -u "$PLAN/files.raw" >"$PLAN/files"
 BAD="$(invalid_rels "$PLAN/files" | head -1)"
@@ -583,6 +602,9 @@ GIT_BLOCK_FILE="$PLAN/gitignore-block"
   printf '%s\n' "# Engineering Standards Platform : outillage local et rapports générés, hors du dépôt distant."
   printf '%s\n' "# Bloc géré par l'installateur (remplacé à chaque installation) ; le reste du fichier n'est pas modifié."
   for skill in $SKILLS; do printf '.claude/skills/%s/\n' "$skill"; done
+  [ -z "$AGENTS" ] || printf '%s/\n' "$AGENTS_REL"
+  [ -z "$RULES" ] || printf '%s/\n' "$RULES_REL"
+  printf '%s\n' ".claude/settings.local.json"
   printf '%s\n' "engineering-framework/*"
   if [ "$TRACK" -eq 1 ]; then
     printf '%s\n' "# Configuration du projet versionnée : profil, exceptions, verrou."

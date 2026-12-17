@@ -7,6 +7,8 @@ Pour les personnes qui modifient le dépôt `engineering-standards` lui-même.
 | [CONTRIBUTING.md](../../CONTRIBUTING.md) | environnement, vérifications avant une demande de fusion, règles du dépôt |
 | [versioning.md](versioning.md) | versions sémantiques, engagements de compatibilité, verrou par projet, procédure de publication |
 | [Architecture cible](../architecture/target-architecture.md) | organisation du Core, des packs, des profils et du moteur ; décisions D1 à D8 |
+| [Architecture du Development Framework](../architecture/development-framework.md) | couches développement, challenge et audit, routage, agents, rules, hooks ; décisions DF1 à DF12 |
+| [Scénarios de développement](../../tests/scenarios/README.md) | vérification statique du routage, exécution facultative en session réelle |
 | [Ajouter un contrôle](../controls/adding-a-control.md) | champs, préfixes, applicabilité, vérification, références |
 | [Packs technologiques](../technology-packs/README.md) | état des packs, détection, passage d'un pack planifié à « implémenté » |
 | [CI/CD](../ci-cd/README.md) | CI du dépôt et modèles de CI pour les projets |

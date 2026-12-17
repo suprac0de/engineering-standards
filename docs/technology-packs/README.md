@@ -8,8 +8,8 @@ produisent la preuve. Référence complète (structure, convention d'ajout, vers
 
 | Pack | Statut | Composant | Contrôles | Documentation |
 |---|---|---|---|---|
-| `java/spring-boot` | **implémenté** | backend | 13 `SPRING-*` | [README](../../engineering-framework/technology-packs/java/spring-boot/README.md) |
-| `typescript/angular` | **implémenté** | frontend | 11 `NG-*` | [README](../../engineering-framework/technology-packs/typescript/angular/README.md) |
+| `java/spring-boot` | **implémenté** | backend | 13 `SPRING-*` | [README](../../engineering-framework/technology-packs/java/spring-boot/README.md), [guides de développement](../../engineering-framework/technology-packs/java/spring-boot/development/README.md) |
+| `typescript/angular` | **implémenté** | frontend | 11 `NG-*` | [README](../../engineering-framework/technology-packs/typescript/angular/README.md), [guides de développement](../../engineering-framework/technology-packs/typescript/angular/development/README.md) |
 | `python/django` | planifié | backend | — | [README](../../engineering-framework/technology-packs/python/django/README.md) |
 | `dart/flutter` | planifié | mobile | — | [README](../../engineering-framework/technology-packs/dart/flutter/README.md) |
 | `typescript/react` | planifié | frontend | — | [README](../../engineering-framework/technology-packs/typescript/react/README.md) |
@@ -45,6 +45,38 @@ Angular, multi-stack, Django planifié, pile inconnue, plusieurs fichiers de con
 - Un check de build réussi signifie que la commande du projet a réussi avec sa propre configuration (règles, seuils) ;
   le pack ne juge pas cette configuration.
 - Sans la chaîne de build (JDK, Node) sur le poste ou dans l'image de CI, les checks du pack sont `NOT_RUN`.
+
+## Guides de développement
+
+Les packs implémentés fournissent des guides de développement (`development/`) : Java, Spring Boot, Spring Security,
+tests Spring et persistance pour `java/spring-boot` ; TypeScript, Angular, sécurité Angular et tests Angular pour
+`typescript/angular`. Chacun commence par une section « Versions » (plages prises en charge, différences entre
+versions majeures, conduite à tenir si la version est inconnue) et cite la documentation officielle consultée. Ils
+sont chargés à la demande par `spring-boot-baseline` et `angular-baseline` et, pour leur partie, par les skills de
+développement du Core. Les packs planifiés n'ont pas de guide.
+
+## Ajouter une technologie
+
+Trois niveaux, du plus léger au plus complet. Chacun est utilisable seul, à condition d'annoncer ce qui manque.
+
+| Niveau | À fournir | Ce que le projet obtient |
+|---|---|---|
+| 1. Détection | `pack.yml` en `status: planned`, projet de démonstration, test de détection | composant et versions signalés, contrôles du Core |
+| 2. Guides de développement | `development/` (un `README.md` qui sert de carte, puis un fichier par sujet) et une skill technologique ou un renvoi depuis une skill existante | aide à l'écriture du code |
+| 3. Pack implémenté | contrôles, checks, documentation et tests | vérifications propres à la technologie |
+
+Pour les guides de développement (niveau 2) :
+
+1. Lire la documentation officielle des versions visées. Chaque guide commence par « Versions » et finit par
+   « Sources », avec la date de consultation.
+2. Expliquer comment satisfaire les contrôles existants dans cette technologie, sans définir d'exigence.
+3. Déclarer les fichiers dans `documents` de `pack.yml`.
+4. Créer la skill technologique sur le modèle de `spring-boot-baseline` et la déclarer : voir « Skills » dans
+   [CONTRIBUTING.md](../../CONTRIBUTING.md#règles-du-dépôt).
+5. Ajouter au besoin une rule à portée de chemin dans `.claude/rules/engineering-framework/`.
+
+Le routage automatique vers la skill (`technologies` de `core/development/routing.yml`) exige un pack `implemented` :
+le validateur refuse un pack planifié. Avant le niveau 3, la skill s'appelle donc par son nom.
 
 ## Ajouter un pack ou faire passer un pack planifié à « implémenté »
 

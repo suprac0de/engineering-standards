@@ -66,7 +66,11 @@ hypothèses et les `NOT_RUN` disent ce qui reste à vérifier. Voir [audits](../
 
 ## 6. Travailler au quotidien
 
-- Implémenter avec `/spring-boot-baseline` ou `/angular-baseline`.
+- Commencer une tâche par `/development-workflow <la tâche>` : il la classe, choisit les skills et s'arrête quand une
+  décision vous revient ([guide](../development-framework/README.md), [exemples](../development-framework/examples.md)).
+- Pour écrire du code sans workflow : `/spring-boot-baseline` ou `/angular-baseline`.
+- Activer si besoin les confirmations avant une action risquée
+  ([hooks et permissions](../development-framework/claude-code.md#hooks)).
 - Faire relire chaque changement par `/code-review` (et `/ai-code-challenge` pour du code écrit par un agent), puis
   `/security-audit` si le changement touche l'authentification, l'autorisation ou des données sensibles.
 - Corriger un finding retenu avec `/remediate-findings`.

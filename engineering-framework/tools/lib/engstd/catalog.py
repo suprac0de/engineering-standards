@@ -13,6 +13,7 @@ from . import schema as jsonschema_lite
 from . import severity_rank, tier_rank
 from .errors import ConfigError
 from .facts import FACTS
+from .routing import load_routing
 from .yamlio import load_yaml
 
 Issue = namedtuple("Issue", "level location message")  # level: error | warning
@@ -43,6 +44,7 @@ class Catalog(object):
         self.domains = {}        # id -> entrée de domaine
         self.risk_model = None
         self.maturity_model = None
+        self.routing = None      # table de routage du développement (core/development/routing.yml)
         self.issues = []
         self._schemas = {}
 
@@ -130,6 +132,7 @@ def load_catalog(framework_root):
     _load_profiles(cat, prefixes)
     _load_policies(cat)
     _load_models(cat)
+    cat.routing = load_routing(cat)
     _cross_validate(cat)
     return cat
 

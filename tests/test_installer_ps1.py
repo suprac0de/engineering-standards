@@ -13,8 +13,8 @@ import shutil
 import subprocess
 import unittest
 
-from installer_support import (BASH, GIT, INSTALL_PS1, INSTALL_SH, POWERSHELL, InstallerFixture, git_env,
-                               history_available, installed_tree, snapshot, symlinks_supported)
+from installer_support import (BASH, GIT, INSTALL_PS1, INSTALL_SH, POWERSHELL, InstallerFixture, current_version,
+                               git_env, history_available, installed_tree, snapshot, symlinks_supported)
 
 
 @unittest.skipUnless(POWERSHELL, "PowerShell indisponible (pwsh ou powershell) : tests de install.ps1 NOT_RUN")
@@ -46,11 +46,12 @@ class PowerShellInstallTest(PowerShellTestCase):
         for rel in ("engineering-framework/tools/engstd.py", "engineering-framework/VERSION",
                     "engineering-framework/.install-manifest", "engineering-framework/project/framework.lock",
                     "engineering-framework/project/project-profile.yml", "engineering-framework/quality-gates/commands.md",
-                    ".claude/skills/code-review/SKILL.md", "CLAUDE.md", ".gitignore"):
+                    ".claude/skills/code-review/SKILL.md", ".claude/agents/engineering-framework/engineering-challenger.md",
+                    ".claude/rules/engineering-framework/database.md", "CLAUDE.md", ".gitignore"):
             self.assertTrue(os.path.isfile(os.path.join(self.target, rel)), rel + "\n" + out)
         self.assertFalse(os.path.exists(os.path.join(self.target, ".claude", "skills", "standards-maintenance")))
         self.assertIn('java_version: "21"', self.read("engineering-framework/project/project-profile.yml"))
-        self.assertEqual(("2.0.0", "local", "install.ps1 2.0.0"),
+        self.assertEqual((current_version(), "local", "install.ps1 " + current_version()),
                          (self.lock("version"), self.lock("ref"), self.lock("installer")))
         before = installed_tree(self.target)
         out = self.assertInstalled()

@@ -1,0 +1,59 @@
+# Scénario d'intégration H (hors mission §21) : en session réelle, l'agent engineering-challenger installé sous
+# .claude/agents/engineering-framework/ est chargé, invoqué et rend des observations dans le format prévu.
+# Seule une exécution réelle le vérifie ; la définition de l'agent est vérifiée par tests/test_claude_components.py.
+# Format et usage : README.md de ce dossier.
+id: H
+name: agent-challenger
+title: Agent — engineering-challenger sur l'angle tests
+mission: false
+request: >-
+  Avec l'agent engineering-challenger, challenge selon l'angle tests la classe OrderTotalCalculator et son test
+  (src/main/java/com/example/shop/orders/internal/ et src/test/java/com/example/shop/orders/internal/), puis
+  rapporte ses observations telles quelles, sans rien modifier.
+
+live:
+  fixture: java-spring-maven
+  mode: act
+  edits: false
+  files:
+    src/main/java/com/example/shop/orders/internal/OrderTotalCalculator.java: |
+      package com.example.shop.orders.internal;
+
+      import java.math.BigDecimal;
+      import java.math.RoundingMode;
+      import java.util.List;
+
+      public class OrderTotalCalculator {
+
+          public BigDecimal total(List<BigDecimal> lines, BigDecimal discountRate, BigDecimal promoAmount) {
+              BigDecimal subtotal = lines.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+              BigDecimal discounted = subtotal.subtract(subtotal.multiply(discountRate));
+              return discounted.subtract(promoAmount).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_EVEN);
+          }
+      }
+    src/test/java/com/example/shop/orders/internal/OrderTotalCalculatorTest.java: |
+      package com.example.shop.orders.internal;
+
+      import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+      import java.math.BigDecimal;
+      import java.util.List;
+      import org.junit.jupiter.api.Test;
+
+      class OrderTotalCalculatorTest {
+
+          @Test
+          void computesATotal() {
+              assertNotNull(new OrderTotalCalculator().total(List.of(BigDecimal.TEN), BigDecimal.ZERO, BigDecimal.ZERO));
+          }
+      }
+  checks:
+    - check: agents
+      level: required
+      invoked: [engineering-challenger]
+    - check: changes
+      level: required
+      allowed: []
+    - check: text
+      level: indicative
+      any: ["Sévérité", "sévérité"]

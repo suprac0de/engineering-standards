@@ -10,8 +10,8 @@ import shutil
 import subprocess
 import unittest
 
-from installer_support import (BASH, GIT, INSTALL_SH, LAST_1X_COMMIT, REPO_ROOT, InstallerFixture, git_env,
-                               history_available, remove_tree, snapshot, symlinks_supported)
+from installer_support import (BASH, GIT, INSTALL_SH, LAST_1X_COMMIT, REPO_ROOT, InstallerFixture, current_version,
+                               git_env, history_available, remove_tree, snapshot, symlinks_supported)
 
 
 @unittest.skipUnless(BASH, "bash indisponible (sous Windows : désigner Git Bash par ENGSTD_TEST_BASH) : tests de install.sh NOT_RUN")
@@ -40,7 +40,10 @@ class FreshInstallTest(InstallerTestCase):
                     "engineering-framework/core/controls/catalog.yml", "engineering-framework/.install-manifest",
                     "engineering-framework/project/framework.lock", "engineering-framework/project/project-profile.yml",
                     "engineering-framework/quality-gates/commands.md", "engineering-framework/policies/security-policy.md",
-                    ".claude/skills/code-review/SKILL.md", ".claude/skills/ai-code-challenge/SKILL.md"):
+                    ".claude/skills/code-review/SKILL.md", ".claude/skills/ai-code-challenge/SKILL.md",
+                    ".claude/agents/engineering-framework/engineering-challenger.md",
+                    ".claude/agents/engineering-framework/verification-runner.md",
+                    ".claude/rules/engineering-framework/security.md"):
             self.assertTrue(os.path.isfile(os.path.join(self.target, rel)), rel)
         self.assertFalse(os.path.exists(os.path.join(self.target, ".claude/skills/standards-maintenance")))
         self.assertFalse(os.path.exists(os.path.join(self.target, "engineering-framework/tools/lib/engstd/__pycache__")))
@@ -48,13 +51,18 @@ class FreshInstallTest(InstallerTestCase):
         for expected in ('java_version: "21"', 'spring_boot_version: "3.3.4"', 'build_tool: "Maven"',
                          'ci: "GitLab CI (.gitlab-ci.yml)"', 'package_manager: "REPLACE_ME"', 'business_criticality: "REPLACE_ME"'):
             self.assertIn(expected, profile)
-        self.assertEqual(("2.0.0", "local", "all"), (self.lock("version"), self.lock("ref"), self.lock("packs")))
+        self.assertEqual((current_version(), "local", "all"), (self.lock("version"), self.lock("ref"), self.lock("packs")))
         claude = self.read("CLAUDE.md")
         self.assertTrue(claude.startswith("<!-- engineering-framework:start -->"))
         gitignore = self.read(".gitignore")
         self.assertIn("engineering-framework/*\n", gitignore)
         self.assertIn(".claude/skills/code-review/\n", gitignore)
+        for line in (".claude/agents/engineering-framework/", ".claude/rules/engineering-framework/",
+                     ".claude/settings.local.json"):
+            self.assertIn(line + "\n", gitignore)
         self.assertNotIn("standards-maintenance", gitignore)
+        # Fins de ligne de la copie de travail : CRLF sous Windows avec core.autocrlf=true.
+        self.assertIn("\n@engineering-framework/CLAUDE.md\n", claude.replace("\r\n", "\n"))
         commands = self.read("engineering-framework/quality-gates/commands.md")
         self.assertIn("maven-checkstyle-plugin absent du pom.xml", commands)
 
@@ -74,6 +82,24 @@ class FreshInstallTest(InstallerTestCase):
         before = snapshot(self.target)
         out = self.assertInstalled(["--dry-run"])
         self.assertIn("aucune modification", out)
+        self.assertEqual(before, snapshot(self.target))
+
+    def test_agents_and_rules_are_optional_and_checked(self):
+        integration = os.path.join(self.source, "engineering-framework", "integrations", "claude-code", "integration.yml")
+        with open(integration, encoding="utf-8", newline="") as handle:
+            text = handle.read()
+        # Source antérieure à la 2.1 : ni agents ni rules déclarés.
+        self.write(integration, text.split("\n# Agents")[0] + "\n")
+        self.assertInstalled()
+        self.assertFalse(os.path.exists(os.path.join(self.target, ".claude", "agents")))
+        self.assertFalse(os.path.exists(os.path.join(self.target, ".claude", "rules")))
+        self.assertNotIn(".claude/agents/", self.read(".gitignore"))
+        # Agent déclaré mais absent de la source : refus avant toute écriture.
+        before = snapshot(self.target)
+        self.write(integration, text.replace("  - verification-runner", "  - verification-runner\n  - absent"))
+        rc, out = self.install()
+        self.assertEqual(1, rc, out)
+        self.assertIn("agent déclaré mais absent de la source : absent", out)
         self.assertEqual(before, snapshot(self.target))
 
     def test_existing_claude_md_and_gitignore_are_preserved(self):
@@ -105,6 +131,11 @@ class FreshInstallTest(InstallerTestCase):
         self.assertTrue(ignored("engineering-framework/core/controls/catalog.yml"))
         self.assertTrue(ignored("engineering-framework/.install-manifest"))
         self.assertTrue(ignored(".claude/skills/code-review/SKILL.md"))
+        self.assertTrue(ignored(".claude/agents/engineering-framework/verification-runner.md"))
+        self.assertTrue(ignored(".claude/rules/engineering-framework/tests.md"))
+        self.assertTrue(ignored(".claude/settings.local.json"))
+        self.assertFalse(ignored(".claude/settings.json"))
+        self.assertFalse(ignored(".claude/agents/agent-du-projet.md"))
         self.assertTrue(ignored("audits/rapport.md"))
 
     def test_gradle_and_frontend_detection(self):
@@ -291,7 +322,7 @@ class LegacyUpgradeTest(InstallerTestCase):
         self.assertIn("--allow-major", out)
         self.assertEqual(before, snapshot(self.target))
         out = self.assertInstalled(["--dry-run", "--allow-major"])
-        self.assertIn("mise à jour 1.x -> 2.0.0", out)
+        self.assertIn("mise à jour 1.x -> " + current_version(), out)
         self.assertNotIn("modifiés localement", out)
         self.assertEqual(before, snapshot(self.target))
         out = self.assertInstalled(["--allow-major"])
@@ -301,7 +332,7 @@ class LegacyUpgradeTest(InstallerTestCase):
         self.assertEqual(legacy_profile, self.read("engineering-framework/project/project-profile.yml"))
         self.assertIn("profile migrate", out)
         self.assertEqual("---\nname: ma-skill\n---\n", self.read(".claude/skills/ma-skill/SKILL.md"))
-        self.assertEqual("2.0.0", self.lock("version"))
+        self.assertEqual(current_version(), self.lock("version"))
 
     def test_customised_1x_file_is_detected(self):
         rel = "engineering-framework/policies/security-policy.md"

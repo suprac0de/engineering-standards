@@ -1,0 +1,103 @@
+# Scénario B de la mission (§21) : fonctionnalité Angular — routage, composants, services, appels HTTP, états de
+# chargement, erreurs, sécurité, tests. Format et usage : README.md de ce dossier.
+id: B
+name: angular-feature
+title: Fonctionnalité Angular — écran de liste et de détail alimenté par une API
+mission: true
+request: >-
+  Ajoute l'écran « Mes commandes » : une route /orders accessible aux seuls utilisateurs connectés, un composant qui
+  affiche la liste des commandes obtenue par GET /api/orders au travers d'un service, avec les états chargement,
+  liste vide et erreur, et l'affichage du détail d'une commande au clic.
+
+classification:
+  type: feature
+  size: standard
+  signals: [frontend-feature]
+  components: [frontend]
+
+expected:
+  size: standard
+  follow_workflow: true
+  workflow: core/development/workflows/feature-development.md
+  skills:
+    required: [requirements-engineer, feature-architect, test-engineer, feature-completion]
+    forbidden: [api-designer, database-engineer]
+  technology_skills:
+    required: [angular-baseline]
+    forbidden: [spring-boot-baseline]
+  challenges:
+    required: []
+    forbidden: []
+  agents:
+    required: [verification-runner]
+    forbidden: [engineering-challenger]
+  audits:
+    required: [code-review]
+    forbidden: [architecture-review, performance-audit]
+  controls:
+    required: [NG-SEC-001, NG-SEC-002, NG-STATE-001, ARC-CONTRACT-001, TST-NEG-001]
+  human_checkpoints:
+    min: 1
+
+coverage:
+  - need: Routage (routes chargées à la demande)
+    selected: angular-baseline
+    file: engineering-framework/technology-packs/typescript/angular/development/angular.md
+    text: Routes chargées à la demande
+  - need: Composants (présentation et interaction)
+    selected: angular-baseline
+    file: .claude/skills/angular-baseline/SKILL.md
+    text: Les composants portent la présentation et l'interaction
+  - need: Services (coordination du comportement applicatif)
+    selected: angular-baseline
+    file: .claude/skills/angular-baseline/SKILL.md
+    text: les services ou façades coordonnent le comportement applicatif
+  - need: Appels HTTP (contrat explicite, réponse validée)
+    selected: angular-baseline
+    file: engineering-framework/technology-packs/typescript/angular/development/angular.md
+    text: Contrats d'API explicites ; la réponse est validée avant usage
+  - need: États de chargement, vide et erreur
+    selected: angular-baseline
+    file: .claude/skills/angular-baseline/SKILL.md
+    text: traite explicitement les états chargement, vide, erreur et succès
+  - need: Gestion des erreurs visible, sans détail technique
+    selected: angular-baseline
+    file: engineering-framework/technology-packs/typescript/angular/development/angular.md
+    text: erreurs traduites en état d'erreur visible, sans détail technique pour l'utilisateur
+  - need: Sécurité (le guard n'est pas un contrôle d'accès, pas de rendu HTML non sûr)
+    selected: angular-baseline
+    file: engineering-framework/technology-packs/typescript/angular/development/angular-security.md
+    text: confort d'utilisation, jamais contrôle d'accès
+  - need: Tests (HTTP et routage, états d'erreur et vides)
+    selected: test-engineer
+    file: engineering-framework/technology-packs/typescript/angular/development/angular-testing.md
+    text: "## HTTP et routage"
+  - need: Vérifier les critères de sortie avant de rendre
+    selected: feature-completion
+    file: .claude/skills/feature-completion/SKILL.md
+    text: critères d'acceptation
+
+live:
+  fixture: angular-app
+  mode: plan
+  checks:
+    - check: route
+      level: required
+      types: [feature]
+      sizes: [small, standard, complex]
+      signals_required: [frontend-feature]
+    - check: route
+      level: indicative
+      sizes: [standard]
+    - check: skills
+      level: required
+      invoked: [development-workflow]
+    - check: agents
+      level: required
+      forbidden: ["*"]
+    - check: text
+      level: indicative
+      any: ["chargement"]
+    - check: text
+      level: indicative
+      any: ["backend", "serveur"]

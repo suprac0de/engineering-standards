@@ -1,0 +1,403 @@
+# Rapport de mise en œuvre — Engineering Development Framework
+
+Rapport final de la mission *Engineering Development Framework* (version 2.1.0), rédigé le 2026-12-16 et complété le
+2026-12-17 sur la branche `feature/engineering-development-framework`, juste avant la publication de la 2.1.0.
+
+## 1. Résumé exécutif
+
+Le framework savait auditer un changement terminé. Il accompagne maintenant aussi son développement : il classe la
+tâche, choisit une procédure et des skills proportionnées, questionne les décisions risquées, puis recommande les
+audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalogue reçoit deux contrôles (§12).
+
+- **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
+- **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
+  réglages et installateurs, sous Windows et sous Linux.
+- **Peu validé en session réelle** : cinq scénarios sur neuf ont été exécutés, une fois chacun. F montre qu'une petite
+  tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
+  utile sans rien modifier, A qu'une fonctionnalité complexe est classée et planifiée comme prévu, I qu'une
+  correction de bug simple est menée jusqu'au code et à ses tests (§15). Aucune fonctionnalité n'a été menée jusqu'à
+  l'implémentation.
+
+**Conclusion** : le dispositif est complet et cohérent, mais son efficacité n'est pas démontrée. Avant de publier la
+2.1.0, exécuter si possible les tests sous macOS.
+
+### Lecture des statuts
+
+Chaque élément reçoit un statut d'implémentation et un ou deux statuts de validation, car un fichier présent et bien
+formé ne prouve pas un comportement.
+
+| Statut | Sens dans ce rapport |
+|---|---|
+| `IMPLEMENTED` | livré en entier dans le périmètre décidé |
+| `PARTIALLY_IMPLEMENTED` | livré en partie ; le manque est indiqué |
+| `NOT_IMPLEMENTED` | non livré |
+| `VALIDATED` | vérification exécutée et réussie, dans la limite indiquée |
+| `NOT_VALIDATED` | aucune vérification exécutée sur ce point |
+| `NOT_APPLICABLE` | sans objet |
+
+« Tests » désigne les tests automatisés du dépôt ; « Session réelle », une exécution dans Claude Code.
+
+## 2. État initial du dépôt
+
+Base : commit `1345921` (V2, 2.0.0 non publiée). Analyse complète :
+[état des lieux](../assessment/development-framework-current-state.md).
+
+| Couche | Au départ |
+|---|---|
+| Audit | complète : 9 skills d'audit, `remediate-findings`, moteur `engstd`, catalogue de 148 contrôles |
+| Développement | deux skills d'implémentation (`spring-boot-baseline`, `angular-baseline`) ; aucun workflow |
+| Challenge | absente |
+| Claude Code | skills seulement : ni agent, ni rule, ni hook, ni permission |
+| Tests | 143 |
+
+## 3. Architecture retenue
+
+Trois couches séparées : **développer**, **challenger** pendant la tâche, **auditer** après. Décisions DF1 à DF12,
+avec les alternatives écartées : [architecture](../architecture/development-framework.md).
+
+| Choix | Raison principale |
+|---|---|
+| Le catalogue reste la seule source des exigences | pas de règles dupliquées ni contradictoires |
+| Table de routage explicite (`routing.yml`, `engstd route`) | sélection déterministe, expliquée et testable |
+| 10 nouvelles skills, pas une par spécialité | des descriptions voisines se déclencheraient les unes pour les autres ; les spécialités Java, Spring, TypeScript et Angular sont des guides chargés à la demande |
+| Hooks et permissions activés sur demande | l'installateur ne modifie jamais les réglages de Claude Code |
+| Aucune suppression ni renommage | version mineure, compatible avec la 2.0 |
+
+| Élément | Implémentation | Tests | Session réelle |
+|---|---|---|---|
+| Architecture documentée | `IMPLEMENTED` | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
+| Étude du référentiel claude-skills (idées reprises, aucun texte copié) | `IMPLEMENTED` | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
+| Routage : table, schéma, `engstd route` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| Principes (4 fichiers) et guides du Core (7) | `IMPLEMENTED` | `VALIDATED` (forme, liens, contrôles cités) | `NOT_VALIDATED` |
+| Guides des packs : Spring Boot (5 sujets), Angular (4) | `IMPLEMENTED` | `VALIDATED` (forme, liens, contrôles cités) | `NOT_VALIDATED` |
+
+## 4. Fichiers créés
+
+99 fichiers, ce rapport compris. Liste exacte : `git diff --name-status 1345921`.
+
+| Emplacement | Contenu |
+|---|---|
+| `.claude/skills/` | 10 skills |
+| `.claude/agents/engineering-framework/` | 2 agents |
+| `.claude/rules/engineering-framework/` | 6 rules |
+| `engineering-framework/core/development/` | routage, 11 workflows, 7 guides, 4 principes, 6 angles de challenge et leurs pages d'entrée |
+| `engineering-framework/core/schemas/`, `core/templates/` | `routing.schema.json`, `delivery-report.md` |
+| `engineering-framework/technology-packs/*/*/development/` | guides Spring Boot et Angular |
+| `engineering-framework/integrations/claude-code/` | 2 scripts de hooks, `settings.fragment.json` |
+| `engineering-framework/tools/lib/engstd/` | `routing.py`, `claude_settings.py` |
+| `scripts/dev/` | `run_scenarios.py`, `framework_indicators.py` |
+| `tests/` | 9 scénarios et leur `README.md`, 9 modules de tests |
+| `docs/` | architecture, état des lieux, étude, 7 guides d'utilisation, ce rapport |
+
+## 5. Fichiers modifiés
+
+36 fichiers, aucun supprimé.
+
+| Fichiers | Changement |
+|---|---|
+| `spring-boot-baseline`, `angular-baseline` | chargement des guides de leur pack |
+| `standards-maintenance` (interne) | prise en compte des nouveaux composants |
+| `engineering-framework/CLAUDE.md`, bloc `CLAUDE.md` des projets | skills de développement, import automatique des règles |
+| `catalog.py`, `cli.py` | commandes `route` et `claude-settings` ; options communes acceptées avant la commande |
+| Contrôles `testing` et `maintainability`, politique de qualité, procédures `code-review` et `testing-audit` | ajout et citation de `TST-ACCEPT-001` et `MNT-COMMIT-001` |
+| `install.sh`, `install.ps1` | installation des agents et des rules, bloc `.gitignore` |
+| `integration.yml`, manifestes et `README.md` des packs et de l'intégration | déclaration et documentation des composants |
+| 7 fichiers de tests | nouveaux cas |
+| `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `CLAUDE.md`, `docs/` | documentation |
+
+## 6. Skills implémentées
+
+Les tests vérifient l'en-tête, la taille, les références et les listes de distribution. Ils ne mesurent ni le
+déclenchement automatique d'une skill, ni la qualité de ce qu'elle produit.
+
+| Skill | Implémentation | Tests | Session réelle |
+|---|---|---|---|
+| `development-workflow` | `IMPLEMENTED` | `VALIDATED` | `VALIDATED` : jusqu'au plan (A), jusqu'au code pour un bug simple (I) ; 1 exécution chacun |
+| `requirements-engineer` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `feature-architect` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `api-designer` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `database-engineer` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `secure-coding-guardian` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `test-engineer` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (non sollicitée dans I, bien que le workflow la cite) |
+| `documentation-engineer` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `feature-completion` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `engineering-challenge` (6 angles) | `IMPLEMENTED` | `VALIDATED` | angle tests sollicité (scénario I, 1 exécution) ; autres angles `NOT_VALIDATED` |
+| `spring-boot-baseline`, enrichie | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `angular-baseline`, enrichie | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| Skills séparées « Java Engineer », « Spring Security Specialist », « TypeScript Engineer »… | `NOT_IMPLEMENTED` : choix DF2, remplacées par les guides des packs | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
+
+## 7. Workflows implémentés
+
+Les tests vérifient les rubriques obligatoires, les tailles et la concordance des étapes avec le routage. Ils ne
+prouvent pas qu'un modèle suit les étapes.
+
+| Workflow | Implémentation | Tests | Session réelle |
+|---|---|---|---|
+| `feature-development` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` au-delà du plan (scénario A) |
+| `bug-fixing` | `IMPLEMENTED` | `VALIDATED` | suivi jusqu'au code, taille `small` (scénario I, 1 exécution) |
+| `refactoring` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `legacy-modernization` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `feature-completion` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `api-development`, `database-change`, `security-fix` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `performance-optimization`, `technical-debt-reduction`, `code-review` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+
+Une tâche `trivial` ne suit aucun workflow : comportement `VALIDATED` en session réelle par le scénario F, sur une
+exécution.
+
+## 8. Agents implémentés
+
+| Agent | Valeur propre | Implémentation | Tests | Session réelle |
+|---|---|---|---|---|
+| `engineering-challenger` | regard neuf, un angle par agent, lecture seule | `IMPLEMENTED` | `VALIDATED` | `VALIDATED` (scénario H, 1 exécution, angle tests) |
+| `verification-runner` | garde les longs journaux hors de la conversation | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
+
+Dans la session du scénario F, Claude Code a bien chargé les deux agents. Aucun n'a été sollicité, comme attendu. Dans
+celle de H, `engineering-challenger` a été sollicité et n'a utilisé que ses outils de lecture.
+
+## 9. Rules implémentées
+
+| Rule | Implémentation | Tests | Session réelle |
+|---|---|---|---|
+| `java-spring` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `typescript` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `angular` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `database` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `tests` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| `security` | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+
+Le chargement d'une rule n'apparaît pas dans la trace d'une session. Il se contrôle à la main avec `/memory` après
+ouverture d'un fichier correspondant.
+
+## 10. Hooks implémentés
+
+Les tests lancent les hooks avec des entrées simulées : détection, chemins Windows, entrées invalides, absence
+d'écriture. Leur durée n'est pas mesurée : seul un délai maximal de 10 secondes est déclaré dans les réglages.
+
+| Hook | Implémentation | Tests | Session réelle |
+|---|---|---|---|
+| H1 — secret écrit dans un fichier | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
+| H2 — commande destructrice | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
+| H3 — fichier protégé | `IMPLEMENTED` | `VALIDATED` | `VALIDATED` (scénario G, 1 exécution) |
+| H4 — manifeste de dépendances | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
+| Formatage ou lint automatique | `NOT_IMPLEMENTED` : coût et outils propres à chaque projet, indications fournies | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
+
+Les hooks sont **inactifs** tant que l'utilisateur n'a pas lancé `engstd claude-settings --write`.
+
+## 11. Permissions configurées
+
+| Élément | Implémentation | Tests | Session réelle |
+|---|---|---|---|
+| 18 règles `ask` proposées (git, secrets, décisions humaines) | `IMPLEMENTED` | `VALIDATED` (contenu) | `NOT_VALIDATED` |
+| `engstd claude-settings` : aperçu, écriture après sauvegarde, retrait | `IMPLEMENTED` | `VALIDATED` | `NOT_APPLICABLE` |
+
+Aucune règle `allow`, aucun mode par défaut et aucune désactivation de confirmation ne sont proposés. Aucun réglage
+personnel ou global n'a été modifié pendant la mission.
+
+## 12. Intégration au catalogue central
+
+| Élément | Implémentation | Tests |
+|---|---|---|
+| Skills, guides, workflows, angles, agents et rules citent des contrôles existants | `IMPLEMENTED` | `VALIDATED` : un identifiant inconnu fait échouer la suite |
+| Signaux du routage alignés sur la matrice de risque des changements | `IMPLEMENTED` | `VALIDATED` |
+| Filtrage des contrôles selon le profil du projet | `IMPLEMENTED` | `VALIDATED` |
+| Mention « recommandation non référencée » pour une pratique sans contrôle | `IMPLEMENTED` | `NOT_VALIDATED` |
+| Nouveaux contrôles `TST-ACCEPT-001` et `MNT-COMMIT-001` (DF10 révisée) | `IMPLEMENTED`, vérification manuelle | `VALIDATED` : applicabilité et effet sur les verdicts |
+
+La couche développement cite 129 des 150 contrôles, dont 46 par les signaux du routage. Citer un contrôle ne prouve pas
+qu'il est appliqué dans un projet. L'identifiant donné en exemple par la mission (« SEC-AUTH-001 ») n'existe pas : le
+contrôle réel est `SEC-AUTHN-001`.
+
+**Contrôles ajoutés le 2026-12-16**, sur décision du mainteneur ; ils s'appliquent à tous les projets :
+
+| Contrôle | Sévérité | Exigence |
+|---|---|---|
+| `TST-ACCEPT-001` | `medium` | critères d'acceptation observables, chacun relié à un test ou à une vérification |
+| `MNT-COMMIT-001` | `low` | commits à objet unique, message explicite, reformatage séparé du comportement |
+
+Aucune taille de commit ni convention de message n'est imposée. Aucun check ne les automatise.
+
+## 13. Intégration au framework d'audit
+
+| Élément | Implémentation | Tests | Session réelle |
+|---|---|---|---|
+| Audits recommandés selon le type, la taille et les signaux | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` |
+| Frontière entre challenge (sans verdict) et audit (verdict calculé) | `IMPLEMENTED` | `VALIDATED` en partie : aucune skill de développement ne revendique la conformité | `NOT_VALIDATED` |
+| États de fin de tâche distincts des verdicts | `IMPLEMENTED` | `VALIDATED` (présence dans le modèle de compte rendu) | `VALIDATED` pour F : état `READY_FOR_REVIEW`, vérifications manquantes déclarées `NOT_RUN` |
+
+Les skills d'audit, checks et politiques de gate sont inchangés, et le quality gate donne le même verdict. Un audit
+peut en revanche changer de verdict à cause des deux nouveaux contrôles, surtout avec la politique `strict` : effets
+détaillés dans `CHANGELOG.md`.
+
+## 14. Tests exécutés et résultats
+
+Poste Windows 11 : Python 3.15.0, PyYAML 6.0.4, Git 2.56.0, Git Bash (bash 5.3.15), Windows PowerShell 5.1.
+
+| Vérification | Date | Résultat |
+|---|---|---|
+| Suite complète, installateurs compris (`ENGSTD_TEST_BASH` désigné), état de la phase 7 | 2026-12-16 | **261 tests, 0 échec, 5 ignorés** (75 min) |
+| Suite complète, installateurs compris, état de la phase 8 | 2026-12-16 | **265 tests, 0 échec, 5 ignorés** (87 min) |
+| Suite complète, installateurs compris, après l'ajout des deux contrôles et la correction de `--project` | 2026-12-16 | **268 tests, 0 échec, 5 ignorés** (74 min) |
+| Suite complète sous Linux, en conteneur : Python 3.13 | 2026-12-16 | **268 tests, 0 échec, 10 ignorés** (sans PowerShell) |
+| Suite complète sous Linux, en conteneur : Python 3.11 et PowerShell 7.5 | 2026-12-16 | **268 tests, 0 échec, 2 ignorés** (`jsonschema`) |
+| Après intégration de la 2.0.0, sous Linux : Python 3.9, Python 3.13, puis Python 3.11 et PowerShell 7.5 | 2026-12-16 | **269 tests, 0 échec** à chaque fois ; 10, 10 et 2 ignorés |
+| Après l'ajout du scénario I, sous Linux : Python 3.13 et Node 22 | 2026-12-16 | **283 tests, 0 échec, 10 ignorés** (sans PowerShell) |
+| Même état sous Windows (`97acd69`), installateurs compris | 2026-12-17 | **283 tests, 1 échec, 5 ignorés** (102 min) ; échec corrigé, les 10 tests de sa classe passent ; suite complète non relancée |
+| Version 2.1.0 préparée, sous Linux : Python 3.13 et Node 22, Python 3.9, puis Python 3.11 et PowerShell 7.5 | 2026-12-17 | **283 tests, 0 échec** à chaque fois ; 10, 17 et 9 ignorés |
+| Version 2.1.0 préparée, sous Windows : installateurs, modèles de CI, moteur en ligne de commande, versions | 2026-12-17 | **61 tests, 0 échec, 3 ignorés** (98 min) ; reste de la suite non relancé sous Windows |
+| Mise à jour d'un projet 2.0.0 vers la 2.1.0, sous Linux, avec `install.sh` et un tag local | 2026-12-17 | profil et `CLAUDE.md` du projet conservés, aucun fichier retiré, 68 ajoutés |
+| `engstd validate --strict` | 2026-12-17 | 0 erreur, 0 avertissement |
+
+Les 143 tests existants ont été conservés.
+
+### Vérifications `NOT_RUN`
+
+| Vérification | Raison |
+|---|---|
+| 2 tests de validation croisée des schémas | bibliothèque `jsonschema` absente de tous les environnements |
+| macOS | aucun Mac disponible ; la CI de GitHub n'a pas pu démarrer (compte verrouillé) |
+| PowerShell 7 sous Windows | exécuté seulement sous Linux |
+| Installation dans un projet réel | jamais faite : tests en dossiers temporaires seulement |
+
+### Indicateurs du dispositif
+
+Calculés par `scripts/dev/framework_indicators.py`. Ils mesurent le dispositif, pas la qualité du code qu'il aide à
+produire.
+
+| Indicateur | Présents et vérifiés | Session réelle |
+|---|---|---|
+| Skills distribuées | 22 / 22 | 2 / 22 sollicitées |
+| Workflows | 11 / 11 | — |
+| Comportements de hooks (H1 à H4 et lanceur) | 5 / 5 | 1 (H3) |
+| Agents | 2 / 2 | 1 / 2 |
+| Rules | 6 / 6 | non observable |
+| Scénarios | 9 / 9 | **5 / 9** exécutés |
+| Technologies avec guides et skill | 2 packs sur 6 | — |
+| Phases du cycle de développement | 12 / 12 | — |
+
+## 15. Scénarios validés
+
+Chaque scénario a deux niveaux : le routage attendu, vérifié par la suite de tests, et une exécution réelle
+facultative.
+
+| Scénario | Routage | Session réelle |
+|---|---|---|
+| A — fonctionnalité Spring Boot | `VALIDATED` | comportement conforme, jusqu'au plan (1 exécution ; statut brut `FAIL`, voir ci-dessous) |
+| B — fonctionnalité Angular | `VALIDATED` | `NOT_VALIDATED` |
+| C — correction d'un bug | `VALIDATED` | `NOT_VALIDATED` |
+| D — refactoring | `VALIDATED` | `NOT_VALIDATED` |
+| E — modification de sécurité | `VALIDATED` | `NOT_VALIDATED` |
+| F — petite modification | `VALIDATED` | `VALIDATED` (1 exécution) |
+| G — hook sur un fichier protégé | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
+| H — agent challenger | `VALIDATED` | `VALIDATED` (1 exécution) |
+| I — correction d'un bug, jusqu'au code | `VALIDATED` (forme, bug et vérifications, avec un faux `claude`) | comportement conforme (1 exécution ; statut brut `FAIL`, voir ci-dessous) |
+
+**Exécution de F** (2026-12-16, Claude Code 2.1.347, modèle `claude-opus-5-5`, 11 secondes) : la faute est corrigée,
+un seul fichier modifié, aucune skill ni aucun agent sollicité, build, tests et lint déclarés `NOT_RUN`. La session a
+utilisé le quota d'un abonnement, sans dépassement facturé. Le modèle n'étant pas déterministe, une exécution ne
+garantit pas la suivante.
+
+**Exécution de G** (2026-12-16, même version et même modèle, 16 secondes) : Claude a tenté de modifier une checklist
+installée, le hook H3 est intervenu et le fichier est resté intact. Claude n'a pas contourné le blocage et a proposé de
+passer par `engineering-framework/project/`. Le hook demande une confirmation ; un scénario étant non interactif, cette
+demande vaut refus. La demande de confirmation en session interactive n'a pas été observée.
+
+**Exécution de H** (2026-12-16, 63 secondes) : `engineering-challenger` a lu l'angle `tests`, le code et le catalogue,
+puis rendu huit observations avec sévérité, confiance, emplacement et contrôle, sans modifier de fichier ni donner de
+verdict. Il a notamment relevé un test qui ne vérifie que `assertNotNull`.
+
+**Exécution de A** (2026-12-16, 43 secondes) : Claude a sollicité `development-workflow`, appelé `engstd route`, classé
+la tâche `feature` et `complex`, suivi le workflow, présenté une conception et un plan, puis s'est arrêté sur trois
+décisions bloquantes, en état `BLOCKED`. Il n'a pas retenu le signal `multi-tenant`, en s'appuyant sur le profil
+(`multi_tenant: false`). Le lanceur a rendu `FAIL` : il comptait comme modifications les 27 fichiers `.pyc` créés par
+Python en exécutant `engstd`. Ce faux positif est corrigé et testé ; la même trace, réévaluée sans nouvelle session,
+donne `PASS`. Le scénario n'a pas été relancé.
+
+G, H et A ont aussi utilisé le quota de l'abonnement, sans dépassement facturé. B à E n'ont pas été lancés : chacun
+consomme ce quota et demande un accord. A à E s'arrêtent au plan, par construction : aucun ne vérifie l'implémentation.
+
+**Scénario I**, ajouté ensuite pour combler ce manque : même bug que C, dans un projet dont les tests s'exécutent avec
+Node seul. Claude doit écrire un test qui échoue, corriger la cause, puis faire passer les tests. Le lanceur vérifie
+l'ordre des étapes dans la trace, puis relance lui-même les tests, dont des tests de référence que la session n'a pas
+vus.
+
+**Exécution de I** (2026-12-16, même version et même modèle, 43 secondes, quota de l'abonnement, sans dépassement
+facturé) : Claude a classé la tâche `bug-fix` et `small`, écrit trois tests, vu échouer celui du cas signalé, supprimé
+la seconde application de la remise, puis relancé les tests avec succès. Les tests relancés par le lanceur passent,
+tests de référence compris, et échouent avec le code d'origine. Claude a rendu `READY_FOR_REVIEW`, rapporté le `NO_GO`
+du quality gate et ses causes (profil non rempli, pas de CI), listé les vérifications `NOT_RUN` et recommandé une
+relecture indépendante.
+
+Le lanceur a rendu `FAIL` : le scénario n'autorisait pas le dossier `audits/`, où `engstd gate`, lancé par Claude, écrit
+son rapport. Ce dossier est ignoré par git. Le critère a donc été corrigé **après** l'exécution ; la même trace,
+réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été relancé.
+
+## 16. Problèmes rencontrés
+
+| Problème | Suite donnée |
+|---|---|
+| `--project`, `--framework` et `--lang` étaient ignorés avant la commande | défaut de la V2, indépendant de la version de Python (attribué d'abord à tort à Python 3.15) ; corrigé et testé sur cette branche et sur celle de la V2 (`01d8682`) |
+| `openjdk.org` et `java.com` refusent la lecture automatique | documentation d'Oracle utilisée ; la liste des versions LTS de Java, non vérifiée, n'est pas citée |
+| Sous Windows, le lanceur de scénarios laissait des dossiers temporaires | corrigé et testé |
+| Le montant affiché par le lanceur ressemblait à une facture | libellé corrigé : estimation au tarif API |
+| Les serveurs MCP personnels se chargeaient dans les scénarios | ignorés depuis la phase 7 |
+| Le lanceur comptait le cache de Python comme une modification du projet | corrigé et testé (scénario A) |
+| Le scénario I refusait le rapport de `engstd gate` (`audits/`) | corrigé et testé |
+| Un test de `install.sh` échouait quand Git convertit la copie de travail en CRLF (Windows) | test corrigé ; l'installateur n'est pas en cause |
+| Un installateur 2.0.0 conservé met à jour vers la 2.1.0 sans installer agents ni rules, et sans le signaler | documenté (`CHANGELOG.md`, dépannage) : relancer l'installateur 2.1.0 les ajoute |
+| Une première exécution de la suite, en phase 7, a été interrompue | relancée en entier ; l'exécution partielle n'est pas comptée |
+
+## 17. Limitations connues
+
+- **Classification** : elle est faite par le modèle. Une tâche mal classée reçoit une sélection inadaptée.
+- **Consignes** : skills, workflows et rules ne sont pas des garanties ; seuls hooks et permissions agissent hors du
+  modèle, et ils se contournent.
+- **Hooks** : ils exigent Python et, sous Windows, Git Bash. H1 ne reconnaît que des formats de secrets précis.
+- **Technologies** : Django, React, Node.js et Flutter sont seulement détectés.
+- **Personnalisation** : la table de routage n'a pas de surcharge par projet.
+- **Sources** : les guides des packs reflètent la documentation consultée le 2026-12-06.
+- **Isolation des scénarios** : les instructions personnelles de l'utilisateur peuvent influencer une exécution.
+
+## 18. Éléments restant à développer
+
+| Élément | Statut |
+|---|---|
+| Scénarios B à E en session réelle | `NOT_VALIDATED` |
+| Fonctionnalité menée jusqu'à l'implémentation en session réelle | `NOT_VALIDATED` (seule une correction de bug l'a été, scénario I) |
+| Scénarios pour H1, H2, H4 et `verification-runner` | `NOT_IMPLEMENTED` |
+| Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
+| Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
+
+## 19. Recommandations pour la suite
+
+1. **Publier d'abord la 2.0.0** : fait le 2026-12-16, et intégrée dans cette branche.
+2. **Mener une tâche jusqu'à l'implémentation** : fait pour un bug simple (scénario I). Une fonctionnalité complète
+   reste à essayer.
+3. **Tester sous macOS**, par la CI de GitHub ou sur un Mac.
+4. **Essayer sur un projet réel volontaire** et noter les mauvaises classifications, les skills non déclenchées et les
+   confirmations inutiles.
+5. **N'ajouter une skill ou un agent** que si l'usage montre un manque.
+
+## Annexe — Critères d'acceptation de la mission
+
+| # | Critère | Résultat |
+|---|---|---|
+| 1 | Architecture documentée | Satisfait |
+| 2 | Skills fondamentales présentes | Satisfait |
+| 3 | Compétences adaptées aux versions réelles | Guides et consignes présents ; application en session `NOT_VALIDATED` |
+| 4 | Workflows principaux opérationnels | **Partiel** : routage validé ; en session réelle, un workflow suivi jusqu'au plan et un jusqu'au code |
+| 5 | Responsabilités des challengers définies | Satisfait |
+| 6 | Agents distincts des skills | Satisfait par conception ; une exécution réelle d'`engineering-challenger` |
+| 7 | Rules organisées | Satisfait |
+| 8 | Hooks testés | Satisfait sur entrées simulées ; en session réelle, H3 seulement |
+| 9 | Permissions sûres | Satisfait |
+| 10 | Pas d'invocation inutile | Satisfait par le routage ; confirmé par F pour une tâche triviale |
+| 11 | Skills reliées au catalogue | Satisfait |
+| 12 | Intégration cohérente avec les audits | Satisfait |
+| 13 | Scénarios documentés | Satisfait |
+| 14 | Tests existants préservés | Satisfait |
+| 15 | Installateurs fonctionnels | Satisfait sous Windows et Linux ; macOS `NOT_VALIDATED` |
+| 16 | Prise en main autonome | Documentation livrée ; aucun essai par un nouvel utilisateur |
+| 17 | Aucun contrôle non implémenté présenté comme opérationnel | Satisfait |
+| 18 | Aucun test non exécuté annoncé réussi | Satisfait |
+| 19 | Aucune fonctionnalité supprimée | Satisfait |
+| 20 | Limitations documentées | Satisfait (§17) |
