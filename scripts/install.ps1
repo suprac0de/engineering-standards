@@ -433,9 +433,13 @@ $Known = New-OrdinalTable
 $KnownFirst = New-OrdinalTable
 $knownSource = $null
 if (Test-Path -LiteralPath $ManifestPath -PathType Leaf) { $knownSource = $ManifestPath }
-elseif ($Legacy) {
+else {
+    # Aussi sans engineering-framework/ : des skills 1.x peuvent etre restees seules dans le projet.
     $knownSource = Join-Rel $Src 'scripts/legacy-checksums.txt'
-    if (-not (Test-Path -LiteralPath $knownSource -PathType Leaf)) { Die 1 'source sans scripts/legacy-checksums.txt : mise a jour 1.x impossible' }
+    if (-not (Test-Path -LiteralPath $knownSource -PathType Leaf)) {
+        if ($Legacy) { Die 1 'source sans scripts/legacy-checksums.txt : mise a jour 1.x impossible' }
+        $knownSource = $null
+    }
 }
 if ($knownSource) {
     foreach ($raw in Read-Lines $knownSource) {

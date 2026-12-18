@@ -176,6 +176,17 @@ class ParityTest(PowerShellTestCase):
         self.assertInstalled(["-AllowMajor"], target=ps)
         self.assertSameTree(sh, ps, "migration 1.x -> 2.x")
 
+    @unittest.skipUnless(GIT and history_available(), "historique git 1.x indisponible : parité de migration NOT_RUN")
+    def test_both_installers_update_1x_skills_left_alone_identically(self):
+        sh, ps = os.path.join(self.tmp, "skills-sh"), os.path.join(self.tmp, "skills-ps")
+        for root in (sh, ps):
+            os.makedirs(root)
+            self.keep_only_1x_skills(root)
+        rc, out = self.install_sh(sh)
+        self.assertEqual(0, rc, out)
+        self.assertInstalled(target=ps)
+        self.assertSameTree(sh, ps, "skills 1.x seules -> 2.x")
+
 
 @unittest.skipUnless(GIT, "git indisponible : politique de version NOT_RUN")
 class PowerShellVersionPolicyTest(PowerShellTestCase):

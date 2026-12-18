@@ -475,8 +475,10 @@ sort -k2 "$PLAN/new-manifest.tmp" >"$PLAN/new-manifest"
 : >"$PLAN/known"
 if [ -f "$MANIFEST" ]; then
   grep -E '^[0-9a-f]{64}  ' "$MANIFEST" | tr -d '\r' >"$PLAN/known" || true
-elif [ "$LEGACY" -eq 1 ]; then
-  [ -f "$SRC/scripts/legacy-checksums.txt" ] || die 1 "source sans scripts/legacy-checksums.txt : mise à jour 1.x impossible"
+elif [ "$LEGACY" -eq 1 ] && [ ! -f "$SRC/scripts/legacy-checksums.txt" ]; then
+  die 1 "source sans scripts/legacy-checksums.txt : mise à jour 1.x impossible"
+elif [ -f "$SRC/scripts/legacy-checksums.txt" ]; then
+  # Aussi sans engineering-framework/ : des skills 1.x peuvent être restées seules dans le projet.
   grep -E '^[0-9a-f]{64}  ' "$SRC/scripts/legacy-checksums.txt" | tr -d '\r' >"$PLAN/known" || true
 fi
 

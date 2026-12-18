@@ -334,6 +334,21 @@ class LegacyUpgradeTest(InstallerTestCase):
         self.assertEqual("---\nname: ma-skill\n---\n", self.read(".claude/skills/ma-skill/SKILL.md"))
         self.assertEqual(current_version(), self.lock("version"))
 
+    def test_1x_skills_left_alone_are_updated_and_customised_ones_are_kept(self):
+        shutil.rmtree(os.path.join(self.target, "engineering-framework"))
+        rel = ".claude/skills/code-review/SKILL.md"
+        original = self.read(rel)
+        self.write(os.path.join(self.target, rel), original + "\nPersonnalisation.\n")
+        rc, out = self.install()
+        self.assertEqual(3, rc, out)
+        self.assertIn("modifiés localement (1)", out)
+        self.assertIn(rel, out)
+        self.write(os.path.join(self.target, rel), original)
+        out = self.assertInstalled()
+        self.assertNotIn("modifiés localement", out)
+        self.assertNotEqual(original, self.read(rel))
+        self.assertEqual("---\nname: ma-skill\n---\n", self.read(".claude/skills/ma-skill/SKILL.md"))
+
     def test_customised_1x_file_is_detected(self):
         rel = "engineering-framework/policies/security-policy.md"
         self.write(os.path.join(self.target, rel), self.read(rel) + "\nPersonnalisation.\n")

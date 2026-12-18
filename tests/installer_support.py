@@ -180,6 +180,11 @@ class InstallerFixture(unittest.TestCase):
                 return line.split(":", 1)[1].strip().strip('"')
         return None
 
+    def keep_only_1x_skills(self, target):
+        """Installation 1.x dont il ne reste que les skills (engineering-framework/ supprimé ou jamais versionné)."""
+        self.build_legacy_1x(target)
+        shutil.rmtree(os.path.join(target, "engineering-framework"))
+
     def build_legacy_1x(self, target):
         """Reconstitue à l'identique une installation 1.x (dernier commit 1.x) dans `target`."""
         names = subprocess.run([GIT, "-C", REPO_ROOT, "ls-tree", "-r", "--name-only", LAST_1X_COMMIT],
