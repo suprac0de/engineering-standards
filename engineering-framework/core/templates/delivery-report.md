@@ -31,6 +31,14 @@ Non implémenté ou reporté : [aucun | élément — raison].
 sensibles. Contrôles du catalogue pris en compte (`SEC-…`, `TST-…`) ; recommandations non référencées signalées comme
 telles.]
 
+Décisions validées par l'utilisateur (critères d'acceptation compris) :
+| Date | Question | Décision |
+|---|---|---|
+| [AAAA-MM-JJ] | [question posée] | [réponse] |
+
+Trace versionnée : [pull request, ADR ou journal de décisions du projet | à créer — action en section 10]. Le dossier
+`audits/` est ignoré par Git par défaut : il ne suffit pas.
+
 ## 4. Vérifications exécutées
 | Commande exacte | Résultat | Ce que cela prouve |
 |---|---|---|

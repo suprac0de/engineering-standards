@@ -28,6 +28,8 @@ Suivre `engineering-framework/core/development/workflows/feature-completion.md` 
    et préciser qu'ils sont menés par quelqu'un d'autre que l'auteur.
 9. Rédiger le compte rendu avec `engineering-framework/core/templates/delivery-report.md` et l'état qui découle des
    conditions de sortie.
+10. Proposer un texte prêt à coller dans la pull request : critères et décisions validés, vérifications, findings
+    ouverts. `audits/` est ignoré par Git par défaut : un relecteur ne le voit pas.
 
 ## Charger à la demande
 | Fichier | Quand |

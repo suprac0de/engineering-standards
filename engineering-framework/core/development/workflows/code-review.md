@@ -15,8 +15,8 @@ recommande en fin de tâche.
 - L'auteur du changement, pour juger de l'indépendance.
 
 ## Étapes
-1. `[tous]` **Vérifier l'indépendance** — si l'agent a écrit ou modifié ce changement, le signaler : sa revue ne
-   remplace pas une revue indépendante (`DSO-REVIEW-001`).
+1. `[tous]` **Vérifier l'indépendance** — si l'agent a écrit ou modifié ce changement dans la conversation en cours, ne
+   pas lancer la revue : passer la main à une nouvelle conversation (`core/audits/README.md`, `DSO-REVIEW-001`).
 2. `[tous]` **Délimiter** — base, tête, diff ; critères d'acceptation.
 3. `[tous]` **Classer** — `core/audits/change-risk-matrix.md` fixe les contrôles minimaux et les audits
    complémentaires.

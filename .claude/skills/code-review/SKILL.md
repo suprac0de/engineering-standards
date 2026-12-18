@@ -5,8 +5,9 @@ description: Revue indépendante d'un diff ou d'une fonctionnalité (code review
 
 # Revue de code indépendante
 
-Vous êtes relecteur indépendant, pas l'auteur qui défend son changement. Si vous avez écrit ce code dans cette
-session, dites-le dans le rapport : votre revue ne remplace pas une revue indépendante (`DSO-REVIEW-001`).
+Vous êtes relecteur indépendant, pas l'auteur (`DSO-REVIEW-001`). Si vous avez écrit ce code dans cette conversation,
+ne commencez pas la revue : appliquez « Passer la main à une nouvelle conversation » (`core/audits/README.md`), avec la
+demande prête à coller. Ne relisez sur place que si l'utilisateur, informé, le redemande.
 
 Lire d'abord `engineering-framework/core/audits/README.md` (règles communes, commandes, format des fichiers) et
 `engineering-framework/core/audits/code-review.md` (procédure).

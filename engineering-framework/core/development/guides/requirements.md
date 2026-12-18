@@ -19,12 +19,20 @@ d'écrire du code, avec une profondeur proportionnée à la tâche.
    « Étant donné / Quand / Alors » est utile, pas obligatoire.
 4. **Chercher les cas limites** — vide, absent, maximal, doublon, concurrent, ordre inattendu, caractères spéciaux,
    fuseaux horaires et arrondis, reprise après échec.
+
+   **État définitif ou action unique** (« transmis », « payé », « clos », « une seule fois ») : lister toutes les
+   autres opérations sur le même objet — supprimer, recréer, modifier, rouvrir, importer, recalculer — et dire pour
+   chacune si elle reste permise. Une opération qui contourne la règle devient un critère de refus ou une question,
+   pas une ligne « hors périmètre ». Demander aussi comment corriger une erreur de saisie.
 5. **Décrire les erreurs** — ce que voit l'utilisateur ou le consommateur, sans détail interne.
 6. **Exigences non fonctionnelles** — sécurité selon le risque (`SEC-REQ-001`), performance mesurable issue du besoin
    (`PERF-SLO-001`), données sensibles (`SEC-DATA-002`), accessibilité si une interface change.
 7. **Lister les questions ouvertes** — chacune avec l'hypothèse de travail proposée et son impact si elle est fausse.
    Une question qui change la conception bloque l'implémentation jusqu'à réponse.
 8. **Délimiter** — ce qui est hors périmètre, explicitement.
+9. **Garder la trace des décisions** — chaque réponse validée est notée avec sa date, puis reprise dans le compte rendu
+   et dans un endroit versionné (pull request, ADR ou journal de décisions du projet). Un commentaire de code ne
+   cite une décision que si elle y est consultable.
 
 ## Sortie
 ```text
@@ -37,6 +45,7 @@ Règles d'accès : <qui peut / qui ne peut pas>
 Exigences non fonctionnelles : <sécurité, performance, données> (ou « aucune identifiée »)
 Hors périmètre : …
 Questions ouvertes : Q1 — <question> — hypothèse : <…> — bloquante : oui/non
+Décisions validées : <date> — <question> — <réponse> (une fois les réponses reçues)
 ```
 
 ## Règles

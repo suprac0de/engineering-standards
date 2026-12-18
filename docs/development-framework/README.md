@@ -61,7 +61,10 @@ citent les mêmes identifiants : `SEC-AUTHZ-002` guide l'écriture du code, sert
 - Une observation de challenge n'est pas un finding d'audit. Seule une observation `critical` ou `high` de confiance
   `high` empêche l'état `READY_FOR_REVIEW`, jusqu'à ce qu'elle soit traitée ou que vous l'acceptiez explicitement.
 - Le routage recommande des audits, il ne les lance pas. L'auteur ne relit pas son propre changement
-  (`DSO-REVIEW-001`) : ouvrir une autre session, ou confier l'audit à une autre personne.
+  (`DSO-REVIEW-001`) : ouvrir une nouvelle conversation Claude Code, sur le même ordinateur et dans le même dossier, ou
+  confier l'audit à une autre personne. `/code-review` et `/ai-code-challenge` préparent la demande à y coller.
+- Les rapports d'`audits/` sont ignorés par Git. Les décisions validées et la synthèse des audits se recopient donc
+  dans la pull request, ou dans un document versionné du projet.
 - Après l'audit, `/remediate-findings` corrige les findings que vous choisissez.
 
 Choisir un audit : [guide des audits](../audits/README.md).

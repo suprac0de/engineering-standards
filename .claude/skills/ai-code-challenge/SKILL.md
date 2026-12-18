@@ -10,8 +10,9 @@ Lire d'abord `engineering-framework/core/audits/README.md` (règles communes) et
 `engineering-framework/core/audits/ai-code-challenge.md` (défauts typiques et méthode).
 
 ## Règles
-- L'agent qui a produit le code ne réalise pas son propre challenge : si c'est le cas dans cette session, le dire et
-  recommander une revue par une autre personne ou un autre agent (`DSO-REVIEW-001`).
+- L'agent qui a produit le code ne réalise pas son propre challenge (`DSO-REVIEW-001`). Si c'est le cas dans cette
+  conversation, ne pas commencer : appliquer « Passer la main à une nouvelle conversation » (`core/audits/README.md`),
+  avec la demande prête à coller.
 - Ne modifier ni le code, ni les tests. Seuls fichiers écrits : sous `audits/`.
 - Vérifier, ne pas présumer : chaque API ou option de bibliothèque est contrôlée contre la version déclarée dans le
   build ; chaque nouvelle dépendance contre le registre officiel et son nom exact.
