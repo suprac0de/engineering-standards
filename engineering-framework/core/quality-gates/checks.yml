@@ -13,6 +13,7 @@
 # Placeholders des arguments : {exe} exécutable résolu, {workdir} répertoire du composant,
 # {out_dir} répertoire de sortie du check, {pm} gestionnaire de paquets JS détecté,
 # {param:nom} paramètre de project/quality-gates.yml, {first:a|b} premier fichier existant.
+# {pm} est aussi admis dans `tool.executables` ; l'argument « -- » qui suit est alors réservé à npm (retiré sinon).
 # Les commandes sont exécutées sans shell, avec des arguments en liste.
 
 schema_version: 1

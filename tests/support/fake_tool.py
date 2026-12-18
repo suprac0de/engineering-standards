@@ -1,4 +1,4 @@
-"""Outil simulé pour les tests du quality gate (gitleaks, semgrep, trivy, mvn).
+"""Outil simulé pour les tests du quality gate (gitleaks, semgrep, trivy, mvn, npm, pnpm, yarn).
 
 Usage : fake_tool.py <outil> [arguments de l'outil...]
 Scénario lu dans la variable ENGSTD_FAKE_<OUTIL> (ex. ENGSTD_FAKE_SEMGREP=fail), défaut « pass » :
@@ -94,6 +94,13 @@ def main():
                  "Severity": "MEDIUM", "Title": "Vulnérabilité fictive moyenne"}]})
         write(report, {"SchemaVersion": 2, "Results": results})
         return 0
+
+    if tool in ("npm", "pnpm", "yarn"):
+        if args[:1] == ["audit"]:
+            print(json.dumps({"auditReportVersion": 2, "vulnerabilities": {}, "metadata": {"vulnerabilities": {}}}))
+            return 0
+        print("arguments : %s" % " ".join(args))
+        return 1 if scenario == "fail" else 0
 
     if tool == "mvn":
         return 1 if scenario == "fail" else 0
