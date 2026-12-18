@@ -22,6 +22,9 @@ Corrections issues d'un premier essai complet sur un projet réel (Spring Boot e
   s'exécutent maintenant avec npm, pnpm ou yarn selon le fichier de verrouillage ; `--` n'est transmis qu'à npm.
 - **`engstd gate --dry-run`** liste les commandes qui seraient lancées et ce qui resterait `NOT_RUN`. Il n'écrit plus de
   rapport et n'affiche plus de verdict ; code retour 0.
+- **Pack parfois oublié par `install.sh`** : dans de rares cas, surtout sur une machine chargée, un pack sélectionné
+  n'était pas installé, sans message (2.0.0 et 2.1.0). Une mise à jour en 2.1.1 ajoute les fichiers manquants.
+  `install.ps1` n'est pas concerné.
 - **Skills 1.x restées sans `engineering-framework/`** : les installateurs reconnaissent les fichiers d'origine et les
   mettent à jour, au lieu de les déclarer « modifiés localement ».
 

@@ -6,6 +6,7 @@ politique de version (dépôt git local avec tags), packs, blocs CLAUDE.md et .g
 """
 
 import os
+import re
 import shutil
 import subprocess
 import unittest
@@ -305,6 +306,34 @@ class InputValidationTest(InstallerTestCase):
         rc, out = self.install("--expected-commit", "0000000")
         self.assertEqual(1, rc, out)
         self.assertFalse(os.path.exists(os.path.join(self.target, "engineering-framework")))
+
+
+class ShellPitfallTest(unittest.TestCase):
+    """Sous `pipefail`, « printf <liste> | grep -q » échoue au hasard : un pack sélectionné n'était pas installé."""
+
+    def test_membership_is_never_tested_through_a_pipe(self):
+        with open(os.path.join(REPO_ROOT, "scripts", "install.sh"), encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+        self.assertIn("set -o pipefail", lines)
+        piped = [line for line in lines if re.search(r"\|\s*grep\s+-\w*q", line) and not line.startswith(("#", "matches() "))]
+        # matches() ne reçoit qu'une valeur d'une ligne, écrite en une fois avant que grep puisse se terminer.
+        self.assertEqual([], piped)
+
+    @unittest.skipUnless(BASH, "bash indisponible : test NOT_RUN")
+    def test_in_list(self):
+        with open(os.path.join(REPO_ROOT, "scripts", "install.sh"), encoding="utf-8") as handle:
+            source = handle.read()
+        function = source[source.index("in_list() {"):]
+        function = function[:function.index("\n}\n") + 3]
+        script = "NL='\n'\n" + function + """
+liste="dart/flutter${NL}java/spring-boot${NL}typescript/react"
+for v in dart/flutter java/spring-boot typescript/react; do in_list "$liste" "$v" || echo "absent $v"; done
+for v in java spring-boot java/spring '*' dart/flutter-2; do in_list "$liste" "$v" && echo "présent $v"; done
+in_list "" "x" && echo "présent dans une liste vide"
+echo fin
+"""
+        result = subprocess.run([BASH, "-c", script], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertEqual("fin", result.stdout.decode("utf-8").strip())
 
 
 @unittest.skipUnless(history_available(), "historique git 1.x indisponible (clone superficiel) : test NOT_RUN")

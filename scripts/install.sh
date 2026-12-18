@@ -141,6 +141,14 @@ done
 
 # --- Validation des entrées ------------------------------------------------------------------------------------
 matches() { printf '%s\n' "$1" | grep -Eq "$2"; }
+# in_list <liste, une valeur par ligne> <valeur>. Sans tube : avec pipefail, « printf | grep -q » échoue parfois alors que
+# la valeur est présente (grep se termine à la première correspondance et printf reçoit SIGPIPE).
+in_list() {
+  case "$NL$1$NL" in
+    *"$NL$2$NL"*) return 0 ;;
+  esac
+  return 1
+}
 no_newline() {
   case "$1" in
     *"$NL"*) die 2 "valeur invalide (retour à la ligne) pour $2" ;;
@@ -428,7 +436,7 @@ if [ "$PACKS" = "all" ]; then
 else
   SELECTED_PACKS="$(printf '%s\n' "$PACKS" | tr ',' '\n' | sort -u)"
   for pack in $SELECTED_PACKS; do
-    printf '%s\n' "$AVAILABLE_PACKS" | grep -qxF "$pack" ||
+    in_list "$AVAILABLE_PACKS" "$pack" ||
       die 2 "pack inconnu : $pack (disponibles : $(printf '%s' "$AVAILABLE_PACKS" | tr '\n' ' '))"
     grep -q '^status:[[:space:]]*planned' "$SRC/engineering-framework/technology-packs/$pack/pack.yml" &&
       warn "le pack $pack est planifié : il est déclaré mais non fonctionnel"
@@ -449,7 +457,7 @@ mkdir -p "$PLAN"
   ! -name '*.pyc' ! -path 'engineering-framework/.backups/*' ! -name '.install-manifest' ! -name '.DS_Store' \
   ! -path 'engineering-framework/quality-gates/commands.md' ! -name 'VERSION') >"$PLAN/files.raw"
 for pack in $AVAILABLE_PACKS; do
-  printf '%s\n' "$SELECTED_PACKS" | grep -qxF "$pack" && continue
+  in_list "$SELECTED_PACKS" "$pack" && continue
   grep -v "^engineering-framework/technology-packs/$pack/" "$PLAN/files.raw" >"$PLAN/files.tmp" || true
   mv "$PLAN/files.tmp" "$PLAN/files.raw"
 done
@@ -560,7 +568,7 @@ if [ -n "$PKG" ]; then
   [ -f "$PKG_DIR/pnpm-lock.yaml" ] && PACKAGE_MANAGER="pnpm"
 fi
 CI_LIST=""
-add_ci() { printf '%s\n' "$CI_LIST" | grep -qxF "$1" || CI_LIST="${CI_LIST:+$CI_LIST$NL}$1"; }
+add_ci() { in_list "$CI_LIST" "$1" || CI_LIST="${CI_LIST:+$CI_LIST$NL}$1"; }
 for f in "$TARGET"/.github/workflows/*.yml "$TARGET"/.github/workflows/*.yaml; do
   [ -f "$f" ] && add_ci "GitHub Actions (.github/workflows/)"
 done
