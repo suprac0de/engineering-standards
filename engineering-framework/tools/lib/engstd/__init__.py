@@ -5,7 +5,7 @@ les Technology Packs, les Architecture Profiles et les fichiers du projet, puis 
 évalue et rend compte.
 """
 
-ENGINE_VERSION = "2.1.0"
+ENGINE_VERSION = "2.1.1"
 SCHEMA_VERSION = 1
 
 STATUSES = ("PASS", "FAIL", "WARNING", "NOT_APPLICABLE", "NOT_RUN", "ERROR")

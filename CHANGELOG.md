@@ -7,7 +7,9 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
-## [Non publié] — prévu pour 2.1.1
+## [2.1.1] — 2026-12-18
+
+Corrections issues d'un premier essai complet sur un projet réel (Spring Boot et Angular).
 
 ### Corrections
 - **Installation incomplète signalée** : `engstd version`, `validate`, `detect` et `route` avertissent, sur la sortie
@@ -36,6 +38,10 @@ peut changer le résultat d'un projet qui met à jour) et « Migration ».
 - Un projet Angular peut passer à `NO_GO` si son lint, ses tests ou son build échouent : ils n'étaient pas vérifiés
   jusqu'ici. S'ils réussissent, les contrôles correspondants passent de `NOT_RUN` à `PASS`.
 - Un script de CI qui lisait le rapport ou le code retour de `gate --dry-run` doit lancer `gate` sans cette option.
+
+### Migration
+- Retélécharger l'installateur, puis le relancer avec `--update` (`-Update` sous PowerShell). Le profil et les fichiers
+  de `engineering-framework/project/` sont conservés.
 
 ## [2.1.0] — 2026-12-17
 
