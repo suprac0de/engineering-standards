@@ -29,6 +29,9 @@ rendu »). Ce n'est pas un audit : il vérifie que les preuves existent, il ne j
 8. `[standard+]` **Lister les audits recommandés** — `engstd route` et `core/audits/change-risk-matrix.md` ; ils sont
    réalisés par quelqu'un d'autre que l'auteur (`DSO-REVIEW-001`).
 9. `[tous]` **Rédiger le compte rendu** — `core/templates/delivery-report.md`, avec l'état justifié.
+10. `[small+]` **Rendre la trace consultable** — critères et décisions validés, synthèse des audits et findings restés
+    ouverts repris dans un texte prêt à coller dans la pull request : `audits/` est ignoré par Git par défaut. N'y
+    mettre ni secret ni donnée réelle.
 
 ## Skills sollicitées
 | Taille | Skills |
@@ -40,7 +43,8 @@ rendu »). Ce n'est pas un audit : il vérifie que les preuves existent, il ne j
 - L'état choisi découle des conditions de sortie, pas d'une appréciation.
 
 ## Livrables
-- Compte rendu de livraison.
+- Compte rendu de livraison ; à partir de `small`, texte pour la pull request (décisions, vérifications, findings
+  ouverts).
 
 ## Conditions de sortie
 - `READY_FOR_REVIEW` : conditions de sortie du workflow remplies et prouvées.

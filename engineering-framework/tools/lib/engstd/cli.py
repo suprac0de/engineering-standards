@@ -18,7 +18,8 @@ from .catalog import load_catalog, summarize
 from .errors import ConfigError, DependencyError, EngstdError
 from .evaluate import audit_focus, decide, evaluate_controls
 from .fitness import FitnessConfigError, run_fitness
-from .gates import Gate
+from .gates import DRY_RUN_REASON, Gate
+from .installation import notice as installation_notice
 from .maturity import assess as assess_maturity
 from .paths import ProjectPaths, framework_version
 from .profile import Profile
@@ -271,16 +272,39 @@ def _emit(session, args, report, directory):
     return EXIT[verdict["decision"]]
 
 
+def _print_simulation(results):
+    """`gate --dry-run` : ce que le gate ferait. Ni verdict ni rapport : rien n'a été vérifié."""
+    planned = [r for r in results if r["reason"] == DRY_RUN_REASON]
+    missing = [r for r in results if r["status"] == "NOT_RUN" and r["reason"] != DRY_RUN_REASON]
+    skipped = [r for r in results if r["status"] == "NOT_APPLICABLE"]
+    internal = [r for r in results if r not in planned and r not in missing and r not in skipped]
+    _print("Simulation (--dry-run) : aucune commande exécutée, aucun rapport écrit, aucun verdict.")
+    _print("Commandes que le gate lancerait (%d) :" % len(planned))
+    for r in planned:
+        _print("  - %s [%s] : %s" % (r["id"], r["workdir"], " ".join(r["command"]) if r["command"] else "vérification interne du moteur"))
+    if internal:
+        _print("Vérifications internes, sans outil (%d) : %s" % (len(internal), ", ".join(r["id"] for r in internal)))
+    if missing:
+        _print("Resteraient NOT_RUN (%d) :" % len(missing))
+        for r in missing:
+            _print("  - %s : %s" % (r["id"], r["reason"]))
+    if skipped:
+        _print("Sans objet pour ce projet (%d) : %s" % (len(skipped), ", ".join(r["id"] for r in skipped)))
+    return 0
+
+
 def cmd_gate(args):
     session = _session(args)
     evaluations, extra_findings, warnings = _load_inputs(args, session)
-    directory = session.new_report_dir("quality-gate", args.out)
+    directory = session.new_report_dir("quality-gate", args.out, create=not args.dry_run)
     gate = Gate(session.paths, session.catalog, session.detection, session.selection_ctx, session.policy,
                 session.project_gates, session.exceptions, session.redactor, directory, session.now,
                 dry_run=args.dry_run, only=args.only)
     results = gate.run()
     if args.only and not results:
         raise ConfigError("--only ne correspond à aucun check : %s" % ", ".join(args.only))
+    if args.dry_run:
+        return _print_simulation(results)
     tool_findings = [f for r in results for f in r["findings"]]
     findings = tool_findings + extra_findings
     controls = evaluate_controls(session.selection, results, evaluations, findings, "automated")
@@ -288,8 +312,6 @@ def cmd_gate(args):
     limitations = list(warnings) + gate.notes
     if args.only:
         limitations.append("exécution partielle (--only %s) : seuls les contrôles des checks sélectionnés sont évalués" % " ".join(args.only))
-    if args.dry_run:
-        limitations.append("simulation (--dry-run) : aucune commande d'outil exécutée, verdict sans valeur de preuve")
     report = build_report(session, "quality-gate", "Quality gate automatisé du dépôt (état du répertoire de travail).",
                           "automated", results, controls, findings, verdict, limitations=limitations)
     return _emit(session, args, report, directory)
@@ -543,7 +565,7 @@ def build_parser():
     p = sub.add_parser("gate", parents=[common], help="exécuter le quality gate et produire le rapport")
     run_options(p)
     p.add_argument("--only", action="append", default=[], help="identifiant ou motif de check à exécuter (répétable)")
-    p.add_argument("--dry-run", action="store_true", help="afficher les commandes sans les exécuter")
+    p.add_argument("--dry-run", action="store_true", help="afficher les commandes sans les exécuter ; ni rapport, ni verdict")
     p.set_defaults(func=cmd_gate)
 
     for name, helptext in (("report", "produire un rapport d'audit à partir d'évaluations et de findings"),
@@ -606,6 +628,11 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        # Sur la sortie d'erreur : la sortie standard (dont --json) et le code retour ne changent pas.
+        if args.func in (cmd_version, cmd_validate, cmd_detect, cmd_route):
+            message = installation_notice(ProjectPaths(args.project, args.framework))
+            if message:
+                sys.stderr.write("engstd : attention : %s\n" % message)
         return args.func(args)
     except DependencyError as exc:
         sys.stderr.write("engstd : %s\n" % exc)

@@ -31,7 +31,7 @@ set -o pipefail
 # Tri et classes de caractères indépendants de la langue du poste (ordre identique à install.ps1).
 export LC_ALL=C
 
-INSTALLER_VERSION="2.1.0"
+INSTALLER_VERSION="2.1.1"
 REPO_URL="https://github.com/suprac0de/engineering-standards.git"
 # Miroir du dépôt (option prise en charge, utilisée par les modèles de CI et les tests) : https:// ou file:// seulement.
 # La source utilisée est toujours affichée et enregistrée dans le verrou ; --expected-commit en vérifie l'intégrité.
@@ -141,6 +141,14 @@ done
 
 # --- Validation des entrées ------------------------------------------------------------------------------------
 matches() { printf '%s\n' "$1" | grep -Eq "$2"; }
+# in_list <liste, une valeur par ligne> <valeur>. Sans tube : avec pipefail, « printf | grep -q » échoue parfois alors que
+# la valeur est présente (grep se termine à la première correspondance et printf reçoit SIGPIPE).
+in_list() {
+  case "$NL$1$NL" in
+    *"$NL$2$NL"*) return 0 ;;
+  esac
+  return 1
+}
 no_newline() {
   case "$1" in
     *"$NL"*) die 2 "valeur invalide (retour à la ligne) pour $2" ;;
@@ -365,6 +373,9 @@ version_cmp() { # affiche -1, 0 ou 1
   awk -v a="$1" -v b="$2" 'BEGIN{split(a,x,".");split(b,y,".");for(i=1;i<=3;i++){if(x[i]+0<y[i]+0){print -1;exit}
     if(x[i]+0>y[i]+0){print 1;exit}}print 0}'
 }
+if [ "$(version_cmp "$INSTALLER_VERSION" "$SRC_VERSION")" = "-1" ]; then
+  warn "cet installateur ($INSTALLER_VERSION) est plus ancien que la version à installer ($SRC_VERSION) : il peut en ignorer des fichiers ; le retélécharger, puis relancer"
+fi
 TRANSITION="installation initiale"
 if [ -n "$INSTALLED" ]; then
   if [ "$INSTALLED" = "1.x" ]; then
@@ -425,7 +436,7 @@ if [ "$PACKS" = "all" ]; then
 else
   SELECTED_PACKS="$(printf '%s\n' "$PACKS" | tr ',' '\n' | sort -u)"
   for pack in $SELECTED_PACKS; do
-    printf '%s\n' "$AVAILABLE_PACKS" | grep -qxF "$pack" ||
+    in_list "$AVAILABLE_PACKS" "$pack" ||
       die 2 "pack inconnu : $pack (disponibles : $(printf '%s' "$AVAILABLE_PACKS" | tr '\n' ' '))"
     grep -q '^status:[[:space:]]*planned' "$SRC/engineering-framework/technology-packs/$pack/pack.yml" &&
       warn "le pack $pack est planifié : il est déclaré mais non fonctionnel"
@@ -446,7 +457,7 @@ mkdir -p "$PLAN"
   ! -name '*.pyc' ! -path 'engineering-framework/.backups/*' ! -name '.install-manifest' ! -name '.DS_Store' \
   ! -path 'engineering-framework/quality-gates/commands.md' ! -name 'VERSION') >"$PLAN/files.raw"
 for pack in $AVAILABLE_PACKS; do
-  printf '%s\n' "$SELECTED_PACKS" | grep -qxF "$pack" && continue
+  in_list "$SELECTED_PACKS" "$pack" && continue
   grep -v "^engineering-framework/technology-packs/$pack/" "$PLAN/files.raw" >"$PLAN/files.tmp" || true
   mv "$PLAN/files.tmp" "$PLAN/files.raw"
 done
@@ -472,8 +483,10 @@ sort -k2 "$PLAN/new-manifest.tmp" >"$PLAN/new-manifest"
 : >"$PLAN/known"
 if [ -f "$MANIFEST" ]; then
   grep -E '^[0-9a-f]{64}  ' "$MANIFEST" | tr -d '\r' >"$PLAN/known" || true
-elif [ "$LEGACY" -eq 1 ]; then
-  [ -f "$SRC/scripts/legacy-checksums.txt" ] || die 1 "source sans scripts/legacy-checksums.txt : mise à jour 1.x impossible"
+elif [ "$LEGACY" -eq 1 ] && [ ! -f "$SRC/scripts/legacy-checksums.txt" ]; then
+  die 1 "source sans scripts/legacy-checksums.txt : mise à jour 1.x impossible"
+elif [ -f "$SRC/scripts/legacy-checksums.txt" ]; then
+  # Aussi sans engineering-framework/ : des skills 1.x peuvent être restées seules dans le projet.
   grep -E '^[0-9a-f]{64}  ' "$SRC/scripts/legacy-checksums.txt" | tr -d '\r' >"$PLAN/known" || true
 fi
 
@@ -555,7 +568,7 @@ if [ -n "$PKG" ]; then
   [ -f "$PKG_DIR/pnpm-lock.yaml" ] && PACKAGE_MANAGER="pnpm"
 fi
 CI_LIST=""
-add_ci() { printf '%s\n' "$CI_LIST" | grep -qxF "$1" || CI_LIST="${CI_LIST:+$CI_LIST$NL}$1"; }
+add_ci() { in_list "$CI_LIST" "$1" || CI_LIST="${CI_LIST:+$CI_LIST$NL}$1"; }
 for f in "$TARGET"/.github/workflows/*.yml "$TARGET"/.github/workflows/*.yaml; do
   [ -f "$f" ] && add_ci "GitHub Actions (.github/workflows/)"
 done

@@ -1,6 +1,7 @@
 """Quality gate avec outils simulés : PASS, FAIL, WARNING, NOT_RUN, ERROR, exceptions, masquage, --only, --dry-run."""
 
 import os
+import shutil
 import time
 import unittest
 
@@ -150,13 +151,61 @@ class GateTest(IsolatedTestCase):
     def test_only_and_dry_run(self):
         root = self.clean_project()
         self.fake_tools(*ALL_TOOLS, gitleaks="fail")
-        _, report, directory = self.gate(root, "--only", "core.secrets.*", "--dry-run")
-        self.assertEqual(["core.secrets.gitleaks"], [c["id"] for c in report["checks"]])
-        gitleaks = report["checks"][0]
-        self.assertEqual("NOT_RUN", gitleaks["status"])
-        self.assertIn("--dry-run", gitleaks["reason"])
-        self.assertEqual("gitleaks", os.path.basename(gitleaks["command"][0]).split(".")[0])
-        self.assertFalse(os.path.exists(os.path.join(directory, "checks", "core.secrets.gitleaks", "gitleaks.json")))
+        code, out, err = self.engstd("gate", "--project", root, "--only", "core.secrets.*", "--dry-run")
+        self.assertEqual(0, code, err)
+        self.assertIn("--dry-run", out)
+        self.assertIn("Commandes que le gate lancerait (1)", out)
+        line = next(l for l in out.splitlines() if l.startswith("  - "))
+        self.assertIn("core.secrets.gitleaks", line)
+        self.assertIn("detect --source .", line, "la commande complète est affichée")
+
+    def test_dry_run_gives_neither_verdict_nor_report(self):
+        root = self.clean_project()
+        self.fake_tools("gitleaks", "mvn")
+        code, out, err = self.engstd("gate", "--project", root, "--dry-run")
+        self.assertEqual(0, code, err)
+        for word in ("GO", "INSUFFICIENT_EVIDENCE", "Verdict", "Rapport :", "PASS", "FAIL"):
+            self.assertNotIn(word, out.replace("GOOGLE", ""))
+        self.assertIn("core.sast.semgrep : outil introuvable (semgrep)", out)
+        self.assertIn("java.maven.verify", out)
+        self.assertFalse(os.path.exists(os.path.join(root, "audits")), "aucun dossier de rapport créé")
+
+    # -- pack Angular : gestionnaire de paquets ---------------------------------------------------
+    def angular_project(self, lockfile="package-lock.json"):
+        root = self.project("angular-app")
+        os.makedirs(os.path.join(root, "node_modules"))
+        if lockfile != "package-lock.json":
+            os.remove(os.path.join(root, "package-lock.json"))
+            self.write(os.path.join(root, lockfile), "")
+        return root
+
+    def test_angular_scripts_run_with_the_detected_package_manager(self):
+        for manager, lockfile in (("npm", "package-lock.json"), ("pnpm", "pnpm-lock.yaml"), ("yarn", "yarn.lock")):
+            with self.subTest(manager):
+                root = self.angular_project(lockfile)
+                self.fake_tools(manager)
+                _, report, _ = self.gate(root, "--only", "angular.*")
+                for check_id in ("angular.lint", "angular.test", "angular.build"):
+                    check = self.check(report, check_id)
+                    self.assertEqual("PASS", check["status"], check)
+                    self.assertEqual(manager, os.path.basename(check["command"][0]).split(".")[0])
+                # Seul npm attend « -- » : pnpm le transmettrait au script, qui ignorerait --watch=false.
+                expected = ["run", "test", "--", "--watch=false"] if manager == "npm" else ["run", "test", "--watch=false"]
+                self.assertEqual(expected, self.check(report, "angular.test")["command"][1:])
+                shutil.rmtree(root)
+
+    def test_angular_script_failure_is_fail(self):
+        root = self.angular_project()
+        self.fake_tools("npm", npm="fail")
+        code, report, _ = self.gate(root, "--only", "angular.test")
+        self.assertEqual("FAIL", self.check(report, "angular.test")["status"])
+        self.assertEqual("NO_GO", report["verdict"]["decision"])
+        self.assertEqual(1, code)
+
+    def test_missing_package_manager_is_named(self):
+        _, report, _ = self.gate(self.angular_project(), "--only", "angular.lint")
+        lint = self.check(report, "angular.lint")
+        self.assertEqual(("NOT_RUN", "outil introuvable (npm)"), (lint["status"], lint["reason"]))
 
     def test_only_without_match_is_a_usage_error(self):
         code, out, err = self.engstd("gate", "--project", self.clean_project(), "--only", "nothing.*")

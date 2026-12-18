@@ -49,8 +49,8 @@ class Session(object):
         self.redactor = Redactor()
         self.git = git_info(self.paths.project_root)
 
-    def new_report_dir(self, kind, out=None):
-        """Nouveau dossier de rapport ; n'écrase jamais un dossier existant."""
+    def new_report_dir(self, kind, out=None, create=True):
+        """Nouveau dossier de rapport ; n'écrase jamais un dossier existant. `create=False` : chemin seulement."""
         base = out or self.paths.audits_dir
         stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H%M")
         candidate = os.path.join(base, "%s-%s" % (stamp, kind))
@@ -58,5 +58,6 @@ class Session(object):
         while os.path.exists(candidate):
             candidate = os.path.join(base, "%s-%s-%d" % (stamp, kind, index))
             index += 1
-        os.makedirs(candidate)
+        if create:
+            os.makedirs(candidate)
         return candidate

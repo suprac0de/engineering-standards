@@ -6,7 +6,7 @@ est fournie (comme une revue de code).
 Le code produit ou fortement assisté par un agent d'IA est relu **comme du code d'un contributeur inconnu** : il
 peut être plausible, bien présenté et faux. Ce challenge complète la revue du type de changement
 ([change-risk-matrix.md](change-risk-matrix.md)) ; il ne la remplace pas. L'agent qui a produit le code ne réalise
-pas son propre challenge (`DSO-REVIEW-001`).
+pas son propre challenge (`DSO-REVIEW-001`) : il passe la main à une nouvelle conversation ([README.md](README.md)).
 
 ## Défauts typiques à rechercher
 1. **API, options ou dépendances inexistantes ou d'une autre version** : chaque appel de bibliothèque est vérifié
@@ -25,7 +25,9 @@ pas son propre challenge (`DSO-REVIEW-001`).
    projet ignorées (`CQ-DUP-001`, `MNT-CONSIST-001`, `ARC-NAME-001`).
 7. **Hors périmètre** : fichiers modifiés sans lien avec la demande, refactorisations non demandées, mises à jour de
    versions implicites.
-8. **Affirmations non prouvées** : « testé », « sécurisé », « compatible » dans le message ou les commentaires sans
+8. **Règle contournable** : un état annoncé comme définitif ou une action « une seule fois » que d'autres opérations
+   annulent (supprimer puis recréer, modifier, rouvrir, importer, deux requêtes simultanées).
+9. **Affirmations non prouvées** : « testé », « sécurisé », « compatible » dans le message ou les commentaires sans
    commande ni résultat correspondant.
 
 ## Méthode

@@ -6,6 +6,7 @@ politique de version (dépôt git local avec tags), packs, blocs CLAUDE.md et .g
 """
 
 import os
+import re
 import shutil
 import subprocess
 import unittest
@@ -307,6 +308,34 @@ class InputValidationTest(InstallerTestCase):
         self.assertFalse(os.path.exists(os.path.join(self.target, "engineering-framework")))
 
 
+class ShellPitfallTest(unittest.TestCase):
+    """Sous `pipefail`, « printf <liste> | grep -q » échoue au hasard : un pack sélectionné n'était pas installé."""
+
+    def test_membership_is_never_tested_through_a_pipe(self):
+        with open(os.path.join(REPO_ROOT, "scripts", "install.sh"), encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+        self.assertIn("set -o pipefail", lines)
+        piped = [line for line in lines if re.search(r"\|\s*grep\s+-\w*q", line) and not line.startswith(("#", "matches() "))]
+        # matches() ne reçoit qu'une valeur d'une ligne, écrite en une fois avant que grep puisse se terminer.
+        self.assertEqual([], piped)
+
+    @unittest.skipUnless(BASH, "bash indisponible : test NOT_RUN")
+    def test_in_list(self):
+        with open(os.path.join(REPO_ROOT, "scripts", "install.sh"), encoding="utf-8") as handle:
+            source = handle.read()
+        function = source[source.index("in_list() {"):]
+        function = function[:function.index("\n}\n") + 3]
+        script = "NL='\n'\n" + function + """
+liste="dart/flutter${NL}java/spring-boot${NL}typescript/react"
+for v in dart/flutter java/spring-boot typescript/react; do in_list "$liste" "$v" || echo "absent $v"; done
+for v in java spring-boot java/spring '*' dart/flutter-2; do in_list "$liste" "$v" && echo "présent $v"; done
+in_list "" "x" && echo "présent dans une liste vide"
+echo fin
+"""
+        result = subprocess.run([BASH, "-c", script], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertEqual("fin", result.stdout.decode("utf-8").strip())
+
+
 @unittest.skipUnless(history_available(), "historique git 1.x indisponible (clone superficiel) : test NOT_RUN")
 class LegacyUpgradeTest(InstallerTestCase):
     """Installation 1.x reconstruite à l'identique depuis le dernier commit 1.x, puis mise à jour en 2.x."""
@@ -333,6 +362,21 @@ class LegacyUpgradeTest(InstallerTestCase):
         self.assertIn("profile migrate", out)
         self.assertEqual("---\nname: ma-skill\n---\n", self.read(".claude/skills/ma-skill/SKILL.md"))
         self.assertEqual(current_version(), self.lock("version"))
+
+    def test_1x_skills_left_alone_are_updated_and_customised_ones_are_kept(self):
+        shutil.rmtree(os.path.join(self.target, "engineering-framework"))
+        rel = ".claude/skills/code-review/SKILL.md"
+        original = self.read(rel)
+        self.write(os.path.join(self.target, rel), original + "\nPersonnalisation.\n")
+        rc, out = self.install()
+        self.assertEqual(3, rc, out)
+        self.assertIn("modifiés localement (1)", out)
+        self.assertIn(rel, out)
+        self.write(os.path.join(self.target, rel), original)
+        out = self.assertInstalled()
+        self.assertNotIn("modifiés localement", out)
+        self.assertNotEqual(original, self.read(rel))
+        self.assertEqual("---\nname: ma-skill\n---\n", self.read(".claude/skills/ma-skill/SKILL.md"))
 
     def test_customised_1x_file_is_detected(self):
         rel = "engineering-framework/policies/security-policy.md"
@@ -371,7 +415,7 @@ class VersionPolicyTest(InstallerTestCase):
         return out
 
     def test_latest_release_then_lock_then_update(self):
-        self.remote_install()
+        self.assertNotIn("est plus ancien que", self.remote_install())
         self.assertEqual(("2.0.0", "v2.0.0"), (self.lock("version"), self.lock("ref")))
         self.assertEqual(self.git("rev-parse", "v2.0.0"), self.lock("commit"))
         self.publish("2.1.0")
@@ -382,8 +426,9 @@ class VersionPolicyTest(InstallerTestCase):
         self.publish("3.0.0")
         out = self.remote_install("--update", code=4)
         self.assertIn("--allow-major", out)
-        self.remote_install("--update", "--allow-major")
+        out = self.remote_install("--update", "--allow-major")
         self.assertEqual("3.0.0", self.lock("version"))
+        self.assertIn("est plus ancien que la version à installer (3.0.0)", out)
         out = self.remote_install("--version", "2.1.0")
         self.assertIn("retour arrière", out)
         self.assertEqual("2.1.0", self.lock("version"))

@@ -254,7 +254,7 @@ Les 143 tests existants ont été conservés.
 | Vérification | Raison |
 |---|---|
 | 2 tests de validation croisée des schémas | bibliothèque `jsonschema` absente de tous les environnements |
-| macOS | aucun Mac disponible ; la CI de GitHub n'a pas pu démarrer (compte verrouillé) |
+| macOS | aucun Mac disponible ; la CI de GitHub n'a pas pu démarrer (compte verrouillé). Environnement voisin testé le 2026-12-17, après la 2.1.0 : bash 3.2.57 et commandes de FreeBSD sous Chimera Linux, 289 tests, 0 échec, 17 ignorés (PowerShell, Node et `jsonschema` absents) |
 | PowerShell 7 sous Windows | exécuté seulement sous Linux |
 | Installation dans un projet réel | jamais faite : tests en dossiers temporaires seulement |
 

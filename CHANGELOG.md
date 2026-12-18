@@ -7,6 +7,45 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [2.1.1] — 2026-12-18
+
+Corrections issues d'un premier essai complet sur un projet réel (Spring Boot et Angular).
+
+### Corrections
+- **Installation incomplète signalée** : `engstd version`, `validate`, `detect` et `route` avertissent, sur la sortie
+  d'erreur, quand des skills, agents ou rules livrés par le framework manquent dans le projet. C'est le cas d'un projet
+  mis à jour avec un installateur 2.0.0. Sortie standard et codes retour inchangés.
+- **Installateur trop ancien signalé** : `install.sh` et `install.ps1` avertissent quand ils sont plus anciens que la
+  version à installer. L'installation continue.
+- **Checks Angular jamais exécutés** : `engstd gate` cherchait un outil nommé littéralement `{pm}`. `angular.lint`,
+  `angular.test` et `angular.build` restaient donc `NOT_RUN` (« outil introuvable ({pm}) ») en 2.0.0 et 2.1.0. Ils
+  s'exécutent maintenant avec npm, pnpm ou yarn selon le fichier de verrouillage ; `--` n'est transmis qu'à npm.
+- **`engstd gate --dry-run`** liste les commandes qui seraient lancées et ce qui resterait `NOT_RUN`. Il n'écrit plus de
+  rapport et n'affiche plus de verdict ; code retour 0.
+- **Pack parfois oublié par `install.sh`** : dans de rares cas, surtout sur une machine chargée, un pack sélectionné
+  n'était pas installé, sans message (2.0.0 et 2.1.0). Une mise à jour en 2.1.1 ajoute les fichiers manquants.
+  `install.ps1` n'est pas concerné.
+- **Skills 1.x restées sans `engineering-framework/`** : les installateurs reconnaissent les fichiers d'origine et les
+  mettent à jour, au lieu de les déclarer « modifiés localement ».
+
+### Modifications
+- **Revue par l'auteur** : `code-review` ne relit plus le code écrit dans la même conversation, comme
+  `ai-code-challenge`. Les deux skills expliquent quoi faire et préparent la demande à coller dans une nouvelle
+  conversation, sur le même ordinateur.
+- **États définitifs** : le guide des exigences, la revue de code et le challenge IA font vérifier les opérations qui
+  contournent une règle « définitive » ou « une seule fois » (supprimer puis recréer, rouvrir…).
+- **Trace des décisions** : le compte rendu de livraison consigne les décisions validées ; `feature-completion` et
+  `remediate-findings` fournissent un texte pour la pull request, car `audits/` est ignoré par Git.
+
+### Effet sur les verdicts
+- Un projet Angular peut passer à `NO_GO` si son lint, ses tests ou son build échouent : ils n'étaient pas vérifiés
+  jusqu'ici. S'ils réussissent, les contrôles correspondants passent de `NOT_RUN` à `PASS`.
+- Un script de CI qui lisait le rapport ou le code retour de `gate --dry-run` doit lancer `gate` sans cette option.
+
+### Migration
+- Retélécharger l'installateur, puis le relancer avec `--update` (`-Update` sous PowerShell). Le profil et les fichiers
+  de `engineering-framework/project/` sont conservés.
+
 ## [2.1.0] — 2026-12-17
 
 Engineering Development Framework : une couche **développement** s'ajoute aux audits existants.

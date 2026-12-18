@@ -11,7 +11,8 @@ est fournie — la revue porte sur le changement, pas sur l'état global du proj
 
 ## Examiner
 1. Tracer le chemin d'exécution complet : appelants, persistance, consommation côté frontend.
-2. Invariants métier et compatibilité ascendante des contrats (`ARC-CONTRACT-001`, `DOC-API-001`).
+2. Invariants métier et compatibilité ascendante des contrats (`ARC-CONTRACT-001`, `DOC-API-001`). Pour un état
+   définitif ou une action unique, parcourir les autres opérations sur le même objet : aucune ne doit le contourner.
 3. Autorisation côté serveur, au niveau fonction et objet (`SEC-AUTHZ-001`, `SEC-AUTHZ-002`, `SEC-AUTHZ-004`).
 4. Validation des entrées, gestion des erreurs, concurrence, transactions (`SEC-INPUT-001`, `CQ-ERR-001`,
    `REL-IDEMP-001`, `SPRING-TX-001` si le pack Spring est actif).

@@ -21,6 +21,8 @@ from .fitness import FitnessConfigError, run_fitness
 from .parsers import PARSERS, ParseError
 from .projectfiles import load_validated
 
+# Motif des checks qu'une simulation n'exécute pas ; `engstd gate --dry-run` s'en sert pour les distinguer.
+DRY_RUN_REASON = "simulation (--dry-run) : non exécuté"
 _PLACEHOLDER = re.compile(r"\{(exe|workdir|out_dir|pm|param:[A-Za-z0-9_.-]+|first:[^}]+)\}")
 
 
@@ -189,11 +191,13 @@ class Gate(object):
     def _run_tool(self, check, component, workdir, result):
         tool = check["tool"]
         result["tool"] = tool["name"]
-        executable, notes = runner.resolve_executable(tool["executables"], workdir)
+        manager = (component or {}).get("package_manager") or "npm"
+        names = [name.replace("{pm}", manager) for name in tool["executables"]]
+        executable, notes = runner.resolve_executable(names, workdir)
         result["notes"].extend(notes)
         if executable is None:
             hint = (" — installation : %s" % tool["install_hint"]) if tool.get("install_hint") else ""
-            return self._finish(result, "NOT_RUN", "outil introuvable (%s)%s" % (", ".join(tool["executables"]), hint))
+            return self._finish(result, "NOT_RUN", "outil introuvable (%s)%s" % (", ".join(names), hint))
         env = runner.tool_environment()
         if tool.get("version_args") is not None and not self.dry_run:
             probe = runner.run([executable] + list(tool["version_args"]), workdir, 120, env)
@@ -214,8 +218,12 @@ class Gate(object):
         out_dir = os.path.join(self.out_dir, "checks", _safe_name(result["id"]))
         values = {
             "exe": executable, "workdir": workdir, "out_dir": out_dir,
-            "pm": (component or {}).get("package_manager") or "npm",
+            "pm": manager,
         }
+        if "{pm}" in tool["executables"] and manager != "npm" and "--" in args:
+            # Seul npm attend « -- » avant les arguments du script ; pnpm le transmet tel quel au script.
+            args = list(args)
+            args.remove("--")
         try:
             argv = [self._expand(arg, values, workdir) for arg in args]
         except _MissingParam as exc:
@@ -227,7 +235,7 @@ class Gate(object):
         if unsafe is not None:
             return self._finish(result, "ERROR", "argument refusé pour un script batch Windows (métacaractère cmd) : %s" % self.redactor(unsafe))
         if self.dry_run:
-            return self._finish(result, "NOT_RUN", "simulation (--dry-run) : commande non exécutée")
+            return self._finish(result, "NOT_RUN", DRY_RUN_REASON)
 
         os.makedirs(out_dir, exist_ok=True)
         run = runner.run(argv, workdir, timeout, env)
@@ -364,7 +372,7 @@ class Gate(object):
         kind = check["builtin"]
         result["tool"] = "engstd:%s" % kind
         if self.dry_run and kind == "fitness":
-            return self._finish(result, "NOT_RUN", "simulation (--dry-run) : non exécuté")
+            return self._finish(result, "NOT_RUN", DRY_RUN_REASON)
         handler = getattr(self, "_builtin_" + kind)
         return handler(check, result)
 

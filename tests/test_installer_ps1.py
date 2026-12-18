@@ -176,6 +176,17 @@ class ParityTest(PowerShellTestCase):
         self.assertInstalled(["-AllowMajor"], target=ps)
         self.assertSameTree(sh, ps, "migration 1.x -> 2.x")
 
+    @unittest.skipUnless(GIT and history_available(), "historique git 1.x indisponible : parité de migration NOT_RUN")
+    def test_both_installers_update_1x_skills_left_alone_identically(self):
+        sh, ps = os.path.join(self.tmp, "skills-sh"), os.path.join(self.tmp, "skills-ps")
+        for root in (sh, ps):
+            os.makedirs(root)
+            self.keep_only_1x_skills(root)
+        rc, out = self.install_sh(sh)
+        self.assertEqual(0, rc, out)
+        self.assertInstalled(target=ps)
+        self.assertSameTree(sh, ps, "skills 1.x seules -> 2.x")
+
 
 @unittest.skipUnless(GIT, "git indisponible : politique de version NOT_RUN")
 class PowerShellVersionPolicyTest(PowerShellTestCase):
@@ -203,7 +214,7 @@ class PowerShellVersionPolicyTest(PowerShellTestCase):
         return out
 
     def test_latest_release_lock_update_and_major(self):
-        self.remote_install()
+        self.assertNotIn("est plus ancien que", self.remote_install())
         self.assertEqual(("2.0.0", "v2.0.0", self.git("rev-parse", "v2.0.0")),
                          (self.lock("version"), self.lock("ref"), self.lock("commit")))
         self.publish("2.1.0")
@@ -213,8 +224,9 @@ class PowerShellVersionPolicyTest(PowerShellTestCase):
         self.assertEqual("2.1.0", self.lock("version"))
         self.publish("3.0.0")
         self.remote_install("-Update", code=4)
-        self.remote_install("-Update", "-AllowMajor")
+        out = self.remote_install("-Update", "-AllowMajor")
         self.assertEqual("3.0.0", self.lock("version"))
+        self.assertIn("est plus ancien que la version a installer (3.0.0)", out)
         self.remote_install("-Version", "2.1.0")
         self.assertEqual("2.1.0", self.lock("version"))
 

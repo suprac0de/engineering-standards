@@ -55,7 +55,8 @@ python3 engineering-framework/tools/engstd.py gate
 
 Le gate exécute les checks dont les outils sont présents (build, tests, lint, gitleaks, semgrep, trivy…) et écrit un
 rapport dans `audits/<AAAA-MM-JJ-HHMM>-quality-gate/`. Au premier passage, `INSUFFICIENT_EVIDENCE` est normal : la
-liste des checks `NOT_RUN` indique quoi outiller. `gate --dry-run` affiche les commandes sans les exécuter.
+liste des checks `NOT_RUN` indique quoi outiller. `gate --dry-run` affiche les commandes sans les
+exécuter : ni rapport, ni verdict.
 
 ## 5. Faire l'état des lieux
 

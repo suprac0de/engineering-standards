@@ -23,7 +23,7 @@ fournie est toujours réintégré : un échec constaté n'est jamais écarté pa
 ## Règles communes à tous les audits
 
 1. **Indépendance** : l'auteur d'un changement ne l'approuve pas (`DSO-REVIEW-001`). Un agent qui a écrit le code
-   le signale dans le rapport ; son audit ne remplace pas une revue indépendante.
+   dans la conversation en cours ne l'audite pas : il passe la main (voir « Passer la main » ci-dessous).
 2. **Aucune modification pendant un audit** : ni code, ni configuration, ni tests, ni dépendances. Les seuls fichiers
    écrits sont les fichiers d'entrée de l'audit (évaluations, findings, synthèse) et les rapports, sous `audits/`.
    La correction est un acte séparé (skill `remediate-findings`, un finding sélectionné à la fois).
@@ -37,6 +37,22 @@ fournie est toujours réintégré : un échec constaté n'est jamais écarté pa
 6. **Versions réelles** : les versions et choix du projet (`project-profile.yml`, fichiers de build) priment sur les
    exemples génériques. `REPLACE_ME` signifie « non défini ».
 7. **Langue** : `project.reporting_language` du profil ; français par défaut.
+
+## Passer la main à une nouvelle conversation
+Quand l'audit demandé porte sur du code écrit dans la conversation en cours, ne pas commencer l'audit. Dire à
+l'utilisateur, simplement :
+- pourquoi : l'auteur ne relit pas son propre code ;
+- quoi faire : ouvrir une **nouvelle conversation** de l'assistant, **sur le même ordinateur et dans le même dossier**
+  (des changements non commités n'existent que là), puis y coller la demande préparée ;
+- que cette relecture par une IA ne remplace pas celle d'une personne avant la fusion.
+
+Fournir la demande prête à coller : la commande de l'audit (par exemple `/code-review`), la mention que le code vient
+d'une autre conversation, le périmètre (branche et commit de base, changements commités ou non), la demande d'origine,
+les critères d'acceptation et les décisions validées. Présenter les résultats de tests comme des affirmations à
+vérifier. Demander de ne pas modifier le code pendant l'audit.
+
+Si l'utilisateur, informé, demande quand même une relecture sur place, la faire en l'indiquant en tête du rapport :
+`DSO-REVIEW-001` y reste `NOT_RUN`.
 
 ## Déroulé commun
 

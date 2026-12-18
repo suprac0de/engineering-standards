@@ -24,7 +24,9 @@ a explicitement désignés (identifiant, fichier `findings.yml` ou rapport d'aud
    un finding en `ACCEPTED` (cela exige une exception approuvée par un humain) ni en `FALSE_POSITIVE` sans
    justification vérifiable dans `status_justification`.
 10. La correction n'est pas auto-approuvée : recommander une nouvelle revue (`code-review`, `security-audit` pour un
-    finding de sécurité).
+    finding de sécurité), dans une nouvelle conversation.
+11. Donner un texte prêt à coller dans la pull request : findings corrigés, encore ouverts, et décisions prises par
+    l'utilisateur. Le fichier de findings est ignoré par Git par défaut.
 
 Rédiger la mise à jour et la synthèse dans `project.reporting_language` du profil s'il est renseigné (pas
 `REPLACE_ME`), sinon en français.
