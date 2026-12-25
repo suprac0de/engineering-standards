@@ -7,7 +7,10 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
-## [Non publié]
+## [2.1.4] — 2026-12-25
+
+Scénario d'une fonctionnalité menée jusqu'au code (N) et règle de vérification des projets : chaque commande
+lancée seule.
 
 ### Ajouts
 - **Scénario N** (`tests/scenarios/`, non installé dans les projets) : une fonctionnalité menée jusqu'au code (frais
