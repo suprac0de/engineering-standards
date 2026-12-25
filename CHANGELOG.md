@@ -7,6 +7,30 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [2.1.2] — 2026-12-25
+
+Précision du signal `multi-tenant` et correction du scénario E, après l'exécution réelle des
+scénarios B à E.
+
+### Corrections
+- **Scénario E** (correction de sécurité, `tests/scenarios/`) : le projet de démonstration n'avait aucun moyen
+  d'identifier le client connecté. Corriger la faille obligeait donc à ajouter une authentification, ce qu'une session
+  réelle a proposé à raison. Le scénario fournit maintenant le client connecté (`CurrentCustomer`). Sa vérification
+  indicative du routage accepte les signaux qui amènent `SEC-AUTHZ-002` (`multi-tenant`, `file-transfer`,
+  `api-endpoint`) et signale `authentication`, qui n'a plus lieu d'être. Rien de ce qui est installé dans un projet ne
+  change.
+
+### Modifications
+- **Signal `multi-tenant`** (skill `development-workflow`) : il couvre aussi la propriété des objets, c'est-à-dire des
+  données propres à chaque client ou utilisateur, même avec un seul tenant. Jusqu'ici, la skill ne le faisait retenir
+  que « si plusieurs tenants », alors que la matrice des risques le présente comme « Multi-tenant, propriété des
+  données » : une faille d'accès aux données d'un autre client pouvait ne recevoir aucun signal qui recommande
+  `security-audit`. Le contrôle d'isolation entre tenants (`SEC-AUTHZ-003`) reste écarté quand le profil déclare
+  `multi_tenant: false`. L'exemple 1 de `docs/development-framework/examples.md` retient désormais ce signal.
+
+### Effet sur les verdicts
+Aucun. Le routage recommande `security-audit` pour plus de tâches.
+
 ## [2.1.1] — 2026-12-18
 
 Corrections issues d'un premier essai complet sur un projet réel (Spring Boot et Angular).

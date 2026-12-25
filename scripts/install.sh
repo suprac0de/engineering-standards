@@ -31,7 +31,7 @@ set -o pipefail
 # Tri et classes de caractères indépendants de la langue du poste (ordre identique à install.ps1).
 export LC_ALL=C
 
-INSTALLER_VERSION="2.1.1"
+INSTALLER_VERSION="2.1.2"
 REPO_URL="https://github.com/suprac0de/engineering-standards.git"
 # Miroir du dépôt (option prise en charge, utilisée par les modèles de CI et les tests) : https:// ou file:// seulement.
 # La source utilisée est toujours affichée et enregistrée dans le verrou ; --expected-commit en vérifie l'intégrité.

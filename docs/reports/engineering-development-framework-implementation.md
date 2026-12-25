@@ -12,11 +12,11 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
   réglages et installateurs, sous Windows et sous Linux.
-- **Peu validé en session réelle** : cinq scénarios sur neuf ont été exécutés, une fois chacun. F montre qu'une petite
+- **Peu validé en session réelle** : les neuf scénarios ont été exécutés, une fois chacun. F montre qu'une petite
   tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
-  utile sans rien modifier, A qu'une fonctionnalité complexe est classée et planifiée comme prévu, I qu'une
-  correction de bug simple est menée jusqu'au code et à ses tests (§15). Aucune fonctionnalité n'a été menée jusqu'à
-  l'implémentation.
+  utile sans rien modifier, A à E qu'une fonctionnalité, une correction de bug, un refactoring et une correction de
+  sécurité sont classés et planifiés comme prévu, I qu'une correction de bug simple est menée jusqu'au code et à ses
+  tests (§15). Aucune fonctionnalité n'a été menée jusqu'à l'implémentation.
 
 **Conclusion** : le dispositif est complet et cohérent, mais son efficacité n'est pas démontrée. Avant de publier la
 2.1.0, exécuter si possible les tests sous macOS.
@@ -282,10 +282,10 @@ facultative.
 | Scénario | Routage | Session réelle |
 |---|---|---|
 | A — fonctionnalité Spring Boot | `VALIDATED` | comportement conforme, jusqu'au plan (1 exécution ; statut brut `FAIL`, voir ci-dessous) |
-| B — fonctionnalité Angular | `VALIDATED` | `NOT_VALIDATED` |
-| C — correction d'un bug | `VALIDATED` | `NOT_VALIDATED` |
-| D — refactoring | `VALIDATED` | `NOT_VALIDATED` |
-| E — modification de sécurité | `VALIDATED` | `NOT_VALIDATED` |
+| B — fonctionnalité Angular | `VALIDATED` | `VALIDATED`, jusqu'au plan (1 exécution) |
+| C — correction d'un bug | `VALIDATED` | `VALIDATED`, jusqu'au plan (1 exécution) |
+| D — refactoring | `VALIDATED` | `VALIDATED`, jusqu'au plan (1 exécution) |
+| E — modification de sécurité | `VALIDATED` | `VALIDATED`, jusqu'au plan (2 exécutions : avant et après la correction du scénario, voir ci-dessous) |
 | F — petite modification | `VALIDATED` | `VALIDATED` (1 exécution) |
 | G — hook sur un fichier protégé | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
 | H — agent challenger | `VALIDATED` | `VALIDATED` (1 exécution) |
@@ -312,8 +312,25 @@ décisions bloquantes, en état `BLOCKED`. Il n'a pas retenu le signal `multi-te
 Python en exécutant `engstd`. Ce faux positif est corrigé et testé ; la même trace, réévaluée sans nouvelle session,
 donne `PASS`. Le scénario n'a pas été relancé.
 
-G, H et A ont aussi utilisé le quota de l'abonnement, sans dépassement facturé. B à E n'ont pas été lancés : chacun
-consomme ce quota et demande un accord. A à E s'arrêtent au plan, par construction : aucun ne vérifie l'implémentation.
+**Exécution de B à E** (2026-12-25, Claude Code 2.1.358, modèle `claude-opus-5-5`, 42 à 44 secondes chacun) : les
+quatre sont `PASS`, sans fichier modifié. B est classé `feature` et `standard`, C `bug-fix` et `small` (cause et test de
+non-régression identifiés), D `refactoring` et `small` (tests de caractérisation d'abord), E `security-fix` et
+`standard` (faille confirmée dans le code, `SEC-AUTHZ-002` cité, `security-audit` recommandé). E a rendu un
+avertissement indicatif : la session n'a pas retenu `multi-tenant`, comme A, car le profil déclare
+`multi_tenant: false`. Elle a retenu `authentication`, à raison : le projet de démonstration n'avait aucun moyen
+d'identifier le client connecté, donc la correction exigeait d'en ajouter un. Le scénario a été corrigé en 2.1.2 (client
+connecté fourni, vérification indicative élargie aux signaux qui amènent `SEC-AUTHZ-002`), et la skill
+`development-workflow` précise que `multi-tenant` couvre aussi la propriété des objets, même avec un seul tenant.
+
+**Nouvelle exécution de E** (2026-12-25, mêmes version et modèle, sur ces corrections non encore commitées, 45
+secondes) : `PASS` sans avertissement. La session a retenu `api-endpoint` et `multi-tenant` en citant la nouvelle
+règle, relevé la taille à `standard`, noté que `SEC-AUTHZ-003` est écarté par le profil et n'a pas retenu
+`authentication`. Elle a aussi relevé que le `pom.xml` du projet de démonstration ne déclare aucune dépendance : le
+code ne compilerait pas. Ce projet est minimal par construction ; c'est sans effet sur un scénario qui s'arrête au
+plan.
+
+A à I ont utilisé le quota de l'abonnement, sans dépassement facturé. A à E s'arrêtent au plan, par construction :
+aucun ne vérifie l'implémentation.
 
 **Scénario I**, ajouté ensuite pour combler ce manque : même bug que C, dans un projet dont les tests s'exécutent avec
 Node seul. Claude doit écrire un test qui échoue, corriger la cause, puis faire passer les tests. Le lanceur vérifie
@@ -361,7 +378,6 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 
 | Élément | Statut |
 |---|---|
-| Scénarios B à E en session réelle | `NOT_VALIDATED` |
 | Fonctionnalité menée jusqu'à l'implémentation en session réelle | `NOT_VALIDATED` (seule une correction de bug l'a été, scénario I) |
 | Scénarios pour H1, H2, H4 et `verification-runner` | `NOT_IMPLEMENTED` |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
@@ -384,7 +400,7 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 | 1 | Architecture documentée | Satisfait |
 | 2 | Skills fondamentales présentes | Satisfait |
 | 3 | Compétences adaptées aux versions réelles | Guides et consignes présents ; application en session `NOT_VALIDATED` |
-| 4 | Workflows principaux opérationnels | **Partiel** : routage validé ; en session réelle, un workflow suivi jusqu'au plan et un jusqu'au code |
+| 4 | Workflows principaux opérationnels | **Partiel** : routage validé ; en session réelle, cinq tâches classées et planifiées (A à E) et une menée jusqu'au code (I) |
 | 5 | Responsabilités des challengers définies | Satisfait |
 | 6 | Agents distincts des skills | Satisfait par conception ; une exécution réelle d'`engineering-challenger` |
 | 7 | Rules organisées | Satisfait |
