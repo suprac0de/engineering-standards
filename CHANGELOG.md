@@ -12,8 +12,19 @@ peut changer le résultat d'un projet qui met à jour) et « Migration ».
 ### Ajouts
 - **Scénario N** (`tests/scenarios/`, non installé dans les projets) : une fonctionnalité menée jusqu'au code (frais
   de livraison dans le total d'une commande). Ses cinq critères d'acceptation sont vérifiés après la session par des
-  tests de référence que la session ne voit pas. Deux exécutions réelles : un arrêt justifié sur une contradiction
-  entre les critères, corrigée, puis `PASS`, la session n'ayant lancé aucune commande.
+  tests de référence que la session ne voit pas. Trois exécutions réelles : un arrêt justifié sur une contradiction
+  entre les critères ; un `PASS` sans aucune commande lancée ; un `PASS` avec tests et quality gate lancés, après la
+  correction ci-dessous.
+
+### Corrections
+- **Commandes de vérification refusées** : les règles livrées (`engineering-framework/CLAUDE.md`) demandent de lancer
+  chaque commande de vérification seule, sans `cd`, `&&`, `;`, tube ni redirection ajoutés, et de la relancer seule
+  après un refus avant de la déclarer `NOT_RUN`. Dans le scénario N, des commandes composées refusées par les
+  permissions avaient conduit la session à ne lancer ni les tests ni `engstd route`. Même règle que celle de l'agent
+  `verification-runner` en 2.1.3.
+
+### Effet sur les verdicts
+- Aucun. Une vérification reste moins souvent `NOT_RUN` faute de permission.
 
 ## [2.1.3] — 2026-12-25
 

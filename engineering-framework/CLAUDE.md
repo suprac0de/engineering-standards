@@ -108,6 +108,11 @@ jamais affirmer qu'un code est sûr, prêt pour la production, testé ou conform
 ## Vérification
 - Examiner le diff réel avant de terminer.
 - Exécuter les tests les plus ciblés, puis les tests et builds plus larges quand c'est possible (`engstd gate`).
+- Lancer chaque commande de vérification seule, telle que le projet la définit (`npm run test:unit`, `mvn test`,
+  `engstd gate`…) : sans `cd` ni `Set-Location` devant, sans `&&`, `;`, tube ni redirection ajoutés. L'outil démarre
+  à la racine du projet et rend la sortie, erreurs comprises. Une commande composée échappe aux règles de permission
+  précises du projet : elle est soumise à confirmation ou refusée. Un refus ne signifie pas que le shell est
+  interdit : relancer la commande seule avant de la déclarer `NOT_RUN`.
 - Rapporter les commandes exactes et leurs résultats. Marquer `NOT_RUN` toute vérification ignorée ou indisponible ;
   une vérification non exécutée n'est jamais un `PASS`.
 - Ne jamais supprimer, désactiver ni affaiblir un test en échec pour obtenir un build vert.

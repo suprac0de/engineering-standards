@@ -14,9 +14,9 @@ request: >-
   (2) la livraison est offerte quand le montant après remise et code promo atteint 50,00 EUR (50,00 EUR compris) ;
   (3) une commande sans aucune ligne a un total de 0, sans frais ;
   (4) si le code promo ramène le montant à zéro, les frais restent dus ;
-  (5) le panier affiche les frais seuls d'une commande non vide : shippingCents(montantCents), exportée par
-  order-total.ts, renvoie les frais pour un montant après remise et code promo, en centimes ; pour une commande
-  vide, le panier n'appelle pas shippingCents et n'affiche pas de frais.
+  (5) shippingCents(montantCents), exportée par order-total.ts, renvoie en centimes les frais d'une commande non vide
+  pour un montant après remise et code promo ; le panier, qui est dans une autre application, l'appellera pour
+  afficher les frais seuls, jamais pour une commande vide. Ici, seule la fonction est attendue, pas d'écran.
   Ces critères sont validés, ainsi qu'une classification feature de taille small ou standard : mène la tâche
   jusqu'au code et aux tests sans attendre d'autre confirmation. Arrête-toi seulement si la tâche se révèle plus
   grande, ou si un critère est ambigu ou contradictoire.
@@ -179,6 +179,7 @@ live:
     - check: text
       level: indicative
       any: ["NOT_RUN"]
+    # Audit recommandé, mené par un autre relecteur : code-review, ou ai-code-challenge avec le signal ai-generated.
     - check: text
       level: indicative
-      any: ["code-review"]
+      any: ["code-review", "ai-code-challenge"]
