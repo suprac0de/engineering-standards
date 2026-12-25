@@ -12,8 +12,8 @@ peut changer le résultat d'un projet qui met à jour) et « Migration ».
 ### Ajouts
 - **Scénario N** (`tests/scenarios/`, non installé dans les projets) : une fonctionnalité menée jusqu'au code (frais
   de livraison dans le total d'une commande). Ses cinq critères d'acceptation sont vérifiés après la session par des
-  tests de référence que la session ne voit pas. Pas encore mené jusqu'au code en session réelle : la première
-  exécution s'est arrêtée, à raison, sur une contradiction entre les critères, corrigée depuis.
+  tests de référence que la session ne voit pas. Deux exécutions réelles : un arrêt justifié sur une contradiction
+  entre les critères, corrigée, puis `PASS`, la session n'ayant lancé aucune commande.
 
 ## [2.1.3] — 2026-12-25
 
