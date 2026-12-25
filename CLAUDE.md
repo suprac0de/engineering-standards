@@ -74,7 +74,7 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
   en session réelle avec `claude -p` : rien n'est exécuté sans `--execute`, qui consomme du quota ou du crédit ;
   demander avant de l'utiliser) et `dev/framework_indicators.py` (indicateurs du dispositif).
 - `tests/` — `unittest`, fixtures sous `tests/fixtures/` (projets de démonstration), scénarios de développement sous
-  `tests/scenarios/` (A à F de la mission, G à M d'intégration ; format dans leur `README.md`).
+  `tests/scenarios/` (A à F de la mission, G à N d'intégration ; format dans leur `README.md`).
 
 ## Principes à préserver
 - Un contrôle non exécuté est `NOT_RUN`, jamais `PASS` ; aucun chemin de code ne produit `PASS` sans preuve.

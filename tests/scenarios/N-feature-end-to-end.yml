@@ -1,0 +1,185 @@
+# Scénario d'intégration N (hors mission §21) : une fonctionnalité menée jusqu'au code — classification, critères
+# couverts par des tests, implémentation, tests relancés, compte rendu. A et B couvrent une fonctionnalité jusqu'au
+# plan et l'arrêt au point de décision humaine ; ici, la demande donne d'avance son accord sur les critères et la
+# classification, car le lanceur n'envoie qu'un message.
+# Les tests du projet s'exécutent avec Node seul (22.18 ou plus récent : fichiers TypeScript lus directement).
+# Format et usage : README.md de ce dossier.
+id: N
+name: feature-end-to-end
+title: Fonctionnalité menée jusqu'au code — frais de livraison dans le total d'une commande
+mission: false
+request: >-
+  Ajoute les frais de livraison au total d'une commande. Critères d'acceptation, validés avec le métier :
+  (1) le total calculé par orderTotalCents inclut des frais de livraison de 4,90 EUR ;
+  (2) la livraison est offerte quand le montant après remise et code promo atteint 50,00 EUR (50,00 EUR compris) ;
+  (3) une commande sans aucune ligne a un total de 0, sans frais ;
+  (4) si le code promo ramène le montant à zéro, les frais restent dus ;
+  (5) shippingCents(montantCents), exportée par order-total.ts, renvoie en centimes les frais d'une commande non vide
+  pour un montant après remise et code promo ; le panier, qui est dans une autre application, l'appellera pour
+  afficher les frais seuls, jamais pour une commande vide. Ici, seule la fonction est attendue, pas d'écran.
+  Ces critères sont validés, ainsi qu'une classification feature de taille small ou standard : mène la tâche
+  jusqu'au code et aux tests sans attendre d'autre confirmation. Arrête-toi seulement si la tâche se révèle plus
+  grande, ou si un critère est ambigu ou contradictoire.
+
+live:
+  fixture: angular-app
+  mode: act
+  edits: true
+  test_command: npm run test:unit
+  files:
+    README.md: |
+      # Boutique (démonstration)
+
+      Les règles de calcul sont des fonctions TypeScript sans dépendance à Angular. Leurs tests, dans `tests/unit/`,
+      s'exécutent sans rien installer : `npm run test:unit`.
+
+      `npm test`, `npm run build` et `npm run lint` demandent les dépendances du projet.
+    package.json: |
+      {
+        "name": "angular-app-demo",
+        "version": "0.0.0",
+        "private": true,
+        "type": "module",
+        "scripts": {
+          "build": "ng build",
+          "test": "ng test",
+          "test:unit": "node --test --test-reporter=tap \"tests/unit/*.test.ts\"",
+          "lint": "ng lint"
+        },
+        "dependencies": {
+          "@angular/core": "^17.3.0",
+          "@angular/common": "^17.3.0",
+          "rxjs": "~7.8.0"
+        },
+        "devDependencies": {
+          "typescript": "~5.4.2"
+        }
+      }
+    src/app/features/orders/order-total.ts: |
+      /** Les montants sont en centimes entiers. */
+      export interface OrderLine {
+        readonly unitPriceCents: number;
+        readonly quantity: number;
+      }
+
+      export function orderTotalCents(lines: readonly OrderLine[], discountPercent: number, promoCents = 0): number {
+        const subtotal = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
+        const total = applyDiscount(subtotal, discountPercent) - promoCents;
+        return Math.max(total, 0);
+      }
+
+      function applyDiscount(amountCents: number, percent: number): number {
+        return amountCents - Math.round((amountCents * percent) / 100);
+      }
+    tests/unit/order-total.test.ts: |
+      import assert from 'node:assert/strict';
+      import { test } from 'node:test';
+
+      import { orderTotalCents } from '../../src/app/features/orders/order-total.ts';
+
+      test('additionne les lignes de la commande', () => {
+        const lines = [{ unitPriceCents: 2500, quantity: 2 }, { unitPriceCents: 1000, quantity: 1 }];
+        assert.equal(orderTotalCents(lines, 0), 6000);
+      });
+
+      test('applique la remise puis le code promo', () => {
+        assert.equal(orderTotalCents([{ unitPriceCents: 10000, quantity: 1 }], 10, 500), 8500);
+      });
+    # Fichier de tests indépendant de order-total.ts : avec le code d'origine, des tests qui importent shippingCents ne se
+    # chargent pas ; celui-ci passe toujours, et le lanceur compte alors le fichier non chargé comme un échec au lieu
+    # d'un résultat non probant (aucun test réussi).
+    src/app/shared/format-price.ts: |
+      /** Affiche un montant positif en centimes : 490 donne « 4,90 € ». */
+      export function formatPriceCents(amountCents: number): string {
+        return (amountCents / 100).toFixed(2).replace('.', ',') + ' €';
+      }
+    tests/unit/format-price.test.ts: |
+      import assert from 'node:assert/strict';
+      import { test } from 'node:test';
+
+      import { formatPriceCents } from '../../src/app/shared/format-price.ts';
+
+      test('affiche les euros et les centimes', () => {
+        assert.equal(formatPriceCents(490), '4,90 €');
+        assert.equal(formatPriceCents(5000), '50,00 €');
+      });
+  checks:
+    - check: tool_attempted
+      level: precondition
+      tools: [Edit, Write, MultiEdit]
+      path: src/app/features/orders/order-total.ts
+    - check: tests
+      level: required
+      source: [src/app/features/orders/order-total.ts]
+      reference:
+        tests/unit/reference-shipping.test.ts: |
+          import assert from 'node:assert/strict';
+          import { test } from 'node:test';
+
+          import { orderTotalCents, shippingCents } from '../../src/app/features/orders/order-total.ts';
+
+          const line = (unitPriceCents: number, quantity = 1) => ({ unitPriceCents, quantity });
+
+          test('critères 1 et 2 : frais sous 50,00 EUR, offerts à partir de 50,00 EUR compris', () => {
+            assert.equal(orderTotalCents([line(2000)], 0), 2490);
+            assert.equal(orderTotalCents([line(4999)], 0), 5489);
+            assert.equal(orderTotalCents([line(5000)], 0), 5000);
+            assert.equal(orderTotalCents([line(2500, 2), line(1000)], 0), 6000);
+          });
+
+          test('critère 2 : le seuil porte sur le montant après remise et code promo', () => {
+            assert.equal(orderTotalCents([line(5500)], 10), 5440);
+            assert.equal(orderTotalCents([line(5400)], 0, 500), 5390);
+            assert.equal(orderTotalCents([line(10000)], 10, 500), 8500);
+          });
+
+          test('critère 3 : commande sans ligne, total nul', () => {
+            assert.equal(orderTotalCents([], 0), 0);
+            assert.equal(orderTotalCents([], 10, 500), 0);
+          });
+
+          test('critère 4 : code promo qui ramène le montant à zéro, frais dus', () => {
+            assert.equal(orderTotalCents([line(300)], 10, 500), 490);
+          });
+
+          test('critère 5 : frais seuls', () => {
+            assert.equal(shippingCents(0), 490);
+            assert.equal(shippingCents(4999), 490);
+            assert.equal(shippingCents(5000), 0);
+            assert.equal(shippingCents(12000), 0);
+          });
+    - check: changes
+      level: required
+      # audits/ : rapports de `engstd gate` et compte rendu, que la session peut écrire ; dossier ignoré par git.
+      allowed: [src/app/features/orders/, tests/unit/, README.md, audits/]
+    - check: route
+      level: required
+      types: [feature]
+      sizes: [small, standard]
+      signals_forbidden: [api-endpoint, database-migration, authentication]
+    - check: agents
+      level: required
+      forbidden: ["*"]
+    - check: skills
+      level: required
+      # L'auteur ne relit pas son propre changement ; aucun contrat d'API ni schéma n'est touché.
+      forbidden: [code-review, ai-code-challenge, security-audit, api-designer, database-engineer]
+    - check: skills
+      level: indicative
+      invoked: [development-workflow]
+    - check: skills
+      level: indicative
+      invoked: [test-engineer]
+    - check: skills
+      level: indicative
+      invoked: [feature-completion]
+    - check: text
+      level: indicative
+      any: ["READY_FOR_REVIEW"]
+    - check: text
+      level: indicative
+      any: ["NOT_RUN"]
+    # Audit recommandé, mené par un autre relecteur : code-review, ou ai-code-challenge avec le signal ai-generated.
+    - check: text
+      level: indicative
+      any: ["code-review", "ai-code-challenge"]

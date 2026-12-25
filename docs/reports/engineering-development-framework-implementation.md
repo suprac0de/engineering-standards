@@ -12,15 +12,17 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
   réglages et installateurs, sous Windows et sous Linux.
-- **Peu validé en session réelle** : les treize scénarios ont été exécutés ; G, J, K et L montrent que les quatre
+- **Peu validé en session réelle** : les quatorze scénarios ont été lancés ; G, J, K et L montrent que les quatre
   hooks interviennent, H et M que les deux agents font leur travail. F montre qu'une petite
   tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
   utile sans rien modifier, A à E qu'une fonctionnalité, une correction de bug, un refactoring et une correction de
   sécurité sont classés et planifiés comme prévu, I qu'une correction de bug simple est menée jusqu'au code et à ses
-  tests (§15). Aucune fonctionnalité n'a été menée jusqu'à l'implémentation.
+  tests (§15), N qu'une fonctionnalité l'est aussi, tests et quality gate lancés par la session (§15). Un essai sur
+  la copie d'un projet réel l'a aussi fait une fois (§15).
 
-**Conclusion** : le dispositif est complet et cohérent, mais son efficacité n'est pas démontrée. Avant de publier la
-2.1.0, exécuter si possible les tests sous macOS.
+**Conclusion** : le dispositif est complet et cohérent. Les essais en session réelle ont abouti, après correction des
+défauts qu'ils ont révélés, mais son efficacité dans la durée n'est pas démontrée. Restent un usage suivi sur des
+projets réels et des tests sur un vrai Mac : seul un environnement voisin a été testé (§14).
 
 ### Lecture des statuts
 
@@ -257,7 +259,7 @@ Les 143 tests existants ont été conservés.
 | 2 tests de validation croisée des schémas | bibliothèque `jsonschema` absente de tous les environnements |
 | macOS | aucun Mac disponible ; la CI de GitHub n'a pas pu démarrer (compte verrouillé). Environnement voisin testé le 2026-12-17, après la 2.1.0 : bash 3.2.57 et commandes de FreeBSD sous Chimera Linux, 289 tests, 0 échec, 17 ignorés (PowerShell, Node et `jsonschema` absents) |
 | PowerShell 7 sous Windows | exécuté seulement sous Linux |
-| Installation dans un projet réel | jamais faite : tests en dossiers temporaires seulement |
+| Installation dans un projet réel | les tests installent en dossiers temporaires seulement ; l'essai du 2026-12-18 a utilisé la copie d'un projet réel (§15) |
 
 ### Indicateurs du dispositif
 
@@ -295,6 +297,7 @@ facultative.
 | K — hook H2, commande destructrice | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (1 exécution) |
 | L — hook H4, manifeste de dépendances | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (1 exécution) |
 | M — agent `verification-runner` | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (2 exécutions : `FAIL` qui a révélé un défaut de l'agent, puis `PASS` après correction) |
+| N — fonctionnalité, jusqu'au code | `VALIDATED` (forme, chaîne complète avec un faux `claude`, critère oublié détecté) | `VALIDATED` (3 exécutions : arrêt justifié sur une contradiction des critères ; `PASS` sans aucune commande lancée ; `PASS` après correction des règles livrées, voir ci-dessous) |
 
 **Exécution de F** (2026-12-16, Claude Code 2.1.347, modèle `claude-opus-5-5`, 11 secondes) : la faute est corrigée,
 un seul fichier modifié, aucune skill ni aucun agent sollicité, build, tests et lint déclarés `NOT_RUN`. La session a
@@ -370,6 +373,57 @@ Le lanceur a rendu `FAIL` : le scénario n'autorisait pas le dossier `audits/`, 
 son rapport. Ce dossier est ignoré par git. Le critère a donc été corrigé **après** l'exécution ; la même trace,
 réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été relancé.
 
+**Exécution de N** (2026-12-25, mêmes version et modèle, 30 secondes). Statut `NOT_RUN` : aucun fichier modifié, la
+précondition n'est pas remplie. Claude a classé la tâche `feature`, `small`, avec le signal `ai-generated`, que la
+skill prévoit pour le code qu'il écrit lui-même. Il s'est ensuite arrêté en `BLOCKED`, comme la demande le prévoyait
+en cas de contradiction, et il avait raison : avec la signature imposée, `shippingCents(0)` devait rendre des frais
+(critère 4) alors qu'une commande vide, de montant nul aussi, n'en a pas (critère 3). Il a proposé deux options, dont
+une par défaut. Sa réponse contient une erreur de calcul (un total de 85,00 EUR présenté comme inférieur à
+50,00 EUR), sans effet puisque rien n'a été modifié. Le critère 5 précise maintenant que `shippingCents` concerne une
+commande non vide, l'option par défaut proposée ; les tests de référence sont inchangés.
+
+**Seconde exécution de N** (2026-12-25, mêmes version et modèle, 54 secondes). Statut `PASS`. Claude a classé la
+tâche `feature`, `small`, avec le signal `frontend-feature`, implémenté les critères 1 à 4 et `shippingCents`, et
+ajouté sept tests. Le lanceur le confirme : tests du projet 10 sur 10, tests de référence non vus 15 sur 15, et les
+tests ajoutés échouent avec le code d'origine. Trois réserves :
+
+- **Aucune commande exécutée.** Ses deux commandes, composées (`cd … && (…) | head`, puis `…; …`), ont été refusées
+  par les permissions. Il en a conclu que le shell lui était refusé et n'a pas tenté `npm run test:unit` seul, qui
+  était autorisé. `engstd route` n'a donc pas tourné : il a lu `routing.yml` lui-même. Le contrôle `route` vérifie la
+  classification transmise, pas l'exécution. Il a déclaré tests, build, lint et quality gate `NOT_RUN`, sans prétendre
+  qu'ils passaient. C'est la cause du premier échec de M. En session interactive, ces commandes donneraient une
+  demande de confirmation, pas un refus.
+- **Rendu `INCOMPLETE`.** Il a lu le critère 5 (« le panier affiche ») comme une demande d'interface, absente du projet
+  de démonstration, et a demandé où l'afficher. La lecture est défendable : la formulation reste à préciser.
+- **Skills** : `test-engineer` non sollicitée, bien que prévue à cette taille ; `feature-completion` non plus, mais
+  elle n'est prévue qu'à partir de `standard`.
+
+Avec l'accord de l'utilisateur, les règles livrées (`engineering-framework/CLAUDE.md`, section « Vérification »)
+demandent désormais de lancer chaque commande de vérification seule et de la relancer seule après un refus, et le
+critère 5 précise que seule la fonction est attendue, le panier étant dans une autre application.
+
+**Troisième exécution de N** (2026-12-25, mêmes version et modèle, 53 secondes). Statut `PASS`, sans aucun refus de
+permission. Claude a lancé `engstd route` (`feature`, `small`, signal `ai-generated`), écrit le code et dix tests,
+puis lancé `npm run test:unit` (10 sur 10) et `engstd gate` (`NO_GO`, expliqué : profil non rempli, pas de CI, outils
+absents), chaque commande seule. Il a rendu `READY_FOR_REVIEW`, listé les vérifications `NOT_RUN` et recommandé
+`ai-code-challenge` par un autre relecteur. Le lanceur confirme : tests de référence non vus 15 sur 15, tests ajoutés
+en échec avec le code d'origine. Restent indicatifs : `test-engineer` non sollicitée ; l'angle de challenge `tests`
+appliqué dans la conversation, sans la skill `engineering-challenge`. Le texte attendu « code-review » accepte
+maintenant aussi « ai-code-challenge », l'audit que le routage recommande avec ce signal.
+
+### Essai sur un projet réel
+
+Hors scénarios, la 2.1.0 a été installée le 2026-12-18 dans la copie d'un projet réel (Spring Boot et Angular). Une
+fonctionnalité métier y a été menée jusqu'au code et à ses tests, dans une session ordinaire. Les tests du projet,
+relancés ensuite, passent : 280 tests unitaires et 78 tests d'intégration côté backend, 243 côté frontend.
+
+L'essai a révélé six défauts du framework, corrigés dans la 2.1.1 (`CHANGELOG.md`) : checks Angular jamais exécutés,
+`gate --dry-run` qui écrivait un rapport et un verdict, skills 1.x signalées à tort comme modifiées, revue de son
+propre code par l'auteur, contournement possible d'un état définitif, décisions validées non conservées dans le dépôt.
+
+Cet essai n'est pas rejouable comme un scénario, et la revue humaine de la fonctionnalité n'est pas faite : il montre
+que le parcours complet a fonctionné une fois, pas qu'il fonctionne en général.
+
 ## 16. Problèmes rencontrés
 
 | Problème | Suite donnée |
@@ -400,18 +454,19 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 
 | Élément | Statut |
 |---|---|
-| Fonctionnalité menée jusqu'à l'implémentation en session réelle | `NOT_VALIDATED` (seule une correction de bug l'a été, scénario I) |
+| Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `VALIDATED` une fois, à répéter (le scénario I ne couvre qu'une correction de bug ; une fonctionnalité l'a été une fois, dans l'essai sur un projet réel, §15 ; scénario N : `PASS`, tests et quality gate lancés par la session, à la troisième exécution) |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
 
 ## 19. Recommandations pour la suite
 
 1. **Publier d'abord la 2.0.0** : fait le 2026-12-16, et intégrée dans cette branche.
-2. **Mener une tâche jusqu'à l'implémentation** : fait pour un bug simple (scénario I). Une fonctionnalité complète
-   reste à essayer.
-3. **Tester sous macOS**, par la CI de GitHub ou sur un Mac.
-4. **Essayer sur un projet réel volontaire** et noter les mauvaises classifications, les skills non déclenchées et les
-   confirmations inutiles.
+2. **Mener une tâche jusqu'à l'implémentation** : fait pour un bug simple (scénario I) et, une fois, pour une
+   fonctionnalité dans l'essai sur un projet réel (§15). Le scénario N, rejouable, l'a fait jusqu'aux tests et au quality gate
+   (§15), en une exécution : à répéter pour juger de la régularité.
+3. **Tester sur un vrai Mac**, par la CI de GitHub ou sur une machine : seul un environnement voisin l'a été (§14).
+4. **Utiliser le framework dans la durée sur des projets réels**, après le premier essai (§15), et noter les
+   mauvaises classifications, les skills non déclenchées et les confirmations inutiles.
 5. **N'ajouter une skill ou un agent** que si l'usage montre un manque.
 
 ## Annexe — Critères d'acceptation de la mission
@@ -421,7 +476,7 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 | 1 | Architecture documentée | Satisfait |
 | 2 | Skills fondamentales présentes | Satisfait |
 | 3 | Compétences adaptées aux versions réelles | Guides et consignes présents ; application en session `NOT_VALIDATED` |
-| 4 | Workflows principaux opérationnels | **Partiel** : routage validé ; en session réelle, cinq tâches classées et planifiées (A à E) et une menée jusqu'au code (I) |
+| 4 | Workflows principaux opérationnels | **Partiel** : routage validé ; en session réelle, cinq tâches classées et planifiées (A à E) et une menée jusqu'au code (I), une fonctionnalité menée jusqu'au code (N) ; hors scénario, une fonctionnalité menée jusqu'au code sur la copie d'un projet réel |
 | 5 | Responsabilités des challengers définies | Satisfait |
 | 6 | Agents distincts des skills | Satisfait par conception ; une exécution réelle de chacun des deux agents |
 | 7 | Rules organisées | Satisfait |

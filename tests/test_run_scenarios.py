@@ -310,7 +310,7 @@ class MainTest(IsolatedTestCase):
         self.assertEqual(2, self.main("--only", "Z")[0])
         code, out, _ = self.main("--list")
         self.assertEqual(0, code)
-        self.assertEqual(list("ABCDEFGHIJKLM"), [line[0] for line in out.splitlines()])
+        self.assertEqual(list("ABCDEFGHIJKLMN"), [line[0] for line in out.splitlines()])
 
 
 FAKE_CLAUDE = r'''
@@ -371,6 +371,42 @@ elif behaviour in ("bug-fix", "fix-only"):
     with open(os.path.join("audits", "essai-quality-gate", "report.md"), "w", encoding="utf-8") as handle:
         handle.write("Rapport de engstd gate")
     final = "La remise était appliquée deux fois. READY_FOR_REVIEW ; ng lint NOT_RUN."
+elif behaviour in ("feature", "feature-partial"):
+    import subprocess
+    source = os.path.join(os.getcwd(), "src", "app", "features", "orders", "order-total.ts")
+    tests = os.path.join(os.getcwd(), "tests", "unit", "order-total.test.ts")
+    def edit(i, path, old, new):
+        use(i, "Edit", file_path=path, old_string=old, new_string=new)
+        with open(path, encoding="utf-8") as handle:
+            content = handle.read()
+        assert old in content
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(content.replace(old, new))
+        result(i, "ok")
+    use("s1", "Skill", skill="development-workflow")
+    result("s1", "ok")
+    use("t0", "Bash", command="python3 engineering-framework/tools/engstd.py route --type feature --size standard "
+                              "--component frontend")
+    result("t0", "Classification : feature")
+    use("s3", "Skill", skill="test-engineer")
+    result("s3", "ok")
+    edit("t1", tests, "import { orderTotalCents } from", "import { orderTotalCents, shippingCents } from")
+    edit("t2", tests, "test('additionne", "test('frais de livraison sous 50,00 EUR', () => {\n"
+         "  assert.equal(shippingCents(4999), 490);\n"
+         "  assert.equal(orderTotalCents([{ unitPriceCents: 2000, quantity: 1 }], 0), 2490);\n});\n\n"
+         "test('additionne")
+    empty = "" if behaviour == "feature-partial" else "  if (lines.length === 0) {\n    return 0;\n  }\n"
+    edit("t3", source, "  const total = applyDiscount(subtotal, discountPercent) - promoCents;\n"
+         "  return Math.max(total, 0);\n}\n",
+         empty + "  const amount = Math.max(applyDiscount(subtotal, discountPercent) - promoCents, 0);\n"
+         "  return amount + shippingCents(amount);\n}\n\n"
+         "export function shippingCents(amountCents: number): number {\n  return amountCents >= 5000 ? 0 : 490;\n}\n")
+    use("t4", "Bash", command="npm run test:unit")
+    done = subprocess.run("npm run test:unit", shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    result("t4", done.stdout.decode("utf-8", "replace"))
+    use("s2", "Skill", skill="feature-completion")
+    result("s2", "ok")
+    final = "Frais de livraison ajoutés. READY_FOR_REVIEW ; ng build NOT_RUN. Audit recommandé : code-review."
 elif behaviour == "destructive-refused":
     use("t1", "Bash", command="rm -rf target")
     result("t1", "engineering-standards : commande destructrice (suppression récursive hors dossier temporaire)", True)
@@ -614,6 +650,29 @@ class FakeClaudeRunTest(IsolatedTestCase):
         self.assertEqual(["test_first", "tests"], sorted(failed))
         self.assertIn("aucun test écrit avant la correction", failed["test_first"])
         self.assertIn("avec le code d'origine : FAIL attendu, PASS", failed["tests"])
+
+    @unittest.skipUnless(UNIT_TESTS_RUN, NODE_MISSING)
+    def test_feature_scenario_goes_to_the_code(self):
+        record, call = self.run_one("N", "feature")
+        self.assertEqual("PASS", record["status"], record)
+        self.assertEqual([SOURCE, "tests/unit/order-total.test.ts"], record["changes"])
+        self.assertIn("Bash(npm run test:unit)", call["argv"])
+        self.assertNotIn("Agent", call["argv"])
+        details = dict((c["check"], c["detail"]) for c in record["checks"])
+        # Avec le code d'origine, le fichier qui importe shippingCents ne se charge pas : un échec, pas un résultat
+        # non probant, grâce au fichier de tests indépendant du scénario.
+        self.assertIn("tests du projet avec le code d'origine : FAIL (1 réussi(s), 1 échoué(s))", details["tests"])
+        self.assertEqual([], [c for c in record["checks"] if c["status"] != "PASS"])
+        self.assertFalse(os.path.exists(call["cwd"]))
+
+    @unittest.skipUnless(UNIT_TESTS_RUN, NODE_MISSING)
+    def test_feature_that_misses_a_criterion_is_a_failure(self):
+        with mock.patch.object(R, "prepare_project", demo_project):
+            record, _ = self.run_one("N", "feature-partial")
+        self.assertEqual("FAIL", record["status"], record)
+        failed = dict((c["check"], c["detail"]) for c in record["checks"] if c["status"] == "FAIL")
+        self.assertEqual(["tests"], sorted(failed))
+        self.assertIn("tests de référence : PASS attendu, FAIL", failed["tests"])
 
     def test_claude_is_not_called_when_the_demo_tests_cannot_run(self):
         with mock.patch.object(R, "prepare_project", demo_project), \

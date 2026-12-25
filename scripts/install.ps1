@@ -45,7 +45,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$InstallerVersion = '2.1.3'
+$InstallerVersion = '2.1.4'
 $RepoUrl = 'https://github.com/suprac0de/engineering-standards.git'
 $StartMark = '<!-- engineering-framework:start -->'
 $EndMark = '<!-- engineering-framework:end -->'
