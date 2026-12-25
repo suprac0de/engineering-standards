@@ -47,7 +47,7 @@ HOOKS = [
     ("lanceur", "run-hook.sh : Python introuvable signalé NOT_RUN", "LauncherTest"),
 ]
 # Scénario d'intégration qui exerce un comportement en session réelle.
-SESSION_EVIDENCE = {"H3": "G", "engineering-challenger": "H"}
+SESSION_EVIDENCE = {"H1": "J", "H2": "K", "H3": "G", "H4": "L", "engineering-challenger": "H"}
 # Phases du cycle de développement et composants qui les portent.
 CYCLE = [
     ("Classement et routage", ["development-workflow"]),
@@ -312,8 +312,10 @@ def hooks_indicator(outcomes, runs):
     tested = sum(1 for s in statuses if s == "PASS")
     notes = ["vérifié statiquement : classe de test présente dans tests/test_hooks.py"]
     notes += ["%s (%s) : tests %s" % (key, label, status) for (key, label, _), status in zip(HOOKS, statuses)]
-    session = session_evidence(runs, "H3")
-    notes.append("en session réelle : H3 par le scénario G — %s ; H1, H2, H4 : aucun scénario" % session)
+    exercised = [(key, SESSION_EVIDENCE[key], session_evidence(runs, key)) for key, _, _ in HOOKS
+                 if key in SESSION_EVIDENCE]
+    session = ("%d/%d PASS" % (sum(1 for _, _, s in exercised if s == "PASS"), len(exercised))) if runs else "NOT_RUN"
+    notes.append("en session réelle : %s" % " ; ".join("%s par le scénario %s — %s" % item for item in exercised))
     tests = ("%d/%d" % (tested, len(HOOKS))) if outcomes is not None else "NOT_RUN"
     return indicator("hooks", "Comportements de hooks testés", len(HOOKS), len(HOOKS), static, tests, session, notes)
 

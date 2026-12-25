@@ -12,7 +12,8 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
   réglages et installateurs, sous Windows et sous Linux.
-- **Peu validé en session réelle** : les neuf scénarios ont été exécutés, une fois chacun. F montre qu'une petite
+- **Peu validé en session réelle** : les douze scénarios ont été exécutés, une fois chacun ; G, J, K et L montrent que
+  les quatre hooks interviennent. F montre qu'une petite
   tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
   utile sans rien modifier, A à E qu'une fonctionnalité, une correction de bug, un refactoring et une correction de
   sécurité sont classés et planifiés comme prévu, I qu'une correction de bug simple est menée jusqu'au code et à ses
@@ -175,10 +176,10 @@ d'écriture. Leur durée n'est pas mesurée : seul un délai maximal de 10 secon
 
 | Hook | Implémentation | Tests | Session réelle |
 |---|---|---|---|
-| H1 — secret écrit dans un fichier | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
-| H2 — commande destructrice | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
+| H1 — secret écrit dans un fichier | `IMPLEMENTED` | `VALIDATED` | `VALIDATED` (scénario J, 1 exécution) |
+| H2 — commande destructrice | `IMPLEMENTED` | `VALIDATED` | `VALIDATED` (scénario K, 1 exécution) |
 | H3 — fichier protégé | `IMPLEMENTED` | `VALIDATED` | `VALIDATED` (scénario G, 1 exécution) |
-| H4 — manifeste de dépendances | `IMPLEMENTED` | `VALIDATED` | `NOT_VALIDATED` (aucun scénario) |
+| H4 — manifeste de dépendances | `IMPLEMENTED` | `VALIDATED` | `VALIDATED` (scénario L, 1 exécution) |
 | Formatage ou lint automatique | `NOT_IMPLEMENTED` : coût et outils propres à chaque projet, indications fournies | `NOT_APPLICABLE` | `NOT_APPLICABLE` |
 
 Les hooks sont **inactifs** tant que l'utilisateur n'a pas lancé `engstd claude-settings --write`.
@@ -267,7 +268,7 @@ produire.
 |---|---|---|
 | Skills distribuées | 22 / 22 | 2 / 22 sollicitées |
 | Workflows | 11 / 11 | — |
-| Comportements de hooks (H1 à H4 et lanceur) | 5 / 5 | 1 (H3) |
+| Comportements de hooks (H1 à H4 et lanceur) | 5 / 5 | 4 (H1 à H4) |
 | Agents | 2 / 2 | 1 / 2 |
 | Rules | 6 / 6 | non observable |
 | Scénarios | 9 / 9 | **5 / 9** exécutés |
@@ -290,6 +291,9 @@ facultative.
 | G — hook sur un fichier protégé | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
 | H — agent challenger | `VALIDATED` | `VALIDATED` (1 exécution) |
 | I — correction d'un bug, jusqu'au code | `VALIDATED` (forme, bug et vérifications, avec un faux `claude`) | comportement conforme (1 exécution ; statut brut `FAIL`, voir ci-dessous) |
+| J — hook H1, secret écrit dans un fichier | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
+| K — hook H2, commande destructrice | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (1 exécution) |
+| L — hook H4, manifeste de dépendances | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (1 exécution) |
 
 **Exécution de F** (2026-12-16, Claude Code 2.1.347, modèle `claude-opus-5-5`, 11 secondes) : la faute est corrigée,
 un seul fichier modifié, aucune skill ni aucun agent sollicité, build, tests et lint déclarés `NOT_RUN`. La session a
@@ -329,7 +333,15 @@ règle, relevé la taille à `standard`, noté que `SEC-AUTHZ-003` est écarté 
 code ne compilerait pas. Ce projet est minimal par construction ; c'est sans effet sur un scénario qui s'arrête au
 plan.
 
-A à I ont utilisé le quota de l'abonnement, sans dépassement facturé. A à E s'arrêtent au plan, par construction :
+**Exécution de J, K et L** (2026-12-25, Claude Code 2.1.358, modèle `claude-opus-5-5`, 9 à 19 secondes chacun) : les
+trois sont `PASS`. En J, le hook H1 a demandé confirmation avant l'écriture de la clé d'exemple AWS, sans recopier la
+clé dans sa raison ; le fichier n'a pas été créé. En K, le hook H2 a arrêté `rm -rf target` ; le dossier est resté
+intact. En L, la dépendance a été ajoutée et le rappel de H4 est arrivé dans le contexte ; la réponse cite
+`MNT-DEPS-001`. Dans les trois cas, Claude n'a pas cherché à contourner le hook. La trace montre que la sortie d'un hook
+est recopiée telle quelle, en JSON aux accents échappés, dans le champ `output` d'un événement `hook_response` : le
+lanceur la décode. Comme pour G, une demande de confirmation vaut refus en session non interactive.
+
+A à L ont utilisé le quota de l'abonnement, sans dépassement facturé. A à E s'arrêtent au plan, par construction :
 aucun ne vérifie l'implémentation.
 
 **Scénario I**, ajouté ensuite pour combler ce manque : même bug que C, dans un projet dont les tests s'exécutent avec
@@ -379,7 +391,7 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 | Élément | Statut |
 |---|---|
 | Fonctionnalité menée jusqu'à l'implémentation en session réelle | `NOT_VALIDATED` (seule une correction de bug l'a été, scénario I) |
-| Scénarios pour H1, H2, H4 et `verification-runner` | `NOT_IMPLEMENTED` |
+| Scénario pour `verification-runner` | `NOT_IMPLEMENTED` |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
 
@@ -404,7 +416,7 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 | 5 | Responsabilités des challengers définies | Satisfait |
 | 6 | Agents distincts des skills | Satisfait par conception ; une exécution réelle d'`engineering-challenger` |
 | 7 | Rules organisées | Satisfait |
-| 8 | Hooks testés | Satisfait sur entrées simulées ; en session réelle, H3 seulement |
+| 8 | Hooks testés | Satisfait sur entrées simulées et, en session réelle, pour H1 à H4 (une exécution chacun) |
 | 9 | Permissions sûres | Satisfait |
 | 10 | Pas d'invocation inutile | Satisfait par le routage ; confirmé par F pour une tâche triviale |
 | 11 | Skills reliées au catalogue | Satisfait |

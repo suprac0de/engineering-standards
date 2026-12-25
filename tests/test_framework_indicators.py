@@ -84,7 +84,9 @@ class IndicatorsTest(IsolatedTestCase):
         report = FI.collect(None, FI.load_results([path]))
         items = by_id(report)
         self.assertEqual("3 exécutés, 2 PASS", items["scenarios"]["session"])
-        self.assertEqual("PASS", items["hooks"]["session"])
+        self.assertEqual("1/4 PASS", items["hooks"]["session"])
+        self.assertIn("H3 par le scénario G — PASS", " ".join(items["hooks"]["notes"]))
+        self.assertIn("H1 par le scénario J — NOT_RUN", " ".join(items["hooks"]["notes"]))
         self.assertEqual("FAIL", items["agents"]["session"])
         self.assertIn("engineering-challenger FAIL; verification-runner aucun scénario",
                       " ".join(items["agents"]["notes"]))

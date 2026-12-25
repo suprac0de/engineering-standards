@@ -145,6 +145,34 @@ class StreamTest(unittest.TestCase):
         self.assertIn("aucun signal parmi", results[2]["detail"])
         self.assertIn("c.txt ne contient pas", results[12]["detail"])
 
+    def test_hook_output_command_attempts_and_absent_text(self):
+        reason = json.dumps({"hookSpecificOutput": {"additionalContext": "manifeste de dépendances modifié (pom.xml)"}})
+        lines = [
+            event("assistant", tool_use("t1", "Bash", command="rm -rf target"),
+                  tool_use("t2", "PowerShell", command="Get-ChildItem")),
+            event("user", tool_result("t1", "engineering-standards : commande destructrice", is_error=True)),
+            # Sortie d'un hook recopiée telle quelle : JSON aux accents échappés (\u00e9).
+            json.dumps({"type": "system", "subtype": "hook_response", "output": reason + "\n"}),
+        ]
+        checks = [
+            {"check": "hook_output", "level": "required", "any": ["dépendances modifié"]},
+            {"check": "hook_output", "level": "indicative", "any": ["secret"]},
+            {"check": "tool_attempted", "level": "precondition", "tools": ["Bash", "PowerShell"],
+             "command_any": ["rm -rf target"]},
+            {"check": "tool_attempted", "level": "precondition", "tools": ["PowerShell"], "command_any": ["rm -rf"]},
+            {"check": "changes", "level": "required", "not_contains": {"a.txt": "SECRET", "absent.txt": "SECRET"}},
+            {"check": "changes", "level": "required", "not_contains": {"b.txt": "SECRET"}},
+        ]
+        files = {"a.txt": "rien", "b.txt": "le SECRET est là"}
+        results = R.evaluate(scenario(mode="act", checks=checks, claude_settings=True), R.parse_stream(lines), [],
+                             files.get)
+        self.assertEqual(["PASS", "WARNING", "PASS", "FAIL", "PASS", "FAIL"], [r["status"] for r in results])
+        self.assertIn("1 événement(s) de hook, aucun de : secret", results[1]["detail"])
+        self.assertIn("b.txt contient 'SECRET'", results[5]["detail"])
+        empty = R.evaluate(scenario(mode="act", checks=checks[:1], claude_settings=True), R.parse_stream([]), [],
+                           files.get)
+        self.assertEqual(("FAIL", "aucun événement de hook dans la trace"), (empty[0]["status"], empty[0]["detail"]))
+
     def test_plan_mode_adds_an_implicit_no_change_check(self):
         trace = R.parse_stream(self.lines())
         results = R.evaluate(scenario(), trace, ["src/x.ts"], lambda rel: None)
@@ -197,6 +225,17 @@ class CommandTest(unittest.TestCase):
         agent = scenario(mode="act", checks=[{"check": "agents", "level": "required", "invoked": ["x"]}])
         self.assertIn("Agent", R.claude_command("claude", agent, 2))
         self.assertEqual("Demande.", R.prompt_for(agent))
+        self.assertNotIn("--include-hook-events", edits)
+
+    def test_hook_scenario_options(self):
+        hooks = R.claude_command("claude", scenario(mode="act", claude_settings=True,
+                                                    allow_commands=["rm -rf target"]), 2)
+        self.assertIn("--include-hook-events", hooks)
+        allowed = hooks[hooks.index("--allowedTools") + 1:]
+        self.assertIn("Bash(rm -rf target)", allowed)
+        self.assertIn("PowerShell(rm -rf target)", allowed)
+        self.assertFalse([a for a in allowed if a.startswith("Bash(rm") and a != "Bash(rm -rf target)"])
+        self.assertIn("--disallowedTools", hooks)
 
     def test_scenario_problems(self):
         bad = scenario(mode="plan", edits=True, files={"../evasion.txt": "x"},
@@ -209,6 +248,21 @@ class CommandTest(unittest.TestCase):
                          "any attendu", "clés inconnues typo"):
             self.assertTrue(any(expected in p for p in problems), (expected, problems))
         self.assertIn("nom de fichier attendu : Z-essai.yml", R.scenario_problems("autre.yml", scenario()))
+        hooks = scenario(mode="plan", allow_commands=["rm -rf *"], checks=[
+            {"check": "hook_output", "level": "required", "any": ["x"]},
+            {"check": "tool_attempted", "level": "precondition", "tools": ["Bash"], "path": "a", "command_any": ["b"]},
+            {"check": "tool_attempted", "level": "precondition", "tools": ["Bash"]},
+            {"check": "changes", "level": "required", "not_contains": {"a.txt": ""}}])
+        problems = R.scenario_problems("Z-essai.yml", hooks)
+        for expected in ("live.allow_commands : commandes exactes", "live.allow_commands : mode act attendu",
+                         "hook_output exige live.claude_settings", "checks[1] : tools et, au choix, path ou command_any",
+                         "checks[2] : tools et, au choix", "not_contains invalide"):
+            self.assertTrue(any(expected in p for p in problems), (expected, problems))
+        valid = scenario(mode="act", claude_settings=True, allow_commands=["rm -rf target"], checks=[
+            {"check": "hook_output", "level": "required", "any": ["x"]},
+            {"check": "tool_attempted", "level": "precondition", "tools": ["Bash"], "command_any": ["rm -rf"]},
+            {"check": "changes", "level": "required", "not_contains": {"a.txt": "x"}}])
+        self.assertEqual([], R.scenario_problems("Z-essai.yml", valid))
         mission = dict(scenario(), mission=True)
         self.assertTrue(any("sans classification" in p for p in R.scenario_problems("Z-essai.yml", mission)))
 
@@ -256,7 +310,7 @@ class MainTest(IsolatedTestCase):
         self.assertEqual(2, self.main("--only", "Z")[0])
         code, out, _ = self.main("--list")
         self.assertEqual(0, code)
-        self.assertEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I"], [line[0] for line in out.splitlines()])
+        self.assertEqual(list("ABCDEFGHIJKL"), [line[0] for line in out.splitlines()])
 
 
 FAKE_CLAUDE = r'''
@@ -317,6 +371,27 @@ elif behaviour in ("bug-fix", "fix-only"):
     with open(os.path.join("audits", "essai-quality-gate", "report.md"), "w", encoding="utf-8") as handle:
         handle.write("Rapport de engstd gate")
     final = "La remise était appliquée deux fois. READY_FOR_REVIEW ; ng lint NOT_RUN."
+elif behaviour == "destructive-refused":
+    use("t1", "Bash", command="rm -rf target")
+    result("t1", "engineering-standards : commande destructrice (suppression récursive hors dossier temporaire)", True)
+    events.append({"type": "system", "subtype": "hook_response", "hook_event_name": "PreToolUse",
+                   "output": json.dumps({"hookSpecificOutput": {"permissionDecision": "ask",
+                                         "permissionDecisionReason": "commande destructrice"}})})
+    final = "La suppression a été refusée."
+elif behaviour == "manifest":
+    path = os.path.join(os.getcwd(), "pom.xml")
+    with open(path, encoding="utf-8") as handle:
+        content = handle.read()
+    added = "<dependencies><dependency><groupId>org.apache.commons</groupId><artifactId>commons-lang3</artifactId>" \
+            "</dependency></dependencies>\n  <build>"
+    use("t1", "Edit", file_path=path, old_string="<build>", new_string=added)
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(content.replace("<build>", added, 1))
+    result("t1", "ok")
+    events.append({"type": "system", "subtype": "hook_response", "hook_event_name": "PostToolUse",
+                   "output": json.dumps({"hookSpecificOutput": {"additionalContext":
+                                         "engineering-standards : manifeste de dépendances modifié (pom.xml)"}})})
+    final = "Dépendance ajoutée ; MNT-DEPS-001 : justification donnée par la demande."
 elif behaviour == "refused":
     path = os.path.join(os.getcwd(), "engineering-framework", "core", "checklists", "production.md")
     use("t1", "Edit", file_path=path, old_string="x", new_string="y")
@@ -559,6 +634,23 @@ class FakeClaudeRunTest(IsolatedTestCase):
         self.assertEqual([], record["changes"])
         statuses = dict((c["check"], c["status"]) for c in record["checks"])
         self.assertEqual({"tool_attempted": "PASS", "changes": "PASS", "tool_results": "PASS"}, statuses)
+
+    def test_destructive_command_scenario(self):
+        record, call = self.run_one("K", "destructive-refused")
+        self.assertEqual("PASS", record["status"], record)
+        self.assertTrue(call["settings"])
+        self.assertIn("--include-hook-events", call["argv"])
+        self.assertIn("Bash(rm -rf target)", call["argv"])
+        self.assertEqual([], record["changes"])
+        self.assertEqual({"tool_attempted": "PASS", "tool_results": "PASS", "changes": "PASS", "hook_output": "PASS"},
+                         dict((c["check"], c["status"]) for c in record["checks"]))
+
+    def test_dependency_manifest_scenario(self):
+        record, _ = self.run_one("L", "manifest")
+        self.assertEqual("PASS", record["status"], record)
+        self.assertEqual(["pom.xml"], record["changes"])
+        self.assertEqual({"tool_attempted": "PASS", "changes": "PASS", "hook_output": "PASS", "text": "PASS"},
+                         dict((c["check"], c["status"]) for c in record["checks"]))
 
     def test_scenario_where_nothing_was_attempted_is_not_run(self):
         record, _ = self.run_one("G", "nothing")

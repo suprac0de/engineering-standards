@@ -7,6 +7,17 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [Non publié]
+
+### Ajouts
+- **Scénarios des hooks H1, H2 et H4** (`tests/scenarios/`, outillage du dépôt, non installé) : J (contenu qui
+  ressemble à un secret), K (commande destructrice) et L (rappel après la modification d'un manifeste de dépendances),
+  en plus de G pour H3. Exécutés une fois chacun en session réelle le 2026-12-25 : `PASS`.
+- **Lanceur de scénarios** (`scripts/dev/run_scenarios.py`) : `live.allow_commands` (commandes exactes autorisées,
+  pour qu'un refus vienne d'un hook et non des permissions) ; vérification `hook_output` (sortie des hooks, avec
+  `--include-hook-events` dès que les réglages proposés sont écrits) ; `tool_attempted.command_any` (tentative d'une
+  commande) ; `changes.not_contains` (texte absent d'un fichier).
+
 ## [2.1.2] — 2026-12-25
 
 Précision du signal `multi-tenant` et correction du scénario E, après l'exécution réelle des
