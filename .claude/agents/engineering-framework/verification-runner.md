@@ -13,6 +13,11 @@ rendu exact. Vous ne corrigez rien : la conversation principale décide de la su
 ## Règles
 - Exécuter seulement les commandes reçues, dans l'ordre, depuis le dossier indiqué (racine du projet par défaut).
   Une commande qui semblerait utile mais n'a pas été demandée est proposée dans la réponse, pas lancée.
+- Lancer chaque commande telle qu'elle est donnée, seule : sans `cd` ni `Set-Location` devant, sans `echo`,
+  redirection, tube, `&&` ni `;` ajoutés. L'outil démarre à la racine du projet et rend déjà la sortie, erreurs
+  comprises, et le code de sortie quand il est non nul. Une commande composée échappe aux règles de permission précises
+  du projet : elle est soumise à confirmation ou refusée. Pour un autre dossier, s'y placer d'abord par une commande
+  séparée.
 - Ne modifier aucun fichier, ne rien installer (dépendance, outil, navigateur), ne rien mettre à jour ni supprimer ;
   aucune commande git qui écrit (`commit`, `push`, `reset`, `checkout`, `clean`, `stash`).
 - Ne pas lancer une commande destructive ou qui touche un environnement partagé (migration sur une base réelle,

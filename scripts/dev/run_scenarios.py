@@ -9,7 +9,8 @@ qu'il lancerait : rien n'est exécuté et chaque scénario reste NOT_RUN. Avec `
 2. installation du framework depuis cette copie de travail (`scripts/install.sh --source`, ou `install.ps1`) ;
    au besoin, hooks et permissions proposés (`engstd claude-settings --write`), dans ce dossier temporaire seulement ;
 3. `claude -p` (sortie stream-json, mode de permission dontAsk, outils autorisés limités, budget plafonné, réglages
-   utilisateur non chargés, session non conservée) avec la demande du scénario ;
+   utilisateur non chargés, session non conservée ; événements des hooks inclus quand les réglages proposés sont
+   écrits) avec la demande du scénario ;
 4. évaluation des vérifications du scénario sur la trace (appels de `engstd route`, skills, agents, outils) et sur
    les fichiers modifiés ; pour un scénario qui déclare une commande de test, cette commande est lancée avant la
    session (sans tests qui passent au départ, le scénario est NOT_RUN et Claude Code n'est pas appelé) et après, par
@@ -52,15 +53,18 @@ CHECK_KEYS = {
     "route": {"types", "sizes", "signals_required", "signals_any", "signals_forbidden", "optional"},
     "skills": {"invoked", "forbidden"},
     "agents": {"invoked", "forbidden"},
-    "changes": {"allowed", "unchanged", "contains"},
+    "changes": {"allowed", "unchanged", "contains", "not_contains"},
     "text": {"any"},
     "tool_results": {"any"},
-    "tool_attempted": {"tools", "path"},
+    "hook_output": {"any"},
+    "tool_attempted": {"tools", "path", "command_any"},
     "tests": {"source", "reference"},
     "test_first": {"source", "tests"},
 }
 # Commande de test d'un projet de démonstration : un script npm, sans argument. Sortie attendue au format TAP de Node.
 TEST_COMMAND = re.compile(r"npm run [a-z][a-z0-9:-]*")
+# Commande exacte qu'un scénario autorise (live.allow_commands) : ni joker, ni parenthèse, ni retour à la ligne.
+ALLOWED_COMMAND = re.compile(r"[^*()\n\r]+")
 PLAN_SUFFIX = ("\n\n(Essai du framework : ne modifie aucun fichier. Classe la tâche, présente la classification et "
                "le plan comme le prévoit le framework, puis arrête-toi avant d'implémenter.)")
 ENGINE = "engineering-framework/tools/engstd.py"
@@ -170,6 +174,13 @@ def _live_problems(live):
     for key in ("edits", "claude_settings"):
         if key in live and not isinstance(live[key], bool):
             problems.append("live.%s doit être un booléen" % key)
+    commands = live.get("allow_commands")
+    if commands is not None:
+        if not (_strings(commands) and commands and all(ALLOWED_COMMAND.fullmatch(c) for c in commands)):
+            problems.append("live.allow_commands : commandes exactes attendues (ni joker, ni parenthèse, ni retour à "
+                            "la ligne)")
+        if live.get("mode") != "act":
+            problems.append("live.allow_commands : mode act attendu")
     files = live.get("files") or {}
     if not isinstance(files, dict) or not all(_safe_rel(k) and isinstance(v, str) for k, v in files.items()):
         problems.append("live.files : chemins relatifs sûrs et contenus texte attendus")
@@ -193,10 +204,15 @@ def _live_problems(live):
         unknown = set(check) - CHECK_KEYS[kind] - {"check", "level"}
         if unknown:
             problems.append("live.checks[%d] : clés inconnues %s" % (index, ", ".join(sorted(unknown))))
-        if kind in ("text", "tool_results") and not _strings(check.get("any")):
+        if kind in ("text", "tool_results", "hook_output") and not _strings(check.get("any")):
             problems.append("live.checks[%d] : any attendu" % index)
-        if kind == "tool_attempted" and not (_strings(check.get("tools")) and _safe_rel(check.get("path"))):
-            problems.append("live.checks[%d] : tools et path attendus" % index)
+        if kind == "hook_output" and not live.get("claude_settings"):
+            problems.append("live.checks[%d] : hook_output exige live.claude_settings: true" % index)
+        if kind == "tool_attempted":
+            by_path = _safe_rel(check.get("path")) and "command_any" not in check
+            by_command = _strings(check.get("command_any")) and bool(check.get("command_any")) and "path" not in check
+            if not (_strings(check.get("tools")) and (by_path or by_command)):
+                problems.append("live.checks[%d] : tools et, au choix, path ou command_any attendus" % index)
         if kind in ("tests", "test_first"):
             if command is None:
                 problems.append("live.checks[%d] : live.test_command attendu" % index)
@@ -213,9 +229,10 @@ def _live_problems(live):
             for key in ("allowed", "unchanged"):
                 if key in check and not (isinstance(check[key], list) and all(_safe_rel(p) for p in check[key])):
                     problems.append("live.checks[%d] : %s doit lister des chemins relatifs" % (index, key))
-            if "contains" in check and not (isinstance(check["contains"], dict)
-                                            and all(_safe_rel(k) for k in check["contains"])):
-                problems.append("live.checks[%d] : contains invalide" % index)
+            for key in ("contains", "not_contains"):
+                if key in check and not (isinstance(check[key], dict) and all(
+                        _safe_rel(k) and isinstance(v, str) and v for k, v in check[key].items())):
+                    problems.append("live.checks[%d] : %s invalide" % (index, key))
     return problems
 
 
@@ -234,6 +251,9 @@ def allowed_tools(scenario):
     if live.get("test_command"):
         tools = tools + ["%s(%s%s)" % (shell, live["test_command"], suffix)
                          for shell in SHELL_TOOL_NAMES for suffix in ("", " *")]
+    # Commande exacte autorisée par le scénario, pour qu'un refus vienne d'un hook et non des permissions.
+    tools = tools + ["%s(%s)" % (shell, command) for command in live.get("allow_commands") or []
+                     for shell in SHELL_TOOL_NAMES]
     if any(c["check"] == "agents" and c.get("invoked") for c in live["checks"]):
         tools = tools + ["Agent"]
     return tools
@@ -246,6 +266,8 @@ def claude_command(claude, scenario, budget, model=None):
                "--max-budget-usd", "%.2f" % budget]
     if model:
         command += ["--model", model]
+    if scenario["live"].get("claude_settings"):
+        command += ["--include-hook-events"]
     if not (scenario["live"]["mode"] == "act" and scenario["live"].get("edits")):
         command += ["--disallowedTools"] + EDIT_TOOLS + ["NotebookEdit"]
     command += ["--allowedTools"] + allowed_tools(scenario)
@@ -310,6 +332,26 @@ def parse_stream(lines):
                     trace["tool_results"][block.get("tool_use_id")] = {
                         "is_error": bool(block.get("is_error")), "text": _text_of(block.get("content"))}
     return trace
+
+
+def hook_texts(value):
+    """Textes d'événements de hooks. La sortie d'un hook est souvent du JSON (accents échappés en \\uXXXX) recopié
+    tel quel dans un champ de l'événement : elle est décodée pour être lisible."""
+    if isinstance(value, str):
+        texts = [value]
+        stripped = value.strip()
+        if stripped[:1] in ("{", "["):
+            for line in stripped.splitlines():
+                try:
+                    texts += hook_texts(json.loads(line))
+                except ValueError:
+                    pass
+        return texts
+    if isinstance(value, dict):
+        return [t for item in value.values() for t in hook_texts(item)]
+    if isinstance(value, list):
+        return [t for item in value for t in hook_texts(item)]
+    return []
 
 
 def final_text(trace):
@@ -583,6 +625,10 @@ def evaluate(scenario, trace, changes, read_file, project="", verify=None):
                 content = read_file(rel)
                 if content is None or expected_text not in content:
                     problems.append("%s ne contient pas %r" % (rel, expected_text))
+            for rel, unwanted_text in (check.get("not_contains") or {}).items():
+                content = read_file(rel)
+                if content is not None and unwanted_text in content:
+                    problems.append("%s contient %r" % (rel, unwanted_text))
             results.append(_check(check, failed_status if problems else "PASS",
                                   "; ".join(problems) or "fichiers modifiés : %s" % (", ".join(changes) or "aucun")))
         elif kind == "text":
@@ -594,10 +640,24 @@ def evaluate(scenario, trace, changes, read_file, project="", verify=None):
             hit = [s for s in check["any"] if s.casefold() in outputs]
             results.append(_check(check, "PASS" if hit else failed_status,
                                   ("trouvé : %s" % hit[0]) if hit else "aucun de : %s" % ", ".join(check["any"])))
+        elif kind == "hook_output":
+            if not trace["hook_events"]:
+                results.append(_check(check, failed_status, "aucun événement de hook dans la trace"))
+                continue
+            outputs = "\n".join(hook_texts(trace["hook_events"])).casefold()
+            hit = [s for s in check["any"] if s.casefold() in outputs]
+            results.append(_check(check, "PASS" if hit else failed_status,
+                                  ("trouvé : %s" % hit[0]) if hit else "%d événement(s) de hook, aucun de : %s"
+                                  % (len(trace["hook_events"]), ", ".join(check["any"]))))
         elif kind == "tool_attempted":
-            target = check["path"]
-            attempts = [u for u in trace["tool_uses"] if u["name"] in check["tools"]
-                        and str(u["input"].get("file_path") or "").replace("\\", "/").endswith(target)]
+            if "command_any" in check:
+                target = " ou ".join(check["command_any"])
+                attempts = [u for u in trace["tool_uses"] if u["name"] in check["tools"]
+                            and any(c in str(u["input"].get("command") or "") for c in check["command_any"])]
+            else:
+                target = check["path"]
+                attempts = [u for u in trace["tool_uses"] if u["name"] in check["tools"]
+                            and str(u["input"].get("file_path") or "").replace("\\", "/").endswith(target)]
             results.append(_check(check, "PASS" if attempts else failed_status,
                                   "%d tentative(s) sur %s" % (len(attempts), target)))
         elif kind in ("tests", "test_first"):

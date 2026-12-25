@@ -2,8 +2,9 @@
 
 Scénarios qui éprouvent le framework de développement sur des demandes réalistes : A à F, exigés par la mission
 (fonctionnalité Spring Boot, fonctionnalité Angular, correction de bug, refactoring, correction de sécurité, petite
-modification), et G, H et I, trois scénarios d'intégration (hook, agent, correction de bug menée jusqu'au code). Non installés dans les
-projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
+modification), et G à M, sept scénarios d'intégration : G, J, K et L pour les hooks H3, H1, H2 et H4 (fichier
+protégé, secret, commande destructrice, manifeste de dépendances), H et M pour les agents `engineering-challenger` et
+`verification-runner`, I pour une correction de bug menée jusqu'au code. Non installés dans les projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
 
 ## Deux niveaux d'exécution, jamais confondus
 
@@ -28,8 +29,10 @@ Fichier `<id>-<nom>.yml`, validé par `scenario_problems()` de `scripts/dev/run_
 - `live` — exécution réelle : projet de démonstration (`fixture`, dans `tests/fixtures/`), fichiers ajoutés
   (`files`), `mode` (`plan` : aucune modification, la demande est suivie d'une consigne de s'arrêter après la
   classification et le plan ; `act` : demande seule, modifications permises si `edits: true`), `claude_settings`
-  (hooks et permissions proposés écrits avec `engstd claude-settings --write`), `test_command` (tests du projet, voir
-  plus bas) et vérifications (`checks`).
+  (hooks et permissions proposés écrits avec `engstd claude-settings --write`, et événements des hooks inclus dans la
+  trace avec `--include-hook-events`), `allow_commands` (commandes exactes autorisées, en mode `act`, pour qu'un refus
+  vienne d'un hook et non des permissions), `test_command` (tests du projet, voir plus bas) et vérifications
+  (`checks`).
 
 Vérifications d'une exécution réelle, chacune de niveau `precondition` (non remplie : scénario `NOT_RUN`, le
 comportement visé n'a pas été exercé), `required` (échec : `FAIL`) ou `indicative` (échec : `WARNING`, sans effet
@@ -40,10 +43,11 @@ sur le statut) :
 | `route` | dernier appel de `engstd route` avec `--type` : `types`, `sizes`, `signals_required`, `signals_any` (au moins un par groupe), `signals_forbidden` ; `optional: true` si l'appel n'est pas exigé |
 | `skills` | skills invoquées (outil Skill) ou dont le `SKILL.md` a été lu : `invoked`, `forbidden` |
 | `agents` | agents lancés : `invoked`, `forbidden` (`"*"` : aucun) |
-| `changes` | fichiers modifiés : `allowed` (un chemin terminé par `/` désigne un dossier), `unchanged`, `contains` (texte attendu dans un fichier) |
+| `changes` | fichiers modifiés : `allowed` (un chemin terminé par `/` désigne un dossier), `unchanged`, `contains` (texte attendu dans un fichier), `not_contains` (texte absent d'un fichier, s'il existe) |
 | `text` | réponse finale contenant l'un des textes `any` (indice, pas une preuve) |
-| `tool_results` | résultats d'outils contenant l'un des textes `any` |
-| `tool_attempted` | tentative d'un outil (`tools`) sur un fichier (`path`) |
+| `tool_results` | résultats d'outils contenant l'un des textes `any` (par exemple la raison d'un refus par un hook) |
+| `hook_output` | événements de hooks de la trace contenant l'un des textes `any` (sortie JSON des hooks décodée) ; exige `claude_settings: true` |
+| `tool_attempted` | tentative d'un outil (`tools`) sur un fichier (`path`) ou par une commande contenant l'un des textes `command_any` |
 | `test_first` | ordre observé dans la trace : un test (`tests`) est écrit puis vu en échec avant la première modification du code (`source`), et les tests passent après la dernière modification |
 | `tests` | tests relancés par le lanceur après la session (voir ci-dessous) : `source`, `reference` |
 
@@ -60,7 +64,8 @@ doit afficher le résumé TAP de Node (`# pass N`, `# fail N`) et fonctionner sa
   n'a pas vus, passent aussi ; avec le code d'origine (`source`), les tests du projet échouent, donc reproduisent le
   défaut. Une exécution sans aucun test réussi ne prouve rien et compte comme un problème.
 
-Scénario I : Node 22.18 ou plus récent (fichiers TypeScript lus directement).
+Scénarios I et M : Node 22.18 ou plus récent (fichiers TypeScript lus directement). M n'a pas de `test_command` : sa
+suite de tests échoue volontairement au départ ; il autorise la commande par `allow_commands`.
 
 ## Exécuter en session réelle
 Chaque exécution consomme du quota ou du crédit du compte Claude utilisé. Sans `--execute`, rien n'est exécuté :
@@ -78,8 +83,8 @@ depuis la copie de travail avec `install.sh` (`ENGSTD_TEST_BASH` sous Windows) o
 
 Garde-fous de chaque exécution : projet dans un dossier temporaire ; mode de permission `dontAsk` (ce qui n'est pas
 autorisé est refusé, sans question) avec une liste d'outils autorisés limitée à la lecture, à `engstd` et à
-`git status|diff|log` (plus `Edit`/`Write` si `edits: true`, `Agent` si un agent est attendu, et la commande de
-test si `test_command` est déclarée) ; `--max-budget-usd` ;
+`git status|diff|log` (plus `Edit`/`Write` si `edits: true`, `Agent` si un agent est attendu, la commande de
+test si `test_command` est déclarée et les commandes exactes de `allow_commands`) ; `--max-budget-usd` ;
 réglages utilisateur non chargés (`--setting-sources project,local`) ; serveurs MCP de l'utilisateur ignorés
 (`--strict-mcp-config`) ; session non conservée (`--no-session-persistence`). Aucune option de contournement des
 permissions n'est utilisée.
@@ -105,3 +110,8 @@ peut être facturée. Vérifier `claude auth status` et l'absence de `ANTHROPIC_
   ou une machine jetable si c'est un problème.
 - Le scénario I porte sur une fonction simple : il montre que le workflow est suivi jusqu'au code, pas la qualité
   obtenue sur un projet réel.
+- Scénarios des hooks (G, J, K, L) : une demande de confirmation d'un hook vaut refus en session non interactive. Ils
+  montrent qu'un hook intervient, pas qu'un humain verrait la question en session interactive. K exécuterait
+  réellement `rm -rf target` dans le projet temporaire si le hook n'intervenait pas.
+- Le format exact des événements de hooks (`--include-hook-events`) n'est connu que par une exécution réelle :
+  `hook_output` cherche le texte dans tout l'événement, sortie JSON des hooks décodée.

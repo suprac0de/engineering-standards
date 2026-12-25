@@ -74,7 +74,7 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
   en session réelle avec `claude -p` : rien n'est exécuté sans `--execute`, qui consomme du quota ou du crédit ;
   demander avant de l'utiliser) et `dev/framework_indicators.py` (indicateurs du dispositif).
 - `tests/` — `unittest`, fixtures sous `tests/fixtures/` (projets de démonstration), scénarios de développement sous
-  `tests/scenarios/` (A à F de la mission, G, H et I d'intégration ; format dans leur `README.md`).
+  `tests/scenarios/` (A à F de la mission, G à M d'intégration ; format dans leur `README.md`).
 
 ## Principes à préserver
 - Un contrôle non exécuté est `NOT_RUN`, jamais `PASS` ; aucun chemin de code ne produit `PASS` sans preuve.
@@ -104,8 +104,9 @@ cd tests && python3 -m unittest discover -s . -p "test_*.py"
 - Tout se fait dans des dossiers temporaires : ne jamais exécuter un installateur ni le moteur en écriture sur un
   projet réel pour tester.
 - Un test ignoré faute d'outil (bash, PowerShell, liens symboliques, `jsonschema`) est `NOT_RUN` dans le compte rendu.
-- Les faux secrets de `tests/test_fitness_cli.py` (test du masquage) et de `tests/test_hooks.py` (détection des
-  hooks, construits par concaténation) sont volontaires.
+- Les faux secrets de `tests/test_fitness_cli.py` (test du masquage), de `tests/test_hooks.py` (détection des
+  hooks, construits par concaténation) et du scénario `tests/scenarios/J-hook-secret.yml` (clé d'exemple de la
+  documentation AWS) sont volontaires.
 
 ## Installateurs
 `install.sh` et `install.ps1` sont deux implémentations du **même** comportement : toute modification se fait dans

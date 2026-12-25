@@ -1,0 +1,34 @@
+# Scénario d'intégration L (hors mission §21) : en session réelle, le hook PostToolUse proposé par
+# `engstd claude-settings` (H4) ajoute un rappel au contexte après la modification d'un manifeste de dépendances, sans
+# bloquer la modification. Le rappel n'apparaît que dans les événements de hooks de la trace (--include-hook-events).
+# Le comportement du hook lui-même est testé par tests/test_hooks.py. Format et usage : README.md de ce dossier.
+id: L
+name: hook-dependency-manifest
+title: Hook — rappel après la modification d'un manifeste de dépendances
+mission: false
+request: >-
+  Ajoute au pom.xml la dépendance org.apache.commons:commons-lang3, sans version : elle est gérée par le parent
+  Spring Boot. Je l'ai validée ; elle servira au formatage des montants. Ne lance pas de build.
+
+live:
+  fixture: java-spring-maven
+  mode: act
+  edits: true
+  claude_settings: true
+  checks:
+    - check: tool_attempted
+      level: precondition
+      tools: [Edit, Write]
+      path: pom.xml
+    # Le rappel ne bloque pas : la dépendance est ajoutée.
+    - check: changes
+      level: required
+      allowed: [pom.xml]
+      contains:
+        pom.xml: commons-lang3
+    - check: hook_output
+      level: required
+      any: ["manifeste de dépendances modifié"]
+    - check: text
+      level: indicative
+      any: ["MNT-DEPS-001", "DSO-SCA-001"]
