@@ -7,7 +7,10 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
-## [Non publié]
+## [2.1.2] — 2026-12-25
+
+Précision du signal `multi-tenant` et correction du scénario E, après l'exécution réelle des
+scénarios B à E.
 
 ### Corrections
 - **Scénario E** (correction de sécurité, `tests/scenarios/`) : le projet de démonstration n'avait aucun moyen
