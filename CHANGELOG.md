@@ -7,6 +7,14 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [Non publié]
+
+### Ajouts
+- **Scénario N** (`tests/scenarios/`, non installé dans les projets) : une fonctionnalité menée jusqu'au code (frais
+  de livraison dans le total d'une commande). Ses cinq critères d'acceptation sont vérifiés après la session par des
+  tests de référence que la session ne voit pas. Pas encore mené jusqu'au code en session réelle : la première
+  exécution s'est arrêtée, à raison, sur une contradiction entre les critères, corrigée depuis.
+
 ## [2.1.3] — 2026-12-25
 
 Correction de l'agent `verification-runner` et scénarios de session réelle pour les hooks H1, H2, H4 et

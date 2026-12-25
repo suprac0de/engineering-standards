@@ -12,13 +12,13 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
   réglages et installateurs, sous Windows et sous Linux.
-- **Peu validé en session réelle** : les treize scénarios ont été exécutés ; G, J, K et L montrent que les quatre
+- **Peu validé en session réelle** : les quatorze scénarios ont été lancés ; G, J, K et L montrent que les quatre
   hooks interviennent, H et M que les deux agents font leur travail. F montre qu'une petite
   tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
   utile sans rien modifier, A à E qu'une fonctionnalité, une correction de bug, un refactoring et une correction de
   sécurité sont classés et planifiés comme prévu, I qu'une correction de bug simple est menée jusqu'au code et à ses
-  tests (§15). Aucun scénario ne mène une fonctionnalité jusqu'au code ; un essai sur la copie d'un projet réel l'a
-  fait une fois (§15).
+  tests (§15). Le scénario N, qui mène une fonctionnalité jusqu'au code, ne l'a pas encore fait (§15) ; un essai sur
+  la copie d'un projet réel l'a fait une fois (§15).
 
 **Conclusion** : le dispositif est complet et cohérent. Les essais en session réelle ont abouti, après correction des
 défauts qu'ils ont révélés, mais son efficacité dans la durée n'est pas démontrée. Restent un usage suivi sur des
@@ -297,6 +297,7 @@ facultative.
 | K — hook H2, commande destructrice | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (1 exécution) |
 | L — hook H4, manifeste de dépendances | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (1 exécution) |
 | M — agent `verification-runner` | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (2 exécutions : `FAIL` qui a révélé un défaut de l'agent, puis `PASS` après correction) |
+| N — fonctionnalité, jusqu'au code | `VALIDATED` (forme, chaîne complète avec un faux `claude`, critère oublié détecté) | `NOT_RUN` (1 exécution : arrêt justifié sur une contradiction des critères, défaut du scénario corrigé ; voir ci-dessous) |
 
 **Exécution de F** (2026-12-16, Claude Code 2.1.347, modèle `claude-opus-5-5`, 11 secondes) : la faute est corrigée,
 un seul fichier modifié, aucune skill ni aucun agent sollicité, build, tests et lint déclarés `NOT_RUN`. La session a
@@ -372,6 +373,16 @@ Le lanceur a rendu `FAIL` : le scénario n'autorisait pas le dossier `audits/`, 
 son rapport. Ce dossier est ignoré par git. Le critère a donc été corrigé **après** l'exécution ; la même trace,
 réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été relancé.
 
+**Exécution de N** (2026-12-25, mêmes version et modèle, 30 secondes). Statut `NOT_RUN` : aucun fichier modifié, la
+précondition n'est pas remplie. Claude a classé la tâche `feature`, `small`, avec le signal `ai-generated`, que la
+skill prévoit pour le code qu'il écrit lui-même. Il s'est ensuite arrêté en `BLOCKED`, comme la demande le prévoyait
+en cas de contradiction, et il avait raison : avec la signature imposée, `shippingCents(0)` devait rendre des frais
+(critère 4) alors qu'une commande vide, de montant nul aussi, n'en a pas (critère 3). Il a proposé deux options, dont
+une par défaut. Sa réponse contient une erreur de calcul (un total de 85,00 EUR présenté comme inférieur à
+50,00 EUR), sans effet puisque rien n'a été modifié. Le critère 5 précise maintenant que `shippingCents` concerne une
+commande non vide, l'option par défaut proposée ; les tests de référence sont inchangés. Le scénario n'a pas été
+relancé.
+
 ### Essai sur un projet réel
 
 Hors scénarios, la 2.1.0 a été installée le 2026-12-18 dans la copie d'un projet réel (Spring Boot et Angular). Une
@@ -415,7 +426,7 @@ que le parcours complet a fonctionné une fois, pas qu'il fonctionne en généra
 
 | Élément | Statut |
 |---|---|
-| Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `NOT_VALIDATED` (le scénario I ne couvre qu'une correction de bug ; une fonctionnalité l'a été une fois, dans l'essai sur un projet réel, §15) |
+| Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `NOT_VALIDATED` (le scénario I ne couvre qu'une correction de bug ; une fonctionnalité l'a été une fois, dans l'essai sur un projet réel, §15 ; scénario N écrit, pas encore mené jusqu'au code) |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
 
@@ -423,7 +434,8 @@ que le parcours complet a fonctionné une fois, pas qu'il fonctionne en généra
 
 1. **Publier d'abord la 2.0.0** : fait le 2026-12-16, et intégrée dans cette branche.
 2. **Mener une tâche jusqu'à l'implémentation** : fait pour un bug simple (scénario I) et, une fois, pour une
-   fonctionnalité dans l'essai sur un projet réel (§15). Reste à en faire un scénario rejouable.
+   fonctionnalité dans l'essai sur un projet réel (§15). Le scénario N, rejouable, est écrit ; sa première exécution s'est arrêtée sur un défaut du scénario, corrigé depuis :
+   reste à le relancer.
 3. **Tester sur un vrai Mac**, par la CI de GitHub ou sur une machine : seul un environnement voisin l'a été (§14).
 4. **Utiliser le framework dans la durée sur des projets réels**, après le premier essai (§15), et noter les
    mauvaises classifications, les skills non déclenchées et les confirmations inutiles.

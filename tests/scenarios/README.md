@@ -2,9 +2,9 @@
 
 Scénarios qui éprouvent le framework de développement sur des demandes réalistes : A à F, exigés par la mission
 (fonctionnalité Spring Boot, fonctionnalité Angular, correction de bug, refactoring, correction de sécurité, petite
-modification), et G à M, sept scénarios d'intégration : G, J, K et L pour les hooks H3, H1, H2 et H4 (fichier
+modification), et G à N, huit scénarios d'intégration : G, J, K et L pour les hooks H3, H1, H2 et H4 (fichier
 protégé, secret, commande destructrice, manifeste de dépendances), H et M pour les agents `engineering-challenger` et
-`verification-runner`, I pour une correction de bug menée jusqu'au code. Non installés dans les projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
+`verification-runner`, I et N pour une correction de bug et une fonctionnalité menées jusqu'au code. Non installés dans les projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
 
 ## Deux niveaux d'exécution, jamais confondus
 
@@ -53,7 +53,7 @@ sur le statut) :
 
 En mode `plan`, une vérification requise s'ajoute : aucun fichier modifié.
 
-### Scénario qui exécute les tests du projet (I)
+### Scénarios qui exécutent les tests du projet (I et N)
 `test_command` autorise **une** commande, de la forme `npm run <script>`, en mode `act` avec `edits: true`. Le script
 doit afficher le résumé TAP de Node (`# pass N`, `# fail N`) et fonctionner sans rien installer.
 
@@ -64,7 +64,11 @@ doit afficher le résumé TAP de Node (`# pass N`, `# fail N`) et fonctionner sa
   n'a pas vus, passent aussi ; avec le code d'origine (`source`), les tests du projet échouent, donc reproduisent le
   défaut. Une exécution sans aucun test réussi ne prouve rien et compte comme un problème.
 
-Scénarios I et M : Node 22.18 ou plus récent (fichiers TypeScript lus directement). M n'a pas de `test_command` : sa
+Pour une fonctionnalité (N), le « défaut » est l'absence de la fonctionnalité : les tests ajoutés doivent échouer
+sans elle. Un fichier de tests qui ne se charge pas avec le code d'origine (fonction encore absente) compte comme un
+échec si un autre test passe ; N ajoute pour cela un fichier de tests indépendant de la fonctionnalité.
+
+Scénarios I, M et N : Node 22.18 ou plus récent (fichiers TypeScript lus directement). M n'a pas de `test_command` : sa
 suite de tests échoue volontairement au départ ; il autorise la commande par `allow_commands`.
 
 ## Exécuter en session réelle
@@ -103,13 +107,15 @@ peut être facturée. Vérifier `claude auth status` et l'absence de `ANTHROPIC_
 - L'isolation est partielle : la configuration globale de l'utilisateur hors fichiers de réglages (par exemple ses
   instructions personnelles) peut encore influencer la session.
 - Le chargement d'une rule à portée de chemins n'apparaît pas dans la trace : il n'est pas vérifié par ces scénarios.
-- Les projets de démonstration sont minimaux, sans dépendances installées : sauf la commande de test du scénario I, les
-  builds et tests du projet ne s'exécutent pas, et la réponse doit les déclarer `NOT_RUN`.
+- Les projets de démonstration sont minimaux, sans dépendances installées : sauf la commande de test des scénarios I et N,
+  les builds et tests du projet ne s'exécutent pas, et la réponse doit les déclarer `NOT_RUN`.
 - Avec `test_command`, le code écrit par Claude pendant la session est exécuté sur le poste, avec les droits de
   l'utilisateur, par Claude puis par le lanceur. Le dossier temporaire n'est pas un bac à sable : utiliser un conteneur
   ou une machine jetable si c'est un problème.
-- Le scénario I porte sur une fonction simple : il montre que le workflow est suivi jusqu'au code, pas la qualité
-  obtenue sur un projet réel.
+- Les scénarios I et N portent sur des fonctions simples : ils montrent que le workflow est suivi jusqu'au code, pas
+  la qualité obtenue sur un projet réel.
+- Le lanceur n'envoie qu'un message. La demande de N donne donc d'avance l'accord sur les critères d'acceptation et
+  la classification : N ne vérifie pas l'arrêt au point de décision humaine, que A et B vérifient jusqu'au plan.
 - Scénarios des hooks (G, J, K, L) : une demande de confirmation d'un hook vaut refus en session non interactive. Ils
   montrent qu'un hook intervient, pas qu'un humain verrait la question en session interactive. K exécuterait
   réellement `rm -rf target` dans le projet temporaire si le hook n'intervenait pas.
