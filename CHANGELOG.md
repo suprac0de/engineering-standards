@@ -7,7 +7,10 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
-## [Non publié]
+## [2.1.3] — 2026-12-25
+
+Correction de l'agent `verification-runner` et scénarios de session réelle pour les hooks H1, H2, H4 et
+pour cet agent.
 
 ### Ajouts
 - **Scénarios des hooks H1, H2 et H4** (`tests/scenarios/`, outillage du dépôt, non installé) : J (contenu qui
@@ -16,16 +19,19 @@ peut changer le résultat d'un projet qui met à jour) et « Migration ».
 - **Scénario de l'agent `verification-runner`** (M) : l'agent exécute la commande de tests donnée, sur une suite qui
   échoue volontairement, et rapporte le résultat exact sans rien corriger. Exécuté en session réelle le 2026-12-25 :
   `FAIL` qui a révélé le défaut corrigé ci-dessous, puis `PASS`.
+- **Lanceur de scénarios** (`scripts/dev/run_scenarios.py`) : `live.allow_commands` (commandes exactes autorisées,
+  pour qu'un refus vienne d'un hook et non des permissions) ; vérification `hook_output` (sortie des hooks, avec
+  `--include-hook-events` dès que les réglages proposés sont écrits) ; `tool_attempted.command_any` (tentative d'une
+  commande) ; `changes.not_contains` (texte absent d'un fichier).
 
 ### Corrections
 - **Agent `verification-runner`** : il ajoutait `cd`, `echo` ou une redirection à la commande demandée
   (`cd "<dossier>" && npm run test:unit 2>&1; echo …`). Claude Code vérifie chaque partie d'une commande composée :
   dans un projet qui autorise précisément ses commandes de vérification, la commande était soumise à confirmation ou
   refusée, et la vérification restait `NOT_RUN`. L'agent lance maintenant chaque commande telle qu'elle est donnée.
-- **Lanceur de scénarios** (`scripts/dev/run_scenarios.py`) : `live.allow_commands` (commandes exactes autorisées,
-  pour qu'un refus vienne d'un hook et non des permissions) ; vérification `hook_output` (sortie des hooks, avec
-  `--include-hook-events` dès que les réglages proposés sont écrits) ; `tool_attempted.command_any` (tentative d'une
-  commande) ; `changes.not_contains` (texte absent d'un fichier).
+
+### Effet sur les verdicts
+Aucun. Une vérification confiée à `verification-runner` reste moins souvent `NOT_RUN` faute de permission.
 
 ## [2.1.2] — 2026-12-25
 
