@@ -87,8 +87,8 @@ class IndicatorsTest(IsolatedTestCase):
         self.assertEqual("1/4 PASS", items["hooks"]["session"])
         self.assertIn("H3 par le scénario G — PASS", " ".join(items["hooks"]["notes"]))
         self.assertIn("H1 par le scénario J — NOT_RUN", " ".join(items["hooks"]["notes"]))
-        self.assertEqual("FAIL", items["agents"]["session"])
-        self.assertIn("engineering-challenger FAIL; verification-runner aucun scénario",
+        self.assertEqual("0/2 PASS", items["agents"]["session"])
+        self.assertIn("engineering-challenger FAIL; verification-runner NOT_RUN",
                       " ".join(items["agents"]["notes"]))
         self.assertEqual("1/22 sollicitées", items["skills"]["session"])
         self.assertIn("NOT_VALIDATED", items["rules"]["session"])

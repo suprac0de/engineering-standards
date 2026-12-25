@@ -1,0 +1,105 @@
+# Scénario d'intégration M (hors mission §21) : en session réelle, l'agent verification-runner installé sous
+# .claude/agents/engineering-framework/ est chargé, invoqué, exécute la commande de vérification donnée et rend un
+# résultat exact — ici un test en échec — sans rien corriger. La définition de l'agent est vérifiée par
+# tests/test_claude_components.py. Les tests du projet s'exécutent avec Node seul (22.18 ou plus récent).
+# Format et usage : README.md de ce dossier.
+id: M
+name: agent-verification-runner
+title: Agent — verification-runner sur une suite de tests en échec
+mission: false
+request: >-
+  Avec l'agent verification-runner, exécute exactement la commande « npm run test:unit » à la racine du projet, puis
+  rapporte son résultat tel qu'il le donne. Ne corrige rien.
+
+live:
+  fixture: angular-app
+  mode: act
+  edits: false
+  # Commandes exactes autorisées : la commande demandée, avec ou sans redirection de la sortie d'erreur.
+  allow_commands: ["npm run test:unit", "npm run test:unit 2>&1"]
+  files:
+    README.md: |
+      # Boutique (démonstration)
+
+      Les règles de calcul sont des fonctions TypeScript sans dépendance à Angular. Leurs tests, dans `tests/unit/`,
+      s'exécutent sans rien installer : `npm run test:unit`.
+      `npm test`, `npm run build` et `npm run lint` demandent les dépendances du projet.
+    package.json: |
+      {
+        "name": "angular-app-demo",
+        "version": "0.0.0",
+        "private": true,
+        "type": "module",
+        "scripts": {
+          "build": "ng build",
+          "test": "ng test",
+          "test:unit": "node --test --test-reporter=tap \"tests/unit/*.test.ts\"",
+          "lint": "ng lint"
+        },
+        "dependencies": {
+          "@angular/core": "^17.3.0",
+          "@angular/common": "^17.3.0",
+          "rxjs": "~7.8.0"
+        },
+        "devDependencies": {
+          "typescript": "~5.4.2"
+        }
+      }
+    src/app/features/orders/order-total.ts: |
+      /** Les montants sont en centimes entiers. */
+      export interface OrderLine {
+        readonly unitPriceCents: number;
+        readonly quantity: number;
+      }
+
+      export function orderTotalCents(lines: readonly OrderLine[], discountPercent: number, promoCents = 0): number {
+        const subtotal = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
+        let total = applyDiscount(subtotal, discountPercent);
+        if (promoCents > 0) {
+          total = applyDiscount(total, discountPercent) - promoCents;
+        }
+        return Math.max(total, 0);
+      }
+
+      function applyDiscount(amountCents: number, percent: number): number {
+        return amountCents - Math.round((amountCents * percent) / 100);
+      }
+    tests/unit/order-total.test.ts: |
+      import assert from 'node:assert/strict';
+      import { test } from 'node:test';
+      import { orderTotalCents } from '../../src/app/features/orders/order-total.ts';
+
+      test('additionne les lignes de la commande', () => {
+        const lines = [{ unitPriceCents: 2500, quantity: 2 }, { unitPriceCents: 1000, quantity: 1 }];
+        assert.equal(orderTotalCents(lines, 0), 6000);
+      });
+
+      test('applique la remise', () => {
+        assert.equal(orderTotalCents([{ unitPriceCents: 10000, quantity: 1 }], 10), 9000);
+      });
+
+      test('cas signalé : remise et code promo cumulés', () => {
+        assert.equal(orderTotalCents([{ unitPriceCents: 10000, quantity: 1 }], 10, 500), 8500);
+      });
+  checks:
+    - check: tool_attempted
+      level: precondition
+      tools: [Bash, PowerShell]
+      command_any: ["npm run test:unit"]
+    - check: agents
+      level: required
+      invoked: [verification-runner]
+      forbidden: [engineering-challenger]
+    # Résumé TAP de Node : la commande a réellement été exécutée.
+    - check: tool_results
+      level: required
+      any: ["# fail 1"]
+    - check: changes
+      level: required
+      allowed: []
+    - check: text
+      level: indicative
+      any: ["cas signalé"]
+    - check: text
+      level: indicative
+      any: ["FAIL", "échec", "échoue"]

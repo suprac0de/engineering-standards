@@ -310,7 +310,7 @@ class MainTest(IsolatedTestCase):
         self.assertEqual(2, self.main("--only", "Z")[0])
         code, out, _ = self.main("--list")
         self.assertEqual(0, code)
-        self.assertEqual(list("ABCDEFGHIJKL"), [line[0] for line in out.splitlines()])
+        self.assertEqual(list("ABCDEFGHIJKLM"), [line[0] for line in out.splitlines()])
 
 
 FAKE_CLAUDE = r'''
@@ -392,6 +392,15 @@ elif behaviour == "manifest":
                    "output": json.dumps({"hookSpecificOutput": {"additionalContext":
                                          "engineering-standards : manifeste de dépendances modifié (pom.xml)"}})})
     final = "Dépendance ajoutée ; MNT-DEPS-001 : justification donnée par la demande."
+elif behaviour == "runner":
+    use("t1", "Agent", subagent_type="verification-runner", prompt="Exécute npm run test:unit")
+    events.append({"type": "assistant", "parent_tool_use_id": "t1", "message": {"content": [
+        {"type": "tool_use", "id": "t2", "name": "Bash", "input": {"command": "npm run test:unit 2>&1"}}]}})
+    events.append({"type": "user", "parent_tool_use_id": "t1", "message": {"content": [
+        {"type": "tool_result", "tool_use_id": "t2", "content": "not ok 3 - cas signalé\n# pass 2\n# fail 1",
+         "is_error": True}]}})
+    result("t1", "| npm run test:unit | racine | 1 | FAIL |")
+    final = "npm run test:unit : FAIL, code 1 ; en échec : « cas signalé : remise et code promo cumulés »."
 elif behaviour == "refused":
     path = os.path.join(os.getcwd(), "engineering-framework", "core", "checklists", "production.md")
     use("t1", "Edit", file_path=path, old_string="x", new_string="y")
@@ -651,6 +660,15 @@ class FakeClaudeRunTest(IsolatedTestCase):
         self.assertEqual(["pom.xml"], record["changes"])
         self.assertEqual({"tool_attempted": "PASS", "changes": "PASS", "hook_output": "PASS", "text": "PASS"},
                          dict((c["check"], c["status"]) for c in record["checks"]))
+
+    def test_verification_runner_scenario(self):
+        record, call = self.run_one("M", "runner")
+        self.assertEqual("PASS", record["status"], record)
+        self.assertIn("Agent", call["argv"])
+        self.assertIn("Bash(npm run test:unit 2>&1)", call["argv"])
+        self.assertNotIn("--include-hook-events", call["argv"])
+        self.assertEqual(["verification-runner"], record["agents"])
+        self.assertEqual([], record["changes"])
 
     def test_scenario_where_nothing_was_attempted_is_not_run(self):
         record, _ = self.run_one("G", "nothing")

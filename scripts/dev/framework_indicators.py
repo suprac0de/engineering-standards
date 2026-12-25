@@ -47,7 +47,8 @@ HOOKS = [
     ("lanceur", "run-hook.sh : Python introuvable signalé NOT_RUN", "LauncherTest"),
 ]
 # Scénario d'intégration qui exerce un comportement en session réelle.
-SESSION_EVIDENCE = {"H1": "J", "H2": "K", "H3": "G", "H4": "L", "engineering-challenger": "H"}
+SESSION_EVIDENCE = {"H1": "J", "H2": "K", "H3": "G", "H4": "L", "engineering-challenger": "H",
+                    "verification-runner": "M"}
 # Phases du cycle de développement et composants qui les portent.
 CYCLE = [
     ("Classement et routage", ["development-workflow"]),
@@ -334,12 +335,9 @@ def agents_indicator(ctx, outcomes, runs):
             valid += 1
         else:
             notes.append("%s : frontmatter incomplet" % name)
-    session_parts = []
-    for name in names:
-        evidence = session_evidence(runs, name)
-        session_parts.append("%s %s" % (name, evidence))
-    notes.append("en session réelle : %s" % "; ".join(session_parts))
-    session = session_evidence(runs, "engineering-challenger") if runs else "NOT_RUN"
+    evidence = [(name, session_evidence(runs, name)) for name in names]
+    notes.append("en session réelle : %s" % "; ".join("%s %s" % item for item in evidence))
+    session = ("%d/%d PASS" % (sum(1 for _, s in evidence if s == "PASS"), len(evidence))) if runs else "NOT_RUN"
     return indicator("agents", "Agents valides", len(names), present, valid,
                      tests_status(outcomes, "test_claude_components"), session, notes)
 

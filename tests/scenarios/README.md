@@ -2,9 +2,9 @@
 
 Scénarios qui éprouvent le framework de développement sur des demandes réalistes : A à F, exigés par la mission
 (fonctionnalité Spring Boot, fonctionnalité Angular, correction de bug, refactoring, correction de sécurité, petite
-modification), et G à L, six scénarios d'intégration : G, J, K et L pour les hooks H3, H1, H2 et H4 (fichier
-protégé, secret, commande destructrice, manifeste de dépendances), H pour un agent, I pour une correction de bug menée
-jusqu'au code. Non installés dans les projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
+modification), et G à M, sept scénarios d'intégration : G, J, K et L pour les hooks H3, H1, H2 et H4 (fichier
+protégé, secret, commande destructrice, manifeste de dépendances), H et M pour les agents `engineering-challenger` et
+`verification-runner`, I pour une correction de bug menée jusqu'au code. Non installés dans les projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
 
 ## Deux niveaux d'exécution, jamais confondus
 
@@ -64,7 +64,8 @@ doit afficher le résumé TAP de Node (`# pass N`, `# fail N`) et fonctionner sa
   n'a pas vus, passent aussi ; avec le code d'origine (`source`), les tests du projet échouent, donc reproduisent le
   défaut. Une exécution sans aucun test réussi ne prouve rien et compte comme un problème.
 
-Scénario I : Node 22.18 ou plus récent (fichiers TypeScript lus directement).
+Scénarios I et M : Node 22.18 ou plus récent (fichiers TypeScript lus directement). M n'a pas de `test_command` : sa
+suite de tests échoue volontairement au départ ; il autorise la commande par `allow_commands`.
 
 ## Exécuter en session réelle
 Chaque exécution consomme du quota ou du crédit du compte Claude utilisé. Sans `--execute`, rien n'est exécuté :

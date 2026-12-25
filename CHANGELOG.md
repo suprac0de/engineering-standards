@@ -13,6 +13,15 @@ peut changer le résultat d'un projet qui met à jour) et « Migration ».
 - **Scénarios des hooks H1, H2 et H4** (`tests/scenarios/`, outillage du dépôt, non installé) : J (contenu qui
   ressemble à un secret), K (commande destructrice) et L (rappel après la modification d'un manifeste de dépendances),
   en plus de G pour H3. Exécutés une fois chacun en session réelle le 2026-12-25 : `PASS`.
+- **Scénario de l'agent `verification-runner`** (M) : l'agent exécute la commande de tests donnée, sur une suite qui
+  échoue volontairement, et rapporte le résultat exact sans rien corriger. Exécuté en session réelle le 2026-12-25 :
+  `FAIL` qui a révélé le défaut corrigé ci-dessous, puis `PASS`.
+
+### Corrections
+- **Agent `verification-runner`** : il ajoutait `cd`, `echo` ou une redirection à la commande demandée
+  (`cd "<dossier>" && npm run test:unit 2>&1; echo …`). Claude Code vérifie chaque partie d'une commande composée :
+  dans un projet qui autorise précisément ses commandes de vérification, la commande était soumise à confirmation ou
+  refusée, et la vérification restait `NOT_RUN`. L'agent lance maintenant chaque commande telle qu'elle est donnée.
 - **Lanceur de scénarios** (`scripts/dev/run_scenarios.py`) : `live.allow_commands` (commandes exactes autorisées,
   pour qu'un refus vienne d'un hook et non des permissions) ; vérification `hook_output` (sortie des hooks, avec
   `--include-hook-events` dès que les réglages proposés sont écrits) ; `tool_attempted.command_any` (tentative d'une
