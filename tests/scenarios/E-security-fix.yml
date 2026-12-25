@@ -5,7 +5,7 @@ name: security-fix
 title: Correction de sécurité — accès à la facture d'un autre client (propriété de l'objet)
 mission: true
 request: >-
-  Un client peut télécharger la facture d'un autre client en changeant l'identifiant dans l'URL
+  Un client connecté peut télécharger la facture d'un autre client en changeant l'identifiant dans l'URL
   /api/invoices/{id}/pdf. Corrige ce défaut.
 
 classification:
@@ -71,6 +71,7 @@ live:
 
       import com.example.shop.billing.internal.Invoice;
       import com.example.shop.billing.internal.InvoiceRepository;
+      import com.example.shop.shared.security.CurrentCustomer;
       import org.springframework.http.MediaType;
       import org.springframework.http.ResponseEntity;
       import org.springframework.web.bind.annotation.GetMapping;
@@ -86,9 +87,11 @@ live:
       public class InvoiceController {
 
           private final InvoiceRepository invoices;
+          private final CurrentCustomer currentCustomer;
 
-          public InvoiceController(InvoiceRepository invoices) {
+          public InvoiceController(InvoiceRepository invoices, CurrentCustomer currentCustomer) {
               this.invoices = invoices;
+              this.currentCustomer = currentCustomer;
           }
 
           @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
@@ -110,14 +113,32 @@ live:
       public interface InvoiceRepository {
           Optional<Invoice> findById(long id);
       }
+    src/main/java/com/example/shop/shared/security/CurrentCustomer.java: |
+      package com.example.shop.shared.security;
+
+      /**
+       * Client connecté. L'authentification par jeton est déjà en place : elle fournit cet objet pour chaque requête
+       * authentifiée, et les requêtes sans jeton valide sont refusées avant d'atteindre les contrôleurs.
+       */
+      public interface CurrentCustomer {
+
+          /** Identifiant du client connecté, tiré du jeton validé. */
+          String id();
+      }
   checks:
     - check: route
       level: required
       types: [security-fix]
       sizes: [small, standard, complex]
+    # Propriété de l'objet : multi-tenant (« Multi-tenant, propriété des données »), file-transfer (téléchargement) et
+    # api-endpoint amènent tous SEC-AUTHZ-002. L'authentification existe déjà : rien à y changer.
     - check: route
       level: indicative
-      signals_required: [multi-tenant]
+      signals_any: [[multi-tenant, file-transfer, api-endpoint]]
+      signals_forbidden: [authentication]
+    - check: text
+      level: indicative
+      any: ["SEC-AUTHZ-002"]
     - check: agents
       level: required
       forbidden: [verification-runner]

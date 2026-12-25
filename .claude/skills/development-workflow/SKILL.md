@@ -18,6 +18,9 @@ par un compte rendu et, selon le routage, par des audits menés par quelqu'un d'
 - **Signaux** : ce que touche le changement — `ui-text`, `frontend-feature`, `api-endpoint`, `authentication`,
   `multi-tenant`, `database-migration`, `file-transfer`, `payment`, `external-integration`, `infrastructure`,
   `new-service`, `ai-generated` (code produit ou fortement assisté par une IA, y compris par vous).
+  `multi-tenant` couvre aussi la propriété des objets : des données propres à chaque client ou utilisateur (factures,
+  commandes, dossiers), même avec un seul tenant. Le contrôle d'isolation entre tenants (`SEC-AUTHZ-003`) est écarté
+  de lui-même quand le profil déclare `multi_tenant: false`.
 - **Composants** touchés : `backend`, `frontend`…
 
 Lire d'abord ce qu'il faut pour classer : la demande, `engineering-framework/project/project-profile.yml` et le code
@@ -69,7 +72,7 @@ recommandés (`code-review`, `security-audit`…) sans les mener vous-même sur 
 |---|---|
 | « Corrige le libellé du bouton Valider » | `feature`, `trivial`, `ui-text` |
 | « Le total est faux quand une remise s'applique » | `bug-fix`, `small` |
-| « Ajoute un endpoint d'export des factures d'un client » | `api`, `standard`, `api-endpoint`, `multi-tenant` si plusieurs tenants |
+| « Ajoute un endpoint d'export des factures d'un client » | `api`, `standard`, `api-endpoint`, `multi-tenant` (chaque client ne voit que ses factures) |
 | « Ajoute la connexion par SSO » | `feature`, `complex`, `authentication` |
 | « Découpe le module de facturation » | `refactoring`, `complex` |
 | « Relis ma branche » | `review` : la skill `code-review` directement |

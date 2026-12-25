@@ -10,7 +10,7 @@ déroulés décrivent le workflow prévu : ce ne sont pas des enregistrements de
 > /development-workflow Ajoute un endpoint qui liste les factures du client connecté, avec pagination.
 
 ```bash
-python3 engineering-framework/tools/engstd.py route --type api --size standard --signal api-endpoint --component backend
+python3 engineering-framework/tools/engstd.py route --type api --size standard --signal api-endpoint,multi-tenant --component backend
 ```
 
 | Sélection | |
@@ -19,7 +19,10 @@ python3 engineering-framework/tools/engstd.py route --type api --size standard -
 | Skill technologique | `spring-boot-baseline` |
 | Angles | `security` |
 | Agents proposés | `verification-runner` |
-| Audits recommandés | `code-review` |
+| Audits recommandés | `code-review`, `security-audit` |
+
+Le signal `multi-tenant` est retenu parce que chaque client ne doit voir que ses factures (propriété des objets),
+même si l'application n'a qu'un seul tenant.
 
 1. Les critères d'acceptation vous sont soumis : ordre de tri, taille maximale d'une page, réponse si le client n'a
    aucune facture. **Vous les confirmez.**
@@ -28,10 +31,7 @@ python3 engineering-framework/tools/engstd.py route --type api --size standard -
    paramètre.
 4. Les tests couvrent l'accès aux factures d'un autre client et les paramètres invalides.
 5. L'angle `security` relit le diff. Le compte rendu liste les commandes exécutées et les vérifications `NOT_RUN`.
-6. Vous demandez `/code-review` dans une autre session.
-
-Si plusieurs organisations partagent l'application, ajouter le signal `multi-tenant` : le routage recommande alors
-`security-audit`.
+6. Vous demandez `/code-review` et `/security-audit` dans une autre session.
 
 ## 2. Ajouter une fonctionnalité Angular
 
