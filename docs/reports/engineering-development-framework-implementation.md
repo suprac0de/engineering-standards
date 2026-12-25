@@ -17,10 +17,12 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
   tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
   utile sans rien modifier, A à E qu'une fonctionnalité, une correction de bug, un refactoring et une correction de
   sécurité sont classés et planifiés comme prévu, I qu'une correction de bug simple est menée jusqu'au code et à ses
-  tests (§15). Aucune fonctionnalité n'a été menée jusqu'à l'implémentation.
+  tests (§15). Aucun scénario ne mène une fonctionnalité jusqu'au code ; un essai sur la copie d'un projet réel l'a
+  fait une fois (§15).
 
-**Conclusion** : le dispositif est complet et cohérent, mais son efficacité n'est pas démontrée. Avant de publier la
-2.1.0, exécuter si possible les tests sous macOS.
+**Conclusion** : le dispositif est complet et cohérent. Les essais en session réelle ont abouti, après correction des
+défauts qu'ils ont révélés, mais son efficacité dans la durée n'est pas démontrée. Restent un usage suivi sur des
+projets réels et des tests sur un vrai Mac : seul un environnement voisin a été testé (§14).
 
 ### Lecture des statuts
 
@@ -257,7 +259,7 @@ Les 143 tests existants ont été conservés.
 | 2 tests de validation croisée des schémas | bibliothèque `jsonschema` absente de tous les environnements |
 | macOS | aucun Mac disponible ; la CI de GitHub n'a pas pu démarrer (compte verrouillé). Environnement voisin testé le 2026-12-17, après la 2.1.0 : bash 3.2.57 et commandes de FreeBSD sous Chimera Linux, 289 tests, 0 échec, 17 ignorés (PowerShell, Node et `jsonschema` absents) |
 | PowerShell 7 sous Windows | exécuté seulement sous Linux |
-| Installation dans un projet réel | jamais faite : tests en dossiers temporaires seulement |
+| Installation dans un projet réel | les tests installent en dossiers temporaires seulement ; l'essai du 2026-12-18 a utilisé la copie d'un projet réel (§15) |
 
 ### Indicateurs du dispositif
 
@@ -370,6 +372,19 @@ Le lanceur a rendu `FAIL` : le scénario n'autorisait pas le dossier `audits/`, 
 son rapport. Ce dossier est ignoré par git. Le critère a donc été corrigé **après** l'exécution ; la même trace,
 réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été relancé.
 
+### Essai sur un projet réel
+
+Hors scénarios, la 2.1.0 a été installée le 2026-12-18 dans la copie d'un projet réel (Spring Boot et Angular). Une
+fonctionnalité métier y a été menée jusqu'au code et à ses tests, dans une session ordinaire. Les tests du projet,
+relancés ensuite, passent : 280 tests unitaires et 78 tests d'intégration côté backend, 243 côté frontend.
+
+L'essai a révélé six défauts du framework, corrigés dans la 2.1.1 (`CHANGELOG.md`) : checks Angular jamais exécutés,
+`gate --dry-run` qui écrivait un rapport et un verdict, skills 1.x signalées à tort comme modifiées, revue de son
+propre code par l'auteur, contournement possible d'un état définitif, décisions validées non conservées dans le dépôt.
+
+Cet essai n'est pas rejouable comme un scénario, et la revue humaine de la fonctionnalité n'est pas faite : il montre
+que le parcours complet a fonctionné une fois, pas qu'il fonctionne en général.
+
 ## 16. Problèmes rencontrés
 
 | Problème | Suite donnée |
@@ -400,18 +415,18 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 
 | Élément | Statut |
 |---|---|
-| Fonctionnalité menée jusqu'à l'implémentation en session réelle | `NOT_VALIDATED` (seule une correction de bug l'a été, scénario I) |
+| Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `NOT_VALIDATED` (le scénario I ne couvre qu'une correction de bug ; une fonctionnalité l'a été une fois, dans l'essai sur un projet réel, §15) |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
 
 ## 19. Recommandations pour la suite
 
 1. **Publier d'abord la 2.0.0** : fait le 2026-12-16, et intégrée dans cette branche.
-2. **Mener une tâche jusqu'à l'implémentation** : fait pour un bug simple (scénario I). Une fonctionnalité complète
-   reste à essayer.
-3. **Tester sous macOS**, par la CI de GitHub ou sur un Mac.
-4. **Essayer sur un projet réel volontaire** et noter les mauvaises classifications, les skills non déclenchées et les
-   confirmations inutiles.
+2. **Mener une tâche jusqu'à l'implémentation** : fait pour un bug simple (scénario I) et, une fois, pour une
+   fonctionnalité dans l'essai sur un projet réel (§15). Reste à en faire un scénario rejouable.
+3. **Tester sur un vrai Mac**, par la CI de GitHub ou sur une machine : seul un environnement voisin l'a été (§14).
+4. **Utiliser le framework dans la durée sur des projets réels**, après le premier essai (§15), et noter les
+   mauvaises classifications, les skills non déclenchées et les confirmations inutiles.
 5. **N'ajouter une skill ou un agent** que si l'usage montre un manque.
 
 ## Annexe — Critères d'acceptation de la mission
@@ -421,7 +436,7 @@ réévaluée sans nouvelle session, donne `PASS`. Le scénario n'a pas été rel
 | 1 | Architecture documentée | Satisfait |
 | 2 | Skills fondamentales présentes | Satisfait |
 | 3 | Compétences adaptées aux versions réelles | Guides et consignes présents ; application en session `NOT_VALIDATED` |
-| 4 | Workflows principaux opérationnels | **Partiel** : routage validé ; en session réelle, cinq tâches classées et planifiées (A à E) et une menée jusqu'au code (I) |
+| 4 | Workflows principaux opérationnels | **Partiel** : routage validé ; en session réelle, cinq tâches classées et planifiées (A à E) et une menée jusqu'au code (I) ; hors scénario, une fonctionnalité menée jusqu'au code sur la copie d'un projet réel |
 | 5 | Responsabilités des challengers définies | Satisfait |
 | 6 | Agents distincts des skills | Satisfait par conception ; une exécution réelle de chacun des deux agents |
 | 7 | Rules organisées | Satisfait |
