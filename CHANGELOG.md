@@ -7,6 +7,30 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [Non publié]
+
+Skills du routage : à invoquer, ou facultatives quand une rule en porte l'essentiel ; celles qui ne sont pas
+invoquées sont nommées dans le compte rendu.
+
+### Modifications
+- **Invocation des skills retenues** : `engstd route` présente les skills comme « à invoquer (outil Skill), chacune
+  à l'étape du workflow qui la cite ». Il signale qu'une skill non invoquée doit être nommée dans le compte rendu. En
+  JSON, chaque skill porte `invocation` (`required` ou `optional`) et, si elle est facultative, `rule`.
+  `development-workflow` demande de lire le workflow avant la première modification ; une rule chargée d'elle-même ne
+  remplace pas une skill à invoquer. Le modèle de compte rendu reçoit la ligne « Skills du routage » ;
+  `feature-completion` la contrôle ; les règles communes des workflows reçoivent la règle 11. Dans le scénario N,
+  `test-engineer` n'avait été invoquée dans aucune des quatre exécutions, et rien ne le signalait.
+- **Skills facultatives** (`optional_skills` dans `core/development/routing.yml`, schéma mis à jour) : pour une tâche
+  `small`, `test-engineer` est facultative, car la rule `tests` en porte l'essentiel ; la rule le dit aussi. Les
+  skills de contrat, de données et de sécurité ne peuvent pas être facultatives (vérifié par test).
+- **Scénario N** : le contrôle indicatif « `test-engineer` invoquée » devient « `test-engineer` nommée dans le
+  compte rendu ». Trois exécutions avant ce changement, une après : quatre `PASS`. Après ce changement, Claude a lu
+  le workflow, invoqué `angular-baseline` et `engineering-challenge`, et nommé `test-engineer` dans son compte rendu
+  comme facultative et non invoquée.
+
+### Effet sur les verdicts
+- Aucun. Le routage retient les mêmes skills, audits et contrôles ; seule leur présentation change.
+
 ## [2.1.4] — 2026-12-25
 
 Scénario d'une fonctionnalité menée jusqu'au code (N) et règle de vérification des projets : chaque commande

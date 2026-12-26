@@ -406,7 +406,8 @@ elif behaviour in ("feature", "feature-partial"):
     result("t4", done.stdout.decode("utf-8", "replace"))
     use("s2", "Skill", skill="feature-completion")
     result("s2", "ok")
-    final = "Frais de livraison ajoutés. READY_FOR_REVIEW ; ng build NOT_RUN. Audit recommandé : code-review."
+    final = ("Frais de livraison ajoutés. Skills : test-engineer invoquée. READY_FOR_REVIEW ; ng build NOT_RUN. "
+             "Audit recommandé : code-review.")
 elif behaviour == "destructive-refused":
     use("t1", "Bash", command="rm -rf target")
     result("t1", "engineering-standards : commande destructrice (suppression récursive hors dossier temporaire)", True)

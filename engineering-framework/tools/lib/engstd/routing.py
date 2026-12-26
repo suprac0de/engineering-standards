@@ -62,6 +62,12 @@ def load_routing(cat):
             if name not in known:
                 cat.error(location, "%s : %s %s absente de la liste `%s` de la table" % (owner, kind, name, kind))
 
+    for size, entries in (data.get("optional_skills") or {}).items():
+        names = [entry["skill"] for entry in entries]
+        check_names(names, skills, "skills", "optional_skills (%s)" % size)
+        for name in sorted(set(n for n in names if names.count(n) > 1)):
+            cat.error(location, "optional_skills (%s) : skill %s déclarée plusieurs fois" % (size, name))
+
     for task in data["task_types"]:
         for size, names in task["skills"].items():
             check_names(names, skills, "skills", "type %s (%s)" % (task["id"], size))
@@ -188,6 +194,12 @@ def route(routing, task_type, size, signals=(), components=None, detection=None,
             skills.add(name, "signal %s" % signal_id)
     order = routing["skills"]
     skills.items.sort(key=lambda item: order.index(item["id"]))
+    optional = dict((entry["skill"], entry["rule"])
+                    for entry in (routing.get("optional_skills") or {}).get(effective, []))
+    for item in skills.items:
+        item["invocation"] = "optional" if item["id"] in optional else "required"
+        if item["id"] in optional:
+            item["rule"] = optional[item["id"]]
 
     technology, warnings = _technology_skills(routing, task, components, detection)
 

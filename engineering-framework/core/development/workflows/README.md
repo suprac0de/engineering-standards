@@ -65,3 +65,7 @@ résultat, vérifications `NOT_RUN`).
     ([`../challenges/`](../challenges/README.md), skill `engineering-challenge`) sont appliqués à l'étape
     « Challenger ». Une observation `critical` ou `high` de confiance `high` est traitée ou acceptée explicitement par
     l'utilisateur avant l'état `READY_FOR_REVIEW` ; le challenge ne remplace pas les audits recommandés.
+11. **Invoquer les skills retenues.** Chaque skill de la sortie de `engstd route` est invoquée (outil Skill) à
+    l'étape qui la cite ; une rule chargée d'elle-même ne la remplace pas, sauf pour une skill marquée facultative à
+    cette taille (`optional_skills` de `routing.yml`), dont la rule nommée porte l'essentiel. Le compte rendu nomme
+    les skills retenues non invoquées, avec la raison.
