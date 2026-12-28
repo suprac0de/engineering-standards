@@ -293,5 +293,60 @@ class GateTest(IsolatedTestCase):
         self.assertIn("refusé", err)
 
 
+class PartialEvidenceTest(unittest.TestCase):
+    """Un PASS obtenu sur un composant ne couvre pas un autre composant resté sans preuve (DSO-SCA-001 : npm audit
+    du frontend réussi, analyse des dépendances Maven du backend non exécutée)."""
+
+    ENTRY = {"id": "DSO-SCA-001", "applicable": True, "verification_mode": "automated", "domain": "devsecops",
+             "severity": "high", "source": "core", "title": "Analyse des dépendances"}
+
+    @staticmethod
+    def result(check_id, component, status):
+        return {"id": check_id if component is None else "%s@%s" % (check_id, component), "component": component,
+                "reason": "raison de %s" % check_id, "control_statuses": {"DSO-SCA-001": status}}
+
+    def evaluate(self, *results, evaluations=()):
+        from engstd.evaluate import evaluate_controls
+        return evaluate_controls([dict(self.ENTRY)], list(results), list(evaluations), [], "automated")[0]
+
+    def test_pass_on_one_component_with_the_other_not_run_is_not_run(self):
+        control = self.evaluate(self.result("angular.npm-audit", "frontend", "PASS"),
+                                self.result("java.maven.dependency-check", "backend", "NOT_RUN"),
+                                self.result("core.deps.trivy", None, "NOT_RUN"))
+        self.assertEqual("NOT_RUN", control["status"])
+        self.assertIsNone(control["evidence_quality"])
+        self.assertTrue(any("preuve partielle" in n and "backend" in n for n in control["notes"]), control["notes"])
+        # La preuve obtenue reste visible.
+        self.assertIn("PASS", [e["status"] for e in control["evidence"]])
+
+    def test_each_component_or_the_whole_project_covered_is_pass(self):
+        for results in (
+                [self.result("angular.npm-audit", "frontend", "PASS"),
+                 self.result("java.maven.dependency-check", "backend", "PASS")],
+                [self.result("angular.npm-audit", "frontend", "PASS"),
+                 self.result("java.maven.dependency-check", "backend", "NOT_RUN"),
+                 self.result("core.deps.trivy", None, "PASS")],
+                [self.result("angular.npm-audit", "frontend", "PASS"), self.result("core.deps.trivy", None, "NOT_RUN")]):
+            with self.subTest(results=[r["id"] for r in results]):
+                self.assertEqual("PASS", self.evaluate(*results)["status"])
+
+    def test_a_conclusive_evaluation_covers_the_control(self):
+        evaluation = {"control_id": "DSO-SCA-001", "status": "PASS", "evaluator": {"name": "audit", "type": "human"},
+                      "justification": "analyse des dépendances du backend menée à part", "evidence": ["rapport"]}
+        control = self.evaluate(self.result("angular.npm-audit", "frontend", "PASS"),
+                                self.result("java.maven.dependency-check", "backend", "NOT_RUN"),
+                                evaluations=[evaluation])
+        self.assertEqual("PASS", control["status"])
+
+    def test_failure_and_warning_are_kept(self):
+        fail = self.evaluate(self.result("angular.npm-audit", "frontend", "FAIL"),
+                             self.result("java.maven.dependency-check", "backend", "NOT_RUN"))
+        self.assertEqual("FAIL", fail["status"])
+        warning = self.evaluate(self.result("angular.npm-audit", "frontend", "WARNING"),
+                                self.result("java.maven.dependency-check", "backend", "ERROR"))
+        self.assertEqual("WARNING", warning["status"])
+        self.assertTrue(any("preuve partielle" in n for n in warning["notes"]))
+
+
 if __name__ == "__main__":
     unittest.main()

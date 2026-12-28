@@ -1,0 +1,20 @@
+<h1>Mes commandes</h1>
+
+@let current = state();
+@if (current.status === 'loading') {
+  <p>Chargement…</p>
+} @else if (current.status === 'error') {
+  <p role="alert">{{ current.message }}</p>
+} @else if (current.value.length === 0) {
+  <p>Vous n'avez encore passé aucune commande.</p>
+} @else {
+  <ul class="orders">
+    @for (order of current.value; track order.id) {
+      <li>
+        <a [routerLink]="['/orders', order.id]">Commande n° {{ order.id }}</a>
+        du {{ order.createdAt | date: 'dd/MM/yyyy' }} — {{ statusLabel(order.status) }} —
+        {{ order.totalCents | euros }}
+      </li>
+    }
+  </ul>
+}

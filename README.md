@@ -13,6 +13,13 @@ contrôles** versionné, des **packs technologiques**, des **profils d'architect
 Ce framework ne constitue ni une certification ni une garantie d'absence de vulnérabilité. Le score de maturité est un
 indicateur de pilotage.
 
+## Essayer avant d'installer
+
+[`examples/`](examples/README.md) contient une boutique de démonstration (Spring Boot et Angular, tests réussis,
+profil déjà rempli) et sept tutoriels guidés : préparation, moteur, correction d'un bug, fonctionnalité, audit de sécurité,
+correction d'un finding, garde-fous. Quelques défauts y sont placés volontairement pour que les audits aient quelque
+chose à trouver. Le tout se fait sur une copie, sans toucher à vos projets.
+
 ## Démarrage rapide
 
 1. **Installer** le framework dans le projet (ci-dessous).
@@ -203,6 +210,7 @@ engineering-framework/      racine distribuée (installée telle quelle dans les
 .claude/agents/, .claude/rules/   agents et rules distribués (sous-dossiers engineering-framework/)
 scripts/                    install.sh, install.ps1, empreintes des fichiers 1.x
 docs/                       guides d'utilisation, architecture, diagnostic, migration, versionnage (non installé)
+examples/                   boutique de démonstration et tutoriels pour essayer le framework (non installé)
 tests/                      tests automatisés et projets de démonstration (non installé)
 ```
 

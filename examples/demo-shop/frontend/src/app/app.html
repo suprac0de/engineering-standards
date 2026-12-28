@@ -1,0 +1,14 @@
+<header>
+  <strong>Boutique de démonstration</strong>
+  <nav>
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+      >Produits</a
+    >
+    <a routerLink="/orders" routerLinkActive="active">Mes commandes</a>
+    <a href="/login">Connexion</a>
+    <button type="button" (click)="logout()">Déconnexion</button>
+  </nav>
+</header>
+<main>
+  <router-outlet />
+</main>

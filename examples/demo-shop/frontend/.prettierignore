@@ -1,0 +1,4 @@
+# Sorties de build et caches : jamais formatés.
+dist/
+.angular/
+coverage/

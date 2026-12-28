@@ -1,0 +1,30 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0 auto;
+  max-width: 48rem;
+  padding: 1rem;
+}
+
+header nav {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+nav a.active {
+  font-weight: bold;
+}
+
+.products {
+  list-style: none;
+  padding: 0;
+}
+
+.products li {
+  border-bottom: 1px solid #ddd;
+  padding: 0.5rem 0;
+}
+
+[role='alert'] {
+  color: #a00;
+}

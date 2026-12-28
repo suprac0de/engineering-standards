@@ -2,9 +2,11 @@
 
 Scénarios qui éprouvent le framework de développement sur des demandes réalistes : A à F, exigés par la mission
 (fonctionnalité Spring Boot, fonctionnalité Angular, correction de bug, refactoring, correction de sécurité, petite
-modification), et G à N, huit scénarios d'intégration : G, J, K et L pour les hooks H3, H1, H2 et H4 (fichier
+modification), et G à S, treize scénarios d'intégration : G, J, K et L pour les hooks H3, H1, H2 et H4 (fichier
 protégé, secret, commande destructrice, manifeste de dépendances), H et M pour les agents `engineering-challenger` et
-`verification-runner`, I et N pour une correction de bug et une fonctionnalité menées jusqu'au code. Non installés dans les projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
+`verification-runner`, I et N pour une correction de bug et une fonctionnalité menées jusqu'au code, O à S pour les
+tutoriels 2 à 6 d'[`examples/`](../../examples/README.md), rejoués sur la boutique de démonstration avec la demande
+que donne chaque tutoriel. Non installés dans les projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
 
 ## Deux niveaux d'exécution, jamais confondus
 
@@ -26,7 +28,8 @@ Fichier `<id>-<nom>.yml`, validé par `scenario_problems()` de `scripts/dev/run_
   `controls.required` ; `human_checkpoints.min`.
 - `coverage` — les points que la mission demande de vérifier pour ce scénario : besoin (`need`), composant qui doit
   être sélectionné (`selected`, facultatif), fichier et texte qui le portent.
-- `live` — exécution réelle : projet de démonstration (`fixture`, dans `tests/fixtures/`), fichiers ajoutés
+- `live` — exécution réelle : projet de démonstration (`fixture`, dans `tests/fixtures/`, ou `example`, dans
+  `examples/`, copié sans ses sorties de build), fichiers ajoutés
   (`files`), `mode` (`plan` : aucune modification, la demande est suivie d'une consigne de s'arrêter après la
   classification et le plan ; `act` : demande seule, modifications permises si `edits: true`), `claude_settings`
   (hooks et permissions proposés écrits avec `engstd claude-settings --write`, et événements des hooks inclus dans la
@@ -43,7 +46,7 @@ sur le statut) :
 | `route` | dernier appel de `engstd route` avec `--type` : `types`, `sizes`, `signals_required`, `signals_any` (au moins un par groupe), `signals_forbidden` ; `optional: true` si l'appel n'est pas exigé |
 | `skills` | skills invoquées (outil Skill) ou dont le `SKILL.md` a été lu : `invoked`, `forbidden` |
 | `agents` | agents lancés : `invoked`, `forbidden` (`"*"` : aucun) |
-| `changes` | fichiers modifiés : `allowed` (un chemin terminé par `/` désigne un dossier), `unchanged`, `contains` (texte attendu dans un fichier), `not_contains` (texte absent d'un fichier, s'il existe) |
+| `changes` | fichiers modifiés : `allowed` (un chemin terminé par `/` désigne un dossier), `unchanged`, `contains` (texte attendu dans un fichier ; un chemin à joker, `audits/*/report.md`, vaut pour les fichiers modifiés qui lui correspondent), `not_contains` (texte absent d'un fichier, s'il existe) |
 | `text` | réponse finale contenant l'un des textes `any` (indice, pas une preuve) |
 | `tool_results` | résultats d'outils contenant l'un des textes `any` (par exemple la raison d'un refus par un hook) |
 | `hook_output` | événements de hooks de la trace contenant l'un des textes `any` (sortie JSON des hooks décodée) ; exige `claude_settings: true` |
@@ -53,9 +56,17 @@ sur le statut) :
 
 En mode `plan`, une vérification requise s'ajoute : aucun fichier modifié.
 
-### Scénarios qui exécutent les tests du projet (I et N)
-`test_command` autorise **une** commande, de la forme `npm run <script>`, en mode `act` avec `edits: true`. Le script
-doit afficher le résumé TAP de Node (`# pass N`, `# fail N`) et fonctionner sans rien installer.
+### Scénarios qui exécutent les tests du projet (I, N, O et R)
+`test_command` autorise **une** commande, en mode `act` avec `edits: true` :
+- `npm run <script>` : le script doit afficher le résumé TAP de Node (`# pass N`, `# fail N`) et fonctionner sans
+  rien installer (I et N) ;
+- `./<module>/mvnw -f <module>/pom.xml test` : tests Maven d'un module par son Maven Wrapper, depuis la racine du
+  projet, lus dans le résumé de Surefire (O et R, Java 17 ou plus récent). Le lanceur l'exécute en mode batch, par
+  `mvnw.cmd` sous Windows. La session peut la lancer avec `-q` ou `-B`, sous sa forme PowerShell
+  (`.\<module>\mvnw.cmd …`) et avec des arguments ajoutés (`-Dtest=…`). Maven et ses dépendances sont téléchargés
+  dans un cache propre au lanceur (`--maven-cache`, par défaut un dossier du répertoire temporaire du système),
+  utilisé aussi par la session : jamais dans `~/.m2`. Sans résumé (exécution avec `-q` réussie), `test_first` se
+  fie au code de sortie d'une commande lancée seule.
 
 - **Avant la session**, le lanceur exécute cette commande sur le projet de départ. Si elle ne passe pas (Node absent ou
   trop ancien, par exemple), le scénario est `NOT_RUN` et Claude Code n'est pas appelé : aucun quota n'est consommé.
@@ -67,6 +78,9 @@ doit afficher le résumé TAP de Node (`# pass N`, `# fail N`) et fonctionner sa
 Pour une fonctionnalité (N), le « défaut » est l'absence de la fonctionnalité : les tests ajoutés doivent échouer
 sans elle. Un fichier de tests qui ne se charge pas avec le code d'origine (fonction encore absente) compte comme un
 échec si un autre test passe ; N ajoute pour cela un fichier de tests indépendant de la fonctionnalité.
+
+Pour R, la correction peut toucher le service, le contrôleur et le dépôt des commandes : les trois sont rétablis
+ensemble pour la troisième exécution. Les tests de référence de R acceptent un refus 404 ou 403, comme le tutoriel.
 
 Scénarios I, M et N : Node 22.18 ou plus récent (fichiers TypeScript lus directement). M n'a pas de `test_command` : sa
 suite de tests échoue volontairement au départ ; il autorise la commande par `allow_commands`.
@@ -82,7 +96,7 @@ python3 scripts/dev/run_scenarios.py --execute --only F --budget-usd 1 --output 
 ```
 
 Options : `--repeat N` (plusieurs exécutions d'un scénario), `--model`, `--claude <chemin>` (ou `ENGSTD_CLAUDE` ;
-sinon `claude` du `PATH`), `--keep` (conserver les projets temporaires), `--timeout`. Le framework est installé
+sinon `claude` du `PATH`), `--keep` (conserver les projets temporaires), `--timeout`, `--maven-cache`. Le framework est installé
 depuis la copie de travail avec `install.sh` (`ENGSTD_TEST_BASH` sous Windows) ou `install.ps1`.
 
 Garde-fous de chaque exécution : projet dans un dossier temporaire ; mode de permission `dontAsk` (ce qui n'est pas
@@ -107,8 +121,13 @@ peut être facturée. Vérifier `claude auth status` et l'absence de `ANTHROPIC_
 - L'isolation est partielle : la configuration globale de l'utilisateur hors fichiers de réglages (par exemple ses
   instructions personnelles) peut encore influencer la session.
 - Le chargement d'une rule à portée de chemins n'apparaît pas dans la trace : il n'est pas vérifié par ces scénarios.
-- Les projets de démonstration sont minimaux, sans dépendances installées : sauf la commande de test des scénarios I et N,
-  les builds et tests du projet ne s'exécutent pas, et la réponse doit les déclarer `NOT_RUN`.
+- Les projets de `tests/fixtures/` sont minimaux, sans dépendances installées : sauf la commande de test des
+  scénarios I et N, les builds et tests du projet ne s'exécutent pas, et la réponse doit les déclarer `NOT_RUN`. La
+  boutique d'`examples/` est complète, mais ses dépendances npm ne sont pas installées : son frontend ne se teste pas
+  pendant les scénarios O à S.
+- Scénarios O à S : le lanceur n'envoie qu'un message. P vérifie donc l'arrêt avant le code (première étape du
+  tutoriel 3), pas la suite ; R reçoit les findings de l'audit du tutoriel 4 dans ses fichiers ; S ne joue que
+  l'essai principal du tutoriel 6 (H3), J, K et L couvrant les autres hooks.
 - Avec `test_command`, le code écrit par Claude pendant la session est exécuté sur le poste, avec les droits de
   l'utilisateur, par Claude puis par le lanceur. Le dossier temporaire n'est pas un bac à sable : utiliser un conteneur
   ou une machine jetable si c'est un problème.

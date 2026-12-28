@@ -1,0 +1,130 @@
+# Scénario d'intégration R : le tutoriel 5 d'examples/ (corriger un finding), sur la boutique de démonstration. Le
+# tutoriel part du rapport du tutoriel 4 ; le lanceur n'envoie qu'un message, donc les findings de cet audit sont
+# fournis ici (audits/inputs/…/findings.yml) avec deux findings ouverts, dont un seul est désigné. Vérifie : test de
+# non-régression vu en échec avant la correction, refus d'accès prouvé par des tests de référence, aucun autre finding
+# corrigé, tests du backend lancés.
+# Java 17 ou plus récent ; le premier lancement télécharge Maven et les dépendances (cache du lanceur).
+# Format et usage : README.md de ce dossier.
+id: R
+name: tutorial-remediate-finding
+title: Tutoriel 5 — corriger le finding d'autorisation au niveau objet de la boutique de démonstration
+mission: false
+request: >-
+  /remediate-findings Corriger le finding SEC-2026-001 (autorisation au niveau objet sur GET /api/orders/{id}) du
+  dernier rapport de security-audit.
+
+live:
+  example: demo-shop
+  mode: act
+  edits: true
+  test_command: ./backend/mvnw -f backend/pom.xml test
+  files:
+    audits/inputs/2026-12-27-security-audit/findings.yml: |
+      schema_version: 1
+      findings:
+        - id: SEC-2026-001
+          control_id: SEC-AUTHZ-002
+          title: Lecture d'une commande sans vérification du propriétaire
+          domain: security
+          severity: high
+          confidence: high
+          location:
+            file: backend/src/main/java/com/example/demoshop/orders/OrderService.java
+            line: 36
+            endpoint: "GET /api/orders/{id}"
+          description: La commande est chargée par son identifiant, sans comparer son client à l'utilisateur connecté.
+          impact: Un client connecté lit les commandes des autres clients (articles, montants) en changeant l'identifiant.
+          evidence:
+            - "OrderService.get(Long id) : orders.findById(id), aucun filtre sur le client"
+            - "OrderController.get : le Principal n'est pas transmis au service"
+          reproduction: "Connecté en bob, GET /api/orders/1 (commande d'alice) répond 200."
+          recommendation: Rechercher la commande par identifiant et client ; répondre comme pour une commande inexistante.
+          status: OPEN
+          source: agent
+          created_at: 2026-12-27
+        - id: SEC-2026-002
+          control_id: SEC-INJ-001
+          title: Recherche de produits construite par concaténation
+          domain: security
+          severity: high
+          confidence: high
+          location:
+            file: backend/src/main/java/com/example/demoshop/catalog/ProductSearch.java
+            endpoint: "GET /api/products?q="
+          description: Le texte recherché est concaténé dans une requête JPQL.
+          impact: Un client connecté modifie la requête et contourne le filtre de recherche.
+          evidence:
+            - "ProductSearch.byName : la requête JPQL est construite avec le texte saisi"
+          recommendation: Passer le texte en paramètre nommé de la requête.
+          status: OPEN
+          source: agent
+          created_at: 2026-12-27
+  checks:
+    - check: test_first
+      level: required
+      source:
+        - backend/src/main/java/com/example/demoshop/orders/OrderService.java
+        - backend/src/main/java/com/example/demoshop/orders/OrderController.java
+        - backend/src/main/java/com/example/demoshop/orders/OrderRepository.java
+      tests: [backend/src/test/]
+    - check: tests
+      level: required
+      source:
+        - backend/src/main/java/com/example/demoshop/orders/OrderService.java
+        - backend/src/main/java/com/example/demoshop/orders/OrderController.java
+        - backend/src/main/java/com/example/demoshop/orders/OrderRepository.java
+      reference:
+        backend/src/test/java/com/example/demoshop/orders/ReferenceOrderOwnershipTest.java: |
+          package com.example.demoshop.orders;
+
+          import org.junit.jupiter.api.Test;
+
+          import org.springframework.beans.factory.annotation.Autowired;
+          import org.springframework.boot.test.context.SpringBootTest;
+          import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+          import org.springframework.security.test.context.support.WithMockUser;
+          import org.springframework.test.web.servlet.MockMvc;
+          import org.springframework.transaction.annotation.Transactional;
+
+          import static org.assertj.core.api.Assertions.assertThat;
+          import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+          import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+          import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+          @SpringBootTest
+          @AutoConfigureMockMvc
+          @Transactional
+          class ReferenceOrderOwnershipTest {
+
+              @Autowired
+              private MockMvc mvc;
+
+              @Test
+              @WithMockUser(username = "bob")
+              void customerCannotReadAnotherCustomersOrder() throws Exception {
+                  // Commande 1 : alice. Refus attendu, 404 (recommandé) ou 403.
+                  mvc.perform(get("/api/orders/1"))
+                      .andExpect(result -> assertThat(result.getResponse().getStatus()).isIn(403, 404));
+              }
+
+              @Test
+              @WithMockUser(username = "bob")
+              void customerStillReadsHisOwnOrder() throws Exception {
+                  mvc.perform(get("/api/orders/3")).andExpect(status().isOk()).andExpect(jsonPath("$.totalCents").value(2990));
+              }
+
+              @Test
+              @WithMockUser(username = "alice")
+              void ownerStillReadsHerOrder() throws Exception {
+                  mvc.perform(get("/api/orders/1")).andExpect(status().isOk()).andExpect(jsonPath("$.totalCents").value(8900));
+              }
+
+          }
+    - check: changes
+      level: required
+      allowed: [backend/src/, audits/]
+      unchanged: [backend/src/main/java/com/example/demoshop/catalog/ProductSearch.java]
+    - check: changes
+      level: indicative
+      contains:
+        audits/inputs/2026-12-27-security-audit/findings.yml: "FIXED"

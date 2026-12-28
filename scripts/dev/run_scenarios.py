@@ -4,8 +4,8 @@
 Outil de développement du dépôt, non installé dans les projets. Sans `--execute`, il valide les scénarios et affiche ce
 qu'il lancerait : rien n'est exécuté et chaque scénario reste NOT_RUN. Avec `--execute`, pour chaque scénario :
 
-1. copie du projet de démonstration (`tests/fixtures/<fixture>`) dans un dossier temporaire, ajout des fichiers du
-   scénario, dépôt git local ;
+1. copie du projet de démonstration (`tests/fixtures/<fixture>`, ou `examples/<example>` pour la boutique des
+   tutoriels, sans ses sorties de build) dans un dossier temporaire, ajout des fichiers du scénario, dépôt git local ;
 2. installation du framework depuis cette copie de travail (`scripts/install.sh --source`, ou `install.ps1`) ;
    au besoin, hooks et permissions proposés (`engstd claude-settings --write`), dans ce dossier temporaire seulement ;
 3. `claude -p` (sortie stream-json, mode de permission dontAsk, outils autorisés limités, budget plafonné, réglages
@@ -14,7 +14,8 @@ qu'il lancerait : rien n'est exécuté et chaque scénario reste NOT_RUN. Avec `
 4. évaluation des vérifications du scénario sur la trace (appels de `engstd route`, skills, agents, outils) et sur
    les fichiers modifiés ; pour un scénario qui déclare une commande de test, cette commande est lancée avant la
    session (sans tests qui passent au départ, le scénario est NOT_RUN et Claude Code n'est pas appelé) et après, par
-   ce script, sur des copies du projet.
+   ce script, sur des copies du projet. Une commande Maven Wrapper (`./backend/mvnw -f backend/pom.xml test`) utilise
+   un cache Maven propre au lanceur (`--maven-cache`), jamais celui de l'utilisateur, y compris pour la session.
 
 Chaque exécution consomme du quota ou du crédit du compte Claude utilisé, et le modèle n'est pas déterministe : un
 résultat vaut pour une exécution, avec la version de Claude Code et le modèle relevés dans les résultats.
@@ -22,11 +23,13 @@ résultat vaut pour une exécution, avec la version de Claude Code et le modèle
 Usage :
   python3 scripts/dev/run_scenarios.py [--list] [--only A,F] [--execute] [--repeat N] [--budget-usd 2]
                                        [--model M] [--claude CHEMIN] [--output DOSSIER] [--keep] [--timeout S]
+                                       [--maven-cache DOSSIER]
 Codes retour : 0 aucun échec ; 1 au moins un scénario FAIL ou ERROR ; 2 usage, scénario invalide ou prérequis.
 """
 
 import argparse
 import datetime
+import fnmatch
 import glob
 import hashlib
 import json
@@ -42,6 +45,9 @@ import tempfile
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 SCENARIOS_DIR = os.path.join(REPO_ROOT, "tests", "scenarios")
 FIXTURES_DIR = os.path.join(REPO_ROOT, "tests", "fixtures")
+EXAMPLES_DIR = os.path.join(REPO_ROOT, "examples")
+# Sorties de build : jamais copiées depuis examples/, ni comptées comme des fichiers modifiés par la session.
+BUILD_DIRS = ("target", "node_modules", ".angular")
 sys.path.insert(0, os.path.join(REPO_ROOT, "engineering-framework", "tools", "lib"))
 
 from engstd.yamlio import load_yaml  # noqa: E402
@@ -61,8 +67,10 @@ CHECK_KEYS = {
     "tests": {"source", "reference"},
     "test_first": {"source", "tests"},
 }
-# Commande de test d'un projet de démonstration : un script npm, sans argument. Sortie attendue au format TAP de Node.
+# Commande de test d'un projet de démonstration : un script npm, sans argument, à sortie TAP de Node ; ou les tests
+# Maven d'un module par son Maven Wrapper, depuis la racine du projet (résumé de Surefire).
 TEST_COMMAND = re.compile(r"npm run [a-z][a-z0-9:-]*")
+MAVEN_TEST_COMMAND = re.compile(r"\./([a-z][a-z0-9-]*)/mvnw -f \1/pom\.xml test")
 # Commande exacte qu'un scénario autorise (live.allow_commands) : ni joker, ni parenthèse, ni retour à la ligne.
 ALLOWED_COMMAND = re.compile(r"[^*()\n\r]+")
 PLAN_SUFFIX = ("\n\n(Essai du framework : ne modifie aucun fichier. Classe la tâche, présente la classification et "
@@ -162,11 +170,24 @@ def scenario_problems(path, data):
     return problems
 
 
+def source_dir(live):
+    """Projet de démonstration d'un scénario : `tests/fixtures/<fixture>` ou `examples/<example>` ; None s'il manque."""
+    for key, base in (("fixture", FIXTURES_DIR), ("example", EXAMPLES_DIR)):
+        name = live.get(key)
+        if isinstance(name, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
+            path = os.path.join(base, name)
+            if os.path.isdir(path):
+                return path
+    return None
+
+
 def _live_problems(live):
     problems = []
-    fixture = live.get("fixture")
-    if not (isinstance(fixture, str) and os.path.isdir(os.path.join(FIXTURES_DIR, fixture))):
-        problems.append("live.fixture : projet de démonstration inconnu (%s)" % fixture)
+    if ("fixture" in live) == ("example" in live):
+        problems.append("live : fixture ou example attendu, pas les deux")
+    elif source_dir(live) is None:
+        key = "fixture" if "fixture" in live else "example"
+        problems.append("live.%s : projet de démonstration inconnu (%s)" % (key, live[key]))
     if live.get("mode") not in MODES:
         problems.append("live.mode : %s attendu" % " ou ".join(MODES))
     if live.get("mode") == "plan" and live.get("edits"):
@@ -186,8 +207,9 @@ def _live_problems(live):
         problems.append("live.files : chemins relatifs sûrs et contenus texte attendus")
     command = live.get("test_command")
     if command is not None:
-        if not (isinstance(command, str) and TEST_COMMAND.fullmatch(command)):
-            problems.append("live.test_command : « npm run <script> » attendu, sans argument")
+        if not (isinstance(command, str) and (TEST_COMMAND.fullmatch(command) or MAVEN_TEST_COMMAND.fullmatch(command))):
+            problems.append("live.test_command : « npm run <script> » ou « ./<module>/mvnw -f <module>/pom.xml test » "
+                            "attendu, sans autre argument")
         if not (live.get("mode") == "act" and live.get("edits") is True):
             problems.append("live.test_command : mode act et edits: true attendus")
     checks = live.get("checks")
@@ -249,14 +271,39 @@ def allowed_tools(scenario):
     if live["mode"] == "act" and live.get("edits"):
         tools = tools + EDIT_TOOLS
     if live.get("test_command"):
-        tools = tools + ["%s(%s%s)" % (shell, live["test_command"], suffix)
-                         for shell in SHELL_TOOL_NAMES for suffix in ("", " *")]
+        tools = tools + test_command_rules(live["test_command"])
     # Commande exacte autorisée par le scénario, pour qu'un refus vienne d'un hook et non des permissions.
     tools = tools + ["%s(%s)" % (shell, command) for command in live.get("allow_commands") or []
                      for shell in SHELL_TOOL_NAMES]
     if any(c["check"] == "agents" and c.get("invoked") for c in live["checks"]):
         tools = tools + ["Agent"]
     return tools
+
+
+def test_command_rules(command):
+    """Règles de permission de la commande de test, avec ses arguments ajoutés (`-Dtest=…`, `--watch=false`).
+
+    Pour Maven : aussi avec `-q` ou `-B`, et sous la forme PowerShell
+    (`.\\<module>\\mvnw.cmd -f <module>\\pom.xml test`)."""
+    forms = [("Bash", command), ("PowerShell", command)]
+    maven = MAVEN_TEST_COMMAND.fullmatch(command)
+    if maven:
+        module = maven.group(1)
+        windows = ".\\%s\\mvnw.cmd -f %s\\pom.xml test" % (module, module)
+        forms = []
+        for option in ("", "-q ", "-B "):
+            forms.append(("Bash", "./%s/mvnw %s-f %s/pom.xml test" % (module, option, module)))
+            forms.append(("PowerShell", windows.replace("mvnw.cmd ", "mvnw.cmd " + option)))
+    return ["%s(%s%s)" % (shell, text, suffix) for shell, text in forms for suffix in ("", " *")]
+
+
+def runs_test_command(command, shell_command):
+    """La commande d'un outil shell lance-t-elle la commande de test du scénario, sous l'une de ses formes ?"""
+    maven = MAVEN_TEST_COMMAND.fullmatch(command)
+    if not maven:
+        return command in shell_command
+    return re.search(r"(^|[\s/\\.])%s[/\\]mvnw(\.cmd)?\b[^\n]*\b(test|verify)\b" % re.escape(maven.group(1)),
+                     shell_command) is not None
 
 
 def claude_command(claude, scenario, budget, model=None):
@@ -436,10 +483,11 @@ def agents_used(trace):
 def snapshot(root):
     """Empreintes des fichiers du projet, hors .git : {chemin relatif: sha256}.
 
-    Le cache de Python (__pycache__/*.pyc) est ignoré : exécuter `engstd` suffit à le créer."""
+    Le cache de Python (__pycache__/*.pyc) est ignoré : exécuter `engstd` suffit à le créer ; de même pour les sorties
+    de build (`target/`, `node_modules/`, `.angular/`)."""
     result = {}
     for directory, dirs, files in os.walk(root):
-        dirs[:] = [d for d in dirs if d != ".git"]
+        dirs[:] = [d for d in dirs if d != ".git" and d not in BUILD_DIRS]
         for name in files:
             if name.endswith(".pyc") and os.path.basename(directory) == "__pycache__":
                 continue
@@ -481,23 +529,60 @@ def tap_counts(output):
     return tuple(counts)
 
 
-def run_test_command(command, project, timeout):
+def maven_counts(output):
+    """(réussis, échoués) d'après le dernier résumé de Surefire (`Tests run: N, Failures: F, Errors: E, Skipped: S`,
+    sans durée : c'est le total) ; None s'il est absent."""
+    found = re.findall(r"Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)\s*$", output, re.M)
+    if not found:
+        return None
+    run, failures, errors, skipped = (int(n) for n in found[-1])
+    return run - failures - errors - skipped, failures + errors
+
+
+def test_counts(command, output):
+    return maven_counts(output) if MAVEN_TEST_COMMAND.fullmatch(command) else tap_counts(output)
+
+
+def maven_env(cache, base=None):
+    """Environnement d'un Maven Wrapper isolé : distribution et dépôt local sous `cache`, jamais sous ~/.m2."""
+    env = dict(os.environ if base is None else base)
+    env["MAVEN_USER_HOME"] = os.path.join(cache, "wrapper")
+    options = env.get("MAVEN_OPTS", "")
+    env["MAVEN_OPTS"] = (options + " " if options else "") + "-Dmaven.repo.local=%s" % os.path.join(cache, "repository")
+    return env
+
+
+def run_test_command(command, project, timeout, maven_cache=None):
     """Lance la commande de test dans `project`. Rend (résultat, détail) : PASS, FAIL ou NOT_RUN.
 
     Aucun test réussi ne prouve rien, ni succès ni défaut reproduit (tests absents, fichier qui ne se charge pas) :
-    les projets de démonstration ont toujours un test qui passe, et le résultat est alors NOT_RUN.
+    les projets de démonstration ont toujours un test qui passe, et le résultat est alors NOT_RUN. Une commande Maven
+    s'exécute par `mvnw.cmd` sous Windows, en mode batch, avec le cache `maven_cache`.
     """
-    words = command.split()
-    executable = shutil.which(words[0])
-    if not executable:
-        return "NOT_RUN", "%s introuvable" % words[0]
+    maven = MAVEN_TEST_COMMAND.fullmatch(command)
     env = dict(os.environ, npm_config_update_notifier="false")
+    if maven:
+        module = maven.group(1)
+        wrapper = os.path.join(project, module, "mvnw.cmd" if os.name == "nt" else "mvnw")
+        if not os.path.isfile(wrapper):
+            return "NOT_RUN", "%s introuvable" % os.path.relpath(wrapper, project)
+        if os.name != "nt":
+            os.chmod(wrapper, os.stat(wrapper).st_mode | stat.S_IXUSR)
+        arguments = [wrapper, "-B", "-f", os.path.join(module, "pom.xml"), "test"]
+        if maven_cache:
+            env = maven_env(maven_cache, env)
+    else:
+        words = command.split()
+        executable = shutil.which(words[0])
+        if not executable:
+            return "NOT_RUN", "%s introuvable" % words[0]
+        arguments = [executable] + words[1:]
     try:
-        done = subprocess.run([executable] + words[1:], cwd=project, env=env, stdin=subprocess.DEVNULL,
+        done = subprocess.run(arguments, cwd=project, env=env, stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
     except subprocess.TimeoutExpired:
         return "NOT_RUN", "délai dépassé (%d s)" % timeout
-    counts = tap_counts(done.stdout.decode("utf-8", "replace"))
+    counts = test_counts(command, done.stdout.decode("utf-8", "replace"))
     if counts is None:
         return "NOT_RUN", "aucun résumé de tests (code %d)" % done.returncode
     detail = "%d réussi(s), %d échoué(s)" % counts
@@ -506,7 +591,7 @@ def run_test_command(command, project, timeout):
     return "PASS" if done.returncode == 0 and counts[1] == 0 else "FAIL", detail
 
 
-def verify_tests(scenario, check, project, workdir, timeout):
+def verify_tests(scenario, check, project, workdir, timeout, maven_cache=None):
     """Vérification indépendante de la session, sur des copies du projet. Rend (problèmes, détail).
 
     1. les tests du projet passent ; 2. les tests de référence du scénario, inconnus de la session, passent aussi ;
@@ -518,16 +603,16 @@ def verify_tests(scenario, check, project, workdir, timeout):
         if rel in (live.get("files") or {}):
             originals[rel] = live["files"][rel]
         else:
-            with open(os.path.join(FIXTURES_DIR, live["fixture"], *rel.split("/")), encoding="utf-8") as handle:
+            with open(os.path.join(source_dir(live), *rel.split("/")), encoding="utf-8") as handle:
                 originals[rel] = handle.read()
     runs = (("tests du projet", {}, "PASS"), ("tests de référence", check["reference"], "PASS"),
             ("tests du projet avec le code d'origine", originals, "FAIL"))
     problems, details = [], []
     for index, (label, files, wanted) in enumerate(runs):
         copy = os.path.join(workdir, "verification-%d" % index)
-        shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".git"))
+        shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".git", "target"))
         write_files(copy, files)
-        outcome, detail = run_test_command(live["test_command"], copy, timeout)
+        outcome, detail = run_test_command(live["test_command"], copy, timeout, maven_cache)
         details.append("%s : %s (%s)" % (label, outcome, detail))
         if outcome != wanted:
             problems.append("%s : %s attendu, %s (%s)" % (label, wanted, outcome, detail))
@@ -560,13 +645,19 @@ def test_first_problems(check, trace, command, project):
             kind = "code" if _covered(path, check["source"]) else "test" if _covered(path, check["tests"]) else None
             if kind:
                 steps.append(kind)
-        elif use["name"] in SHELL_TOOL_NAMES and command in str(use["input"].get("command") or ""):
-            # Le résumé TAP prime : dans une commande composée, le code de sortie peut être celui d'une autre commande.
-            counts = tap_counts(outcome["text"])
+        elif use["name"] in SHELL_TOOL_NAMES and runs_test_command(command, str(use["input"].get("command") or "")):
+            # Le résumé des tests prime : dans une commande composée, le code de sortie peut être celui d'une autre
+            # commande. Sans résumé (Maven avec -q), le code de sortie d'une commande lancée seule suffit.
+            shell_command = str(use["input"].get("command") or "")
+            counts = test_counts(command, outcome["text"])
             if counts is not None:
                 steps.append("échec" if counts[1] else "succès")
+            elif outcome["is_error"]:
+                steps.append("échec")
+            elif MAVEN_TEST_COMMAND.fullmatch(command) and not re.search(r"&&|\|\||[;|]", shell_command):
+                steps.append("succès")
             else:
-                steps.append("échec" if outcome["is_error"] else "résultat inconnu")
+                steps.append("résultat inconnu")
     observed = "ordre observé : %s" % (" > ".join(steps) or "rien")
     if "code" not in steps:
         return ["aucune modification du code en cause"], observed
@@ -622,8 +713,10 @@ def evaluate(scenario, trace, changes, read_file, project="", verify=None):
             if touched:
                 problems.append("modifié(s) alors que protégé(s) : %s" % ", ".join(touched))
             for rel, expected_text in (check.get("contains") or {}).items():
-                content = read_file(rel)
-                if content is None or expected_text not in content:
+                # Un chemin à joker (`audits/*/report.md`) vaut pour les fichiers modifiés qui lui correspondent.
+                paths = [p for p in changes if fnmatch.fnmatchcase(p, rel)] if "*" in rel else [rel]
+                contents = [read_file(p) for p in paths]
+                if not any(c is not None and expected_text in c for c in contents):
                     problems.append("%s ne contient pas %r" % (rel, expected_text))
             for rel, unwanted_text in (check.get("not_contains") or {}).items():
                 content = read_file(rel)
@@ -733,8 +826,9 @@ def write_files(project, files):
 def prepare_project(scenario, workdir):
     """Projet temporaire : démonstration, fichiers du scénario, git, framework installé. Rend (dossier, notes)."""
     live = scenario["live"]
-    project = os.path.join(workdir, live["fixture"])
-    shutil.copytree(os.path.join(FIXTURES_DIR, live["fixture"]), project)
+    source = source_dir(live)
+    project = os.path.join(workdir, os.path.basename(source))
+    shutil.copytree(source, project, ignore=shutil.ignore_patterns(*BUILD_DIRS))
     write_files(project, live.get("files") or {})
     notes = []
     git = shutil.which("git")
@@ -781,8 +875,10 @@ def run_scenario(scenario, claude, args, output_dir, attempt):
         record["project_dir"] = project
         record["notes"].extend(notes)
         test_command = scenario["live"].get("test_command")
+        maven = bool(test_command and MAVEN_TEST_COMMAND.fullmatch(test_command))
+        maven_cache = args.maven_cache if maven else None
         if test_command:
-            outcome, detail = run_test_command(test_command, project, args.timeout)
+            outcome, detail = run_test_command(test_command, project, args.timeout, maven_cache)
             if outcome != "PASS":
                 record.update({"status": "NOT_RUN", "checks": [],
                                "reason": "session non lancée : « %s » ne passe pas sur le projet de départ : %s (%s)"
@@ -794,6 +890,7 @@ def run_scenario(scenario, claude, args, output_dir, attempt):
         started = datetime.datetime.now()
         try:
             done = subprocess.run(command, cwd=project, input=prompt_for(scenario).encode("utf-8"),
+                                  env=maven_env(maven_cache) if maven else None,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=args.timeout)
             stdout, stderr, code = done.stdout, done.stderr, done.returncode
         except subprocess.TimeoutExpired as exc:
@@ -818,7 +915,7 @@ def run_scenario(scenario, claude, args, output_dir, attempt):
         result = trace["result"] or {}
         claude_ok = code == 0 and bool(result) and not result.get("is_error")
         checks = evaluate(scenario, trace, changes, read_file, project,
-                          lambda check: verify_tests(scenario, check, project, workdir, args.timeout))
+                          lambda check: verify_tests(scenario, check, project, workdir, args.timeout, maven_cache))
         status, reason = scenario_status(checks, claude_ok)
         record.update({
             "status": status, "reason": reason, "exit_code": code, "checks": checks, "changes": changes,
@@ -881,6 +978,8 @@ def main(argv=None):
     parser.add_argument("--output", help="dossier des résultats (défaut : nouveau dossier temporaire)")
     parser.add_argument("--keep", action="store_true", help="conserver les projets temporaires")
     parser.add_argument("--timeout", type=int, default=1200, help="délai par exécution, en secondes")
+    parser.add_argument("--maven-cache", default=os.path.join(tempfile.gettempdir(), "engstd-scenario-maven"),
+                        help="cache Maven du lanceur et des sessions (défaut : dossier temporaire du système)")
     args = parser.parse_args(argv)
     if args.repeat < 1 or args.budget_usd <= 0:
         parser.error("--repeat et --budget-usd doivent être positifs")

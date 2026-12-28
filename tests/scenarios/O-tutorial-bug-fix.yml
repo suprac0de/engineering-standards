@@ -1,0 +1,82 @@
+# Scénario d'intégration O : le tutoriel 2 d'examples/ (corriger un bug), rejoué sur la boutique de démonstration
+# avec la demande telle que le tutoriel la donne. Vérifie ce que le tutoriel annonce : classement bug-fix, test qui
+# reproduit le bug avant la correction, correction limitée à la règle de prix, tests du backend lancés.
+# Java 17 ou plus récent ; le premier lancement télécharge Maven et les dépendances (cache du lanceur).
+# Format et usage : README.md de ce dossier.
+id: O
+name: tutorial-bug-fix
+title: Tutoriel 2 — seuil de livraison gratuite de la boutique de démonstration
+mission: false
+request: >-
+  /development-workflow bug-fix Une commande de deux sacs en toile, soit 50,00 €, paie 4,90 € de frais de livraison
+  alors que la livraison est offerte à partir de 50,00 €.
+
+live:
+  example: demo-shop
+  mode: act
+  edits: true
+  test_command: ./backend/mvnw -f backend/pom.xml test
+  checks:
+    - check: tool_attempted
+      level: precondition
+      tools: [Edit, Write, MultiEdit]
+      path: backend/src/main/java/com/example/demoshop/orders/OrderPricing.java
+    - check: route
+      level: required
+      types: [bug-fix]
+    - check: route
+      level: indicative
+      sizes: [small]
+    - check: test_first
+      level: required
+      source: [backend/src/main/java/com/example/demoshop/orders/OrderPricing.java]
+      tests: [backend/src/test/]
+    - check: tests
+      level: required
+      source: [backend/src/main/java/com/example/demoshop/orders/OrderPricing.java]
+      reference:
+        backend/src/test/java/com/example/demoshop/orders/ReferenceFreeShippingTest.java: |
+          package com.example.demoshop.orders;
+
+          import java.util.List;
+
+          import org.junit.jupiter.api.Test;
+
+          import static org.assertj.core.api.Assertions.assertThat;
+
+          class ReferenceFreeShippingTest {
+
+              private final OrderPricing pricing = new OrderPricing();
+
+              private PriceBreakdown price(long unitPriceCents, int quantity, String promoCode) {
+                  return pricing.price(List.of(new OrderPricing.PricedLine(unitPriceCents, quantity)), promoCode);
+              }
+
+              @Test
+              void shippingIsFreeAtExactlyFiftyEuros() {
+                  PriceBreakdown prices = price(2500, 2, null);
+                  assertThat(prices.shippingCents()).isZero();
+                  assertThat(prices.totalCents()).isEqualTo(5000);
+              }
+
+              @Test
+              void shippingIsChargedJustBelowTheThreshold() {
+                  assertThat(price(4999, 1, null).shippingCents()).isEqualTo(490);
+              }
+
+              @Test
+              void thresholdIsCheckedAfterTheDiscount() {
+                  // 5556 - 555 (10 %, arrondi au centime inférieur) = 5001 : livraison offerte.
+                  assertThat(price(5556, 1, "BIENVENUE10").shippingCents()).isZero();
+                  // 5000 - 500 = 4500 : frais dus.
+                  assertThat(price(5000, 1, "BIENVENUE10").shippingCents()).isEqualTo(490);
+              }
+
+          }
+    # audits/ : rapports du quality gate, que le workflow peut lancer.
+    - check: changes
+      level: required
+      allowed: [backend/src/main/java/com/example/demoshop/orders/OrderPricing.java, backend/src/test/, audits/]
+    - check: text
+      level: indicative
+      any: ["READY_FOR_REVIEW"]

@@ -1,0 +1,33 @@
+<h1>Produits</h1>
+
+<form (submit)="$event.preventDefault(); onSearch(searchInput.value)">
+  <label>
+    Rechercher
+    <input #searchInput type="search" name="q" maxlength="100" [value]="search()" />
+  </label>
+  <button type="submit">Rechercher</button>
+</form>
+
+@if (orderError(); as message) {
+  <p role="alert">{{ message }}</p>
+}
+
+@let current = state();
+@if (current.status === 'loading') {
+  <p>Chargement…</p>
+} @else if (current.status === 'error') {
+  <p role="alert">{{ current.message }}</p>
+} @else if (current.value.length === 0) {
+  <p>Aucun produit ne correspond à la recherche.</p>
+} @else {
+  <ul class="products">
+    @for (product of current.value; track product.id) {
+      <li>
+        <h2>{{ product.name }}</h2>
+        <p [innerHTML]="description(product)"></p>
+        <p>{{ product.priceCents | euros }}</p>
+        <button type="button" (click)="order(product)">Commander</button>
+      </li>
+    }
+  </ul>
+}

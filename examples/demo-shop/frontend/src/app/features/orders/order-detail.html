@@ -1,0 +1,42 @@
+<p><a routerLink="/orders">← Mes commandes</a></p>
+
+@let current = state();
+@if (current.status === 'loading') {
+  <p>Chargement…</p>
+} @else if (current.status === 'error') {
+  <p role="alert">{{ current.message }}</p>
+} @else {
+  @let order = current.value;
+  <h1>Commande n° {{ order.id }}</h1>
+  <p>Passée le {{ order.createdAt | date: 'dd/MM/yyyy' }} — {{ statusLabel(order.status) }}</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Produit</th>
+        <th>Prix unitaire</th>
+        <th>Quantité</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (line of order.lines; track line.productId) {
+        <tr>
+          <td>{{ line.productName }}</td>
+          <td>{{ line.unitPriceCents | euros }}</td>
+          <td>{{ line.quantity }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <dl>
+    <dt>Sous-total</dt>
+    <dd>{{ order.subtotalCents | euros }}</dd>
+    @if (order.discountCents > 0) {
+      <dt>Remise ({{ order.promoCode }})</dt>
+      <dd>− {{ order.discountCents | euros }}</dd>
+    }
+    <dt>Livraison</dt>
+    <dd>{{ order.shippingCents === 0 ? 'offerte' : (order.shippingCents | euros) }}</dd>
+    <dt>Total</dt>
+    <dd class="total">{{ order.totalCents | euros }}</dd>
+  </dl>
+}
