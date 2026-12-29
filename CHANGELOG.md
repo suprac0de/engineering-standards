@@ -7,7 +7,7 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
-## [Non publié]
+## [2.1.5] — 2026-12-29
 
 Skills du routage : à invoquer, ou facultatives quand une rule en porte l'essentiel ; celles qui ne sont pas
 invoquées sont nommées dans le compte rendu. Boutique de démonstration et tutoriels pour essayer le framework avant
