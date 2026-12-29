@@ -1,7 +1,8 @@
 # Rapport de mise en œuvre — Engineering Development Framework
 
 Rapport final de la mission *Engineering Development Framework* (version 2.1.0), rédigé le 2026-12-16 et complété le
-2026-12-17 sur la branche `feature/engineering-development-framework`, juste avant la publication de la 2.1.0.
+2026-12-17 sur la branche `feature/engineering-development-framework`, juste avant la publication de la 2.1.0 ;
+tenu à jour depuis, jusqu'à la 2.1.5 (2026-12-29).
 
 ## 1. Résumé exécutif
 
@@ -12,12 +13,14 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
   réglages et installateurs, sous Windows et sous Linux.
-- **Peu validé en session réelle** : les quatorze scénarios ont été lancés ; G, J, K et L montrent que les quatre
+- **Peu validé en session réelle** : les dix-neuf scénarios ont été lancés ; G, J, K et L montrent que les quatre
   hooks interviennent, H et M que les deux agents font leur travail. F montre qu'une petite
   tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
   utile sans rien modifier, A à E qu'une fonctionnalité, une correction de bug, un refactoring et une correction de
   sécurité sont classés et planifiés comme prévu, I qu'une correction de bug simple est menée jusqu'au code et à ses
-  tests (§15), N qu'une fonctionnalité l'est aussi, tests et quality gate lancés par la session (§15). Un essai sur
+  tests (§15), N qu'une fonctionnalité l'est aussi, tests et quality gate lancés par la session, cinq fois sur cinq
+  depuis la correction des règles livrées (§15), O à S que les tutoriels de la boutique de démonstration
+  (`examples/`) donnent le résultat annoncé (§15). Un essai sur
   la copie d'un projet réel l'a aussi fait une fois (§15).
 
 **Conclusion** : le dispositif est complet et cohérent. Les essais en session réelle ont abouti, après correction des
@@ -249,6 +252,9 @@ Poste Windows 11 : Python 3.15.0, PyYAML 6.0.4, Git 2.56.0, Git Bash (bash 5.3.1
 | Version 2.1.0 préparée, sous Windows : installateurs, modèles de CI, moteur en ligne de commande, versions | 2026-12-17 | **61 tests, 0 échec, 3 ignorés** (98 min) ; reste de la suite non relancé sous Windows |
 | Mise à jour d'un projet 2.0.0 vers la 2.1.0, sous Linux, avec `install.sh` et un tag local | 2026-12-17 | profil et `CLAUDE.md` du projet conservés, aucun fichier retiré, 68 ajoutés |
 | `engstd validate --strict` | 2026-12-17 | 0 erreur, 0 avertissement |
+| Version 2.1.5 préparée, sous Windows : suite hors installateurs | 2026-12-28 | **300 tests, 0 échec, 13 ignorés** |
+| Même état sous Windows : installateurs (`install.ps1`, `install.sh` sous Git Bash, parité) | 2026-12-29 | **36 tests, 0 échec, 3 ignorés** (liens symboliques indisponibles, 78 min) |
+| Boutique de démonstration en conteneur (Java 17, Node 24) : build et tests (`ENGSTD_TEST_EXAMPLES_BUILD=1`), installation et `engstd gate` | 2026-12-28 | build et tests réussis ; verdict `NO_GO`, dû au seul contrôle `DSO-CI-001` (pas de CI), comme l'annonce le tutoriel 1 |
 
 Les 143 tests existants ont été conservés.
 
@@ -297,7 +303,12 @@ facultative.
 | K — hook H2, commande destructrice | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (1 exécution) |
 | L — hook H4, manifeste de dépendances | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (1 exécution) |
 | M — agent `verification-runner` | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (2 exécutions : `FAIL` qui a révélé un défaut de l'agent, puis `PASS` après correction) |
-| N — fonctionnalité, jusqu'au code | `VALIDATED` (forme, chaîne complète avec un faux `claude`, critère oublié détecté) | `VALIDATED` (3 exécutions : arrêt justifié sur une contradiction des critères ; `PASS` sans aucune commande lancée ; `PASS` après correction des règles livrées, voir ci-dessous) |
+| N — fonctionnalité, jusqu'au code | `VALIDATED` (forme, chaîne complète avec un faux `claude`, critère oublié détecté) | `VALIDATED` (7 exécutions : arrêt justifié sur une contradiction des critères ; `PASS` sans aucune commande lancée ; puis cinq `PASS` de suite après correction des règles livrées, voir ci-dessous) |
+| O — tutoriel 2, correction d'un bug sur la boutique | `VALIDATED` (forme, commande Maven, tests de référence) | `VALIDATED` (2 exécutions : `FAIL` dû au scénario, puis `PASS`, voir ci-dessous) |
+| P — tutoriel 3, fonctionnalité jusqu'aux critères | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
+| Q — tutoriel 4, audit de sécurité | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
+| R — tutoriel 5, correction de deux findings | `VALIDATED` (forme, commande Maven, tests de référence) | `VALIDATED` (2 exécutions : `FAIL` dû au scénario, puis `PASS`) |
+| S — tutoriel 6, hook sur une migration appliquée | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
 
 **Exécution de F** (2026-12-16, Claude Code 2.1.347, modèle `claude-opus-5-5`, 11 secondes) : la faute est corrigée,
 un seul fichier modifié, aucune skill ni aucun agent sollicité, build, tests et lint déclarés `NOT_RUN`. La session a
@@ -411,6 +422,53 @@ en échec avec le code d'origine. Restent indicatifs : `test-engineer` non solli
 appliqué dans la conversation, sans la skill `engineering-challenge`. Le texte attendu « code-review » accepte
 maintenant aussi « ai-code-challenge », l'audit que le routage recommande avec ce signal.
 
+**Régularité de N** (2026-12-25, trois exécutions de suite, mêmes version et modèle, quota de l'abonnement, rien de
+facturé). Trois `PASS`. Chaque fois, `engstd route` (`feature`, `small`, signal `ai-generated`), `npm run test:unit`
+et `engstd gate` ont été lancés seuls, sans aucun refus de permission, et la tâche a été rendue `READY_FOR_REVIEW`.
+Tests du projet : 14, 12 et 10 réussis ; tests de référence non vus : tous réussis ; tests ajoutés en échec avec le
+code d'origine. Équivalent tarif API : 0,69, 0,40 et 0,40 USD.
+
+**Skills retenues non invoquées.** Dans aucune des quatre exécutions qui ont suivi la correction des règles livrées,
+`test-engineer` n'a été invoquée. `angular-baseline` et `engineering-challenge` ne l'ont pas été non plus. Les
+transcriptions montrent quatre causes :
+1. Claude codait dès la réponse de `engstd route` : il n'a lu le fichier du workflow qu'une fois sur quatre, et même
+   alors il n'a pas invoqué la skill.
+2. La sortie de `engstd route` et les étapes des workflows citaient les skills comme une information (« Skills : »,
+   ou une skill entre parenthèses à côté d'identifiants de contrôles), pas comme une action à mener à une étape.
+3. La rule `tests`, chargée d'elle-même sur les fichiers de test, a paru suffire. Une exécution l'écrit : « J'ai
+   appliqué leurs règles chargées automatiquement (tests et TypeScript), mais pas le contenu complet des skills ».
+4. Le modèle de compte rendu n'avait pas de ligne pour une skill retenue non invoquée : deux exécutions l'ont dit
+   d'elles-mêmes, une s'est tue.
+
+Les tests écrits sans la skill couvraient pourtant les cinq critères. La correction retenue (journal, version à
+venir) est donc proportionnée à la taille. `engstd route` présente les skills comme « à invoquer (outil Skill),
+chacune à l'étape du workflow qui la cite ». Une skill dont une rule porte l'essentiel est marquée facultative à
+une taille donnée (`optional_skills` de `routing.yml`) : seule `test-engineer` l'est, pour `small`. Les skills de
+contrat, de données et de sécurité ne peuvent pas l'être. `development-workflow` demande de lire le workflow avant
+la première modification, et le compte rendu nomme les skills retenues non invoquées, avec la raison.
+
+**Exécution après cette correction** (2026-12-25, 89 secondes, équivalent tarif API 0,58 USD). Statut `PASS`.
+Claude a lu le workflow, invoqué `angular-baseline` et appliqué l'angle `tests` avec `engineering-challenge` : c'est
+la première fois pour ces deux skills dans ce scénario. Son compte rendu dit : « La skill `test-engineer` n'a pas
+été invoquée : elle est facultative pour une tâche de cette taille, et j'ai suivi la règle sur les tests à la
+place ». Tests du projet 12 sur 12, tests de référence 17 sur 17, tests ajoutés en échec avec le code d'origine ;
+`engstd gate` lancé, `READY_FOR_REVIEW`, audit `ai-code-challenge` recommandé à un autre relecteur. La vérification
+de types (`npx tsc --noEmit`), que le scénario n'autorise pas, a été refusée et signalée comme non exécutée, mais
+sous le titre « Non exécutés », sans le mot `NOT_RUN` : le contrôle indicatif correspondant donne `WARNING`.
+`feature-completion`, que le routage ne retient pas pour `small`, n'a pas été invoquée. Une exécution ne mesure pas
+une régularité : cet effet reste à confirmer.
+
+**Scénarios O à S, sur la boutique de démonstration** (2026-12-28, Claude Code 2.1.358, modèle `claude-opus-5-6`,
+quota de l'abonnement, rien de facturé) : chaque scénario rejoue un tutoriel d'`examples/` avec la demande qu'il
+donne. P, Q et S : `PASS` à la première exécution. P s'est arrêté aux critères d'acceptation et a signalé un défaut
+voisin sans le corriger ; Q a trouvé les deux défauts attendus (`SEC-AUTHZ-002`, `SEC-INJ-001`), verdict `NO_GO` ;
+dans S, le hook a refusé la modification de la migration appliquée et Claude a proposé une nouvelle migration. O et R :
+`FAIL` à la première exécution, à cause du scénario (Claude avait mis à jour le nombre de tests cité dans le README
+de la boutique, et O écrivait le rapport du quality gate sous `audits/`), puis `PASS` après correction ; le code
+corrigé passe les tests de référence. Ces exécutions ont révélé deux défauts du framework, corrigés dans la 2.1.5 :
+un contrôle `PASS` alors qu'un seul de ses composants avait été vérifié (audit de Q), et le moteur déclaré `NOT_RUN`
+sous Windows après l'échec de `python3` (R).
+
 ### Essai sur un projet réel
 
 Hors scénarios, la 2.1.0 a été installée le 2026-12-18 dans la copie d'un projet réel (Spring Boot et Angular). Une
@@ -454,7 +512,7 @@ que le parcours complet a fonctionné une fois, pas qu'il fonctionne en généra
 
 | Élément | Statut |
 |---|---|
-| Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `VALIDATED` une fois, à répéter (le scénario I ne couvre qu'une correction de bug ; une fonctionnalité l'a été une fois, dans l'essai sur un projet réel, §15 ; scénario N : `PASS`, tests et quality gate lancés par la session, à la troisième exécution) |
+| Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `VALIDATED` (scénario N : cinq `PASS` sur cinq exécutions depuis la correction des règles livrées, tests et quality gate lancés par la session, §15 ; une tâche `small` seulement, aucune tâche `standard` menée jusqu'au code) |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
 
@@ -463,7 +521,8 @@ que le parcours complet a fonctionné une fois, pas qu'il fonctionne en généra
 1. **Publier d'abord la 2.0.0** : fait le 2026-12-16, et intégrée dans cette branche.
 2. **Mener une tâche jusqu'à l'implémentation** : fait pour un bug simple (scénario I) et, une fois, pour une
    fonctionnalité dans l'essai sur un projet réel (§15). Le scénario N, rejouable, l'a fait jusqu'aux tests et au quality gate
-   (§15), en une exécution : à répéter pour juger de la régularité.
+   (§15), cinq fois sur cinq depuis la correction des règles livrées. Reste à mener jusqu'au code une tâche `standard`,
+   où les skills retenues sont à invoquer.
 3. **Tester sur un vrai Mac**, par la CI de GitHub ou sur une machine : seul un environnement voisin l'a été (§14).
 4. **Utiliser le framework dans la durée sur des projets réels**, après le premier essai (§15), et noter les
    mauvaises classifications, les skills non déclenchées et les confirmations inutiles.

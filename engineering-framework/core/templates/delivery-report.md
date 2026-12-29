@@ -9,6 +9,8 @@ Supprimer les indications entre crochets ; écrire « aucun » plutôt que suppr
 - **Classification** : type `[feature…]`, taille `[trivial|small|standard|complex]`, signaux `[…]` (sortie de
   `engstd route` si disponible)
 - **Workflow suivi** : `[core/development/workflows/….md]` — étapes omises et pourquoi : [aucune | …]
+- **Skills du routage** : invoquées : [`…` | aucune] — non invoquées et pourquoi : [aucune | `skill` — raison
+  (facultative à cette taille et rule `…` appliquée, étape omise…)]
 
 États (distincts des verdicts d'audit ; aucun ne signifie « conforme ») :
 - `READY_FOR_REVIEW` : les conditions de sortie du workflow sont remplies et prouvées ; une revue indépendante peut

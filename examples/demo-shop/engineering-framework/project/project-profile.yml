@@ -1,0 +1,75 @@
+# Profil projet — format 2 (Engineering Standards Platform 2.x)
+#
+# Profil de la boutique de démonstration (examples/demo-shop du dépôt engineering-standards). Toutes les valeurs sont
+# fictives ; elles décrivent l'application comme si elle était exploitée, pour que les contrôles sélectionnés soient
+# ceux d'une vraie boutique en ligne. L'installateur conserve ce fichier : il ne l'écrase jamais.
+#
+# Vérification : python3 engineering-framework/tools/engstd.py profile check
+# Effet sur la sélection des contrôles : python3 engineering-framework/tools/engstd.py controls --explain
+profile_version: 2
+
+project:
+  name: "demo-shop"
+  description: "Boutique en ligne fictive : catalogue, commandes et suivi des commandes par les clients."
+  application_type: "web-application"
+  business_criticality: "medium"
+  data_classification: "confidential"
+  network_exposure: "internet"
+  users: "clients grand public (deux comptes fictifs : alice et bob)"
+  availability_target: "business-hours"
+  multi_tenant: false
+  regulated_or_contractual_requirements: ["RGPD"]
+  environments: ["dev"]
+  features: ["authentication", "local-passwords", "cookie-sessions", "browser-clients", "database", "personal-data"]
+  components: "auto"
+  reporting_language: "fr"
+
+stack:
+  technology_packs: "auto"
+  backend:
+    language: "Java"
+    java_version: "17"
+    spring_boot_version: "4.2.1"
+    build_tool: "Maven"
+    persistence: "Spring Data JPA, migrations Flyway"
+    database: "H2 en mémoire (démonstration)"
+    auth_model: "session serveur + cookie (formulaire de connexion de Spring Security)"
+  frontend:
+    framework: "Angular"
+    angular_version: "22.3"
+    typescript_version: "6.0"
+    package_manager: "npm"
+
+deployment:
+  runtime: "poste du développeur seulement (démonstration, jamais déployée)"
+  containerized: false
+  ci: "aucune"
+
+architecture:
+  style: "monolith"
+  internal_structure: "layered"
+  services: []
+  modules: ["catalog", "orders"]
+
+security:
+  identity_provider: "comptes en mémoire de démonstration (alice, bob)"
+  token_or_session_strategy: "session serveur + cookie ; jeton CSRF dans le cookie XSRF-TOKEN"
+  secrets_manager: "aucun : l'application n'a pas de secret"
+  sensitive_data: ["commandes des clients"]
+  trust_boundaries: ["API /api appelée par le navigateur", "texte de recherche et identifiants de commande"]
+
+controls:
+  include: []
+  not_applicable: []
+
+quality:
+  gate_policy: "auto"
+  required_checks: []
+  coverage_policy: "pas de seuil ; tests unitaires et d'API sur les règles de prix et l'accès aux commandes"
+  performance_slo: "aucun objectif (démonstration)"
+
+ownership:
+  technical_owner: "équipe de démonstration (fictive)"
+  security_approver: "équipe de démonstration (fictive)"
+  release_approver: "équipe de démonstration (fictive)"
+  risk_owner: "équipe de démonstration (fictive)"

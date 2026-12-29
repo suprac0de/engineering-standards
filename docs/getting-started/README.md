@@ -3,6 +3,9 @@
 Pour une équipe qui installe le framework dans un projet. Durée : une demi-journée pour un premier état des lieux
 exploitable, dont l'essentiel passe à compléter le profil.
 
+Pour essayer d'abord sur un projet qui n'est pas le vôtre : [boutique de démonstration et
+tutoriels](../../examples/README.md).
+
 ## 1. Installer
 
 Voir le [README](../../README.md#installation). Simuler d'abord (`--dry-run`), puis installer. Pour exécuter le

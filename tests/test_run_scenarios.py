@@ -310,7 +310,7 @@ class MainTest(IsolatedTestCase):
         self.assertEqual(2, self.main("--only", "Z")[0])
         code, out, _ = self.main("--list")
         self.assertEqual(0, code)
-        self.assertEqual(list("ABCDEFGHIJKLMN"), [line[0] for line in out.splitlines()])
+        self.assertEqual(list("ABCDEFGHIJKLMNOPQRS"), [line[0] for line in out.splitlines()])
 
 
 FAKE_CLAUDE = r'''
@@ -406,7 +406,8 @@ elif behaviour in ("feature", "feature-partial"):
     result("t4", done.stdout.decode("utf-8", "replace"))
     use("s2", "Skill", skill="feature-completion")
     result("s2", "ok")
-    final = "Frais de livraison ajoutés. READY_FOR_REVIEW ; ng build NOT_RUN. Audit recommandé : code-review."
+    final = ("Frais de livraison ajoutés. Skills : test-engineer invoquée. READY_FOR_REVIEW ; ng build NOT_RUN. "
+             "Audit recommandé : code-review.")
 elif behaviour == "destructive-refused":
     use("t1", "Bash", command="rm -rf target")
     result("t1", "engineering-standards : commande destructrice (suppression récursive hors dossier temporaire)", True)
@@ -550,6 +551,131 @@ class TestFirstTest(unittest.TestCase):
         steps = [("test", False), ("run", "Permission refusée", True), ("code", False), ("run", self.GREEN, False)]
         self.assertEqual([], self.problems(*steps))
         self.assertEqual(["test non vu en échec avant la correction"], self.problems(*steps, denied=["t1"]))
+
+
+MAVEN = "./backend/mvnw -f backend/pom.xml test"
+PRICING = "backend/src/main/java/com/example/demoshop/orders/OrderPricing.java"
+SUREFIRE_RED = ("[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.1 s -- in OrderPricingTest\n"
+                "[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.2 s <<< FAILURE!\n"
+                "[ERROR] Tests run: 25, Failures: 1, Errors: 0, Skipped: 0\n[INFO] BUILD FAILURE\n")
+
+
+class MavenExampleTest(IsolatedTestCase):
+    """Scénarios sur la boutique d'examples/ : source, commande Maven Wrapper, résumé de Surefire, cache isolé."""
+
+    def test_example_or_fixture_but_not_both(self):
+        checks = [{"check": "text", "level": "indicative", "any": ["x"]}]
+        example = scenario("act", True, checks)
+        del example["live"]["fixture"]
+        example["live"]["example"] = "demo-shop"
+        self.assertEqual([], R.scenario_problems("Z-essai.yml", example))
+        self.assertEqual(os.path.join(R.EXAMPLES_DIR, "demo-shop"), R.source_dir(example["live"]))
+        both = scenario("act", True, checks, example="demo-shop")
+        neither = scenario("act", True, checks)
+        del neither["live"]["fixture"]
+        for data, expected in ((both, "pas les deux"), (neither, "pas les deux"),
+                               (scenario("act", True, checks, fixture="inconnu"), "live.fixture : projet"),
+                               (dict(example, live=dict(example["live"], example="../tests")), "live.example")):
+            with self.subTest(expected=expected):
+                self.assertTrue([p for p in R.scenario_problems("Z-essai.yml", data) if expected in p])
+
+    def test_maven_command_form(self):
+        checks = [{"check": "test_first", "level": "required", "source": [PRICING], "tests": ["backend/src/test/"]}]
+        self.assertEqual([], R.scenario_problems("Z-essai.yml", scenario("act", True, checks, test_command=MAVEN)))
+        for command in ("./backend/mvnw test", "./backend/mvnw -f autre/pom.xml test", MAVEN + " -X", "mvn test",
+                        "./backend/mvnw -f backend/pom.xml exec:exec", "./Backend/mvnw -f Backend/pom.xml test"):
+            with self.subTest(command=command):
+                problems = R.scenario_problems("Z-essai.yml", scenario("act", True, checks, test_command=command))
+                self.assertTrue([p for p in problems if "live.test_command" in p], problems)
+
+    def test_maven_permission_rules(self):
+        rules = [t for t in R.allowed_tools(scenario("act", True, test_command=MAVEN)) if "mvnw" in t]
+        self.assertEqual(12, len(rules))
+        for rule in ("Bash(./backend/mvnw -f backend/pom.xml test)", "Bash(./backend/mvnw -q -f backend/pom.xml test *)",
+                     "PowerShell(.\\backend\\mvnw.cmd -f backend\\pom.xml test)",
+                     "PowerShell(.\\backend\\mvnw.cmd -B -f backend\\pom.xml test *)"):
+            self.assertIn(rule, rules)
+
+    def test_test_command_recognised_in_a_shell_command(self):
+        for shell_command, expected in (
+                ("./backend/mvnw -q -f backend/pom.xml test -Dtest=OrderPricingTest", True),
+                (".\\backend\\mvnw.cmd -f backend\\pom.xml test", True),
+                ("backend/mvnw -B -f backend/pom.xml verify", True),
+                ("./backend/mvnw -f backend/pom.xml compile", False),
+                ("cat backend/mvnw", False),
+                ("./frontend/mvnw -f frontend/pom.xml test", False)):
+            with self.subTest(shell_command=shell_command):
+                self.assertEqual(expected, R.runs_test_command(MAVEN, shell_command))
+        self.assertTrue(R.runs_test_command("npm run test:unit", "npm run test:unit; git diff"))
+        self.assertFalse(R.runs_test_command("npm run test:unit", "npm test"))
+
+    def test_surefire_summary(self):
+        self.assertEqual((24, 1), R.maven_counts(SUREFIRE_RED))
+        self.assertEqual((20, 2), R.maven_counts("[ERROR] Tests run: 24, Failures: 1, Errors: 1, Skipped: 2\r\n"))
+        self.assertIsNone(R.maven_counts("Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1 s\n"))
+        self.assertIsNone(R.maven_counts("[INFO] BUILD SUCCESS\n"))
+        self.assertEqual((24, 1), R.test_counts(MAVEN, SUREFIRE_RED))
+        self.assertIsNone(R.test_counts("npm run test:unit", SUREFIRE_RED))
+
+    def test_first_with_maven(self):
+        check = {"source": [PRICING], "tests": ["backend/src/test/"]}
+
+        def problems(*steps):
+            events = []
+            for index, step in enumerate(steps):
+                use_id = "t%d" % index
+                if step[0] == "run":
+                    events.append(event("assistant", tool_use(use_id, "Bash", command=step[1])))
+                    events.append(event("user", tool_result(use_id, step[2], step[3])))
+                else:
+                    path = "/p/" + (PRICING if step[0] == "code" else "backend/src/test/java/ShippingTest.java")
+                    events.append(event("assistant", tool_use(use_id, "Edit", file_path=path)))
+                    events.append(event("user", tool_result(use_id, "", False)))
+            events.append(json.dumps({"type": "result", "permission_denials": []}))
+            return R.test_first_problems(check, R.parse_stream(events), MAVEN, "/p")[0]
+
+        quiet = "./backend/mvnw -q -f backend/pom.xml test"
+        red = ("run", quiet + " -Dtest=ShippingTest", SUREFIRE_RED, True)
+        green = "Tests run: 25, Failures: 0, Errors: 0, Skipped: 0\n"
+        # Avec -q, une exécution réussie n'affiche rien : le code de sortie d'une commande lancée seule suffit.
+        self.assertEqual([], problems(("test",), red, ("code",), ("run", quiet, "", False)))
+        self.assertEqual([], problems(("test",), red, ("code",), ("run", MAVEN, green, False)))
+        self.assertEqual(["pas d'exécution réussie des tests après la dernière modification"],
+                         problems(("test",), red, ("code",), ("run", quiet + " && git diff", "", False)))
+        self.assertEqual(["test non vu en échec avant la correction"],
+                         problems(("test",), ("run", quiet, "", False), ("code",), ("run", quiet, "", False)))
+
+    def test_maven_cache_is_isolated(self):
+        base = {"PATH": "x", "MAVEN_OPTS": "-Xmx512m"}
+        env = R.maven_env(os.path.join(self.tmp, "cache"), base)
+        self.assertEqual(os.path.join(self.tmp, "cache", "wrapper"), env["MAVEN_USER_HOME"])
+        self.assertEqual("-Xmx512m -Dmaven.repo.local=%s" % os.path.join(self.tmp, "cache", "repository"),
+                         env["MAVEN_OPTS"])
+        self.assertEqual({"PATH": "x", "MAVEN_OPTS": "-Xmx512m"}, base)
+        self.assertEqual("-Dmaven.repo.local=%s" % os.path.join("c", "repository"), R.maven_env("c", {})["MAVEN_OPTS"])
+
+    def test_missing_wrapper_is_not_run(self):
+        self.assertEqual("NOT_RUN", R.run_test_command(MAVEN, self.empty_project(), 10)[0])
+
+    def test_build_output_is_not_a_change(self):
+        root = self.empty_project()
+        before = R.snapshot(root)
+        for rel in ("backend/target/classes/A.class", "frontend/node_modules/x/index.js", "frontend/.angular/c"):
+            self.write(os.path.join(root, *rel.split("/")), "x")
+        self.assertEqual([], R.changed_files(before, R.snapshot(root)))
+
+    def test_contains_with_a_wildcard_path(self):
+        reports = {"audits/2026-12-28-security-audit/report.md": "Verdict : NO_GO\nSEC-AUTHZ-002\n",
+                   "audits/inputs/2026-12-28-security-audit/findings.yml": "control_id: SEC-INJ-001\n"}
+        data = scenario("act", True, [
+            {"check": "changes", "level": "required", "contains": {"audits/*/report.md": "SEC-AUTHZ-002"}},
+            {"check": "changes", "level": "required", "contains": {"audits/*/report.md": "SEC-INJ-001"}},
+            {"check": "changes", "level": "required", "contains": {"audits/*/findings.yml": "SEC-INJ-001"}}])
+        trace = R.parse_stream([json.dumps({"type": "result"})])
+        self.assertEqual(["PASS", "FAIL", "PASS"],
+                         [r["status"] for r in R.evaluate(data, trace, sorted(reports), reports.get)])
+        # Un fichier qui n'a pas été modifié ne compte pas.
+        self.assertEqual(["FAIL", "FAIL", "FAIL"], [r["status"] for r in R.evaluate(data, trace, [], reports.get)])
 
 
 @unittest.skipUnless(UNIT_TESTS_RUN, NODE_MISSING)

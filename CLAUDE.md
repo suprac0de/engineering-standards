@@ -26,7 +26,7 @@ contribution ; `docs/` la documentation détaillée.
   Aucun fichier de réglages de Claude Code n'est modifié : hooks et permissions proposés passent par
   `engstd claude-settings` (`integrations/claude-code/settings.fragment.json`).
 
-Ne sont pas installés : `README.md`, `docs/`, `tests/`, `scripts/`, `.github/`, `.gitlab-ci.yml` et la skill interne
+Ne sont pas installés : `README.md`, `docs/`, `examples/`, `tests/`, `scripts/`, `.github/`, `.gitlab-ci.yml` et la skill interne
 `standards-maintenance` (liste `internal_skills` d'`integration.yml`). Par défaut, les installateurs installent ce
 qui est **publié** (tag poussé), pas l'arbre de travail local ; `--source <dossier>` installe depuis une copie locale
 (tests, hors ligne) et `--ref` une référence non publiée.
@@ -73,8 +73,15 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
   pour reconnaître un fichier personnalisé), `dev/generate_legacy_checksums.py`, `dev/run_scenarios.py` (scénarios
   en session réelle avec `claude -p` : rien n'est exécuté sans `--execute`, qui consomme du quota ou du crédit ;
   demander avant de l'utiliser) et `dev/framework_indicators.py` (indicateurs du dispositif).
+- `examples/` — boutique de démonstration `demo-shop/` (Spring Boot 4.2, Angular 22, profil rempli de valeurs
+  fictives) et tutoriels `tutorials/` (00 à 06). Ses défauts sont **volontaires** : listés dans
+  `tutorials/solutions.md`, jamais signalés dans le code (vérifié par `tests/test_examples.py`) ; ne pas les
+  corriger. Changer une version, un défaut ou une sortie du moteur citée oblige à mettre à jour tutoriels et
+  solutions ; `ENGSTD_TEST_EXAMPLES_BUILD=1` exécute en plus les tests et le build de la boutique (plusieurs minutes,
+  Java 17 et Node.js requis).
 - `tests/` — `unittest`, fixtures sous `tests/fixtures/` (projets de démonstration), scénarios de développement sous
-  `tests/scenarios/` (A à F de la mission, G à N d'intégration ; format dans leur `README.md`).
+  `tests/scenarios/` (A à F de la mission, G à S d'intégration, dont O à S pour les tutoriels d'`examples/` ; format
+  dans leur `README.md`).
 
 ## Principes à préserver
 - Un contrôle non exécuté est `NOT_RUN`, jamais `PASS` ; aucun chemin de code ne produit `PASS` sans preuve.

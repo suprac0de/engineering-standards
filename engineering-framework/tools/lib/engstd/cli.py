@@ -211,7 +211,15 @@ def cmd_route(args):
         for entry in entries:
             _print("  - %s" % entry["id"] + (" — %s" % "; ".join(entry["reasons"]) if args.explain else ""))
 
-    items("Skills", result["skills"], "aucune skill de développement")
+    _print("Skills à invoquer (outil Skill), chacune à l'étape du workflow qui la cite :")
+    if not result["skills"]:
+        _print("  aucune skill de développement")
+    for skill in result["skills"]:
+        optional = (" (facultative à cette taille : la rule %s en porte l'essentiel)" % skill["rule"]
+                    if skill["invocation"] == "optional" else "")
+        _print("  - %s%s" % (skill["id"], optional) + (" — %s" % "; ".join(skill["reasons"]) if args.explain else ""))
+    if result["skills"]:
+        _print("  Une skill de cette liste non invoquée est signalée dans le compte rendu, avec sa raison.")
     _print("Skills technologiques :")
     if not result["technology_skills"]:
         _print("  aucune")

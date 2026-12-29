@@ -95,6 +95,16 @@ class ShippedRoutingTest(unittest.TestCase):
         named |= set(t["skill"] for t in self.routing["technologies"])
         self.assertEqual([], sorted(named - distributed), "skills de la table absentes de integration.yml")
 
+    def test_optional_skills_are_carried_by_a_distributed_rule(self):
+        never_optional = {"api-designer", "database-engineer", "secure-coding-guardian"}
+        entries = [(size, e) for size, items in (self.routing.get("optional_skills") or {}).items() for e in items]
+        self.assertTrue(entries)
+        for size, entry in entries:
+            self.assertNotIn(entry["skill"], never_optional, "skill de contrat, de données ou de sécurité (%s)" % size)
+            self.assertIn(entry["rule"], self.integration["rules"], "rule non distribuée (%s)" % size)
+            rule = read(os.path.join(REPO_ROOT, ".claude", "rules", "engineering-framework", entry["rule"] + ".md"))
+            self.assertIn("`%s`" % entry["skill"], rule, "la rule %s ne cite pas la skill" % entry["rule"])
+
     def test_every_workflow_file_is_routed_once(self):
         files = sorted(os.path.relpath(p, FRAMEWORK_ROOT).replace(os.sep, "/")
                        for p in glob.glob(os.path.join(WORKFLOWS, "*.md")) if not p.endswith("README.md"))
@@ -199,6 +209,18 @@ class RouteSelectionTest(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
         test_engineer = [e for e in result["skills"] if e["id"] == "test-engineer"][0]
         self.assertEqual(3, len(test_engineer["reasons"]))
+
+    def test_skill_invocation_depends_on_the_size(self):
+        small = route(self.routing, "feature", "small", ["ai-generated"])
+        self.assertEqual([{"id": "test-engineer", "reasons": ["type feature, taille small"], "invocation": "optional",
+                           "rule": "tests"}], small["skills"])
+        standard = route(self.routing, "feature", "standard")
+        self.assertTrue(standard["skills"])
+        self.assertEqual({"required"}, set(e["invocation"] for e in standard["skills"]))
+        self.assertTrue(all("rule" not in e for e in standard["skills"]))
+        migration = route(self.routing, "bug-fix", "small", ["database-migration"])
+        by_id = dict((e["id"], e["invocation"]) for e in migration["skills"])
+        self.assertEqual({"database-engineer": "required", "test-engineer": "optional"}, by_id)
 
     def test_backend_feature_case(self):
         result = route(self.routing, "feature", "standard", ["api-endpoint"], components=["backend"])
@@ -308,6 +330,16 @@ class RouteCliTest(IsolatedTestCase):
         self.assertIn("security-audit", out)
         self.assertIn("SEC-AUTHZ-002 [applicable]", out)
         self.assertIn("Angles de challenge pendant le développement (skill engineering-challenge) :\n  - security", out)
+        self.assertIn("Skills à invoquer (outil Skill), chacune à l'étape du workflow qui la cite :\n"
+                      "  - requirements-engineer — type feature, taille standard", out)
+        self.assertNotIn("facultative", out)
+        self.assertIn("Une skill de cette liste non invoquée est signalée dans le compte rendu", out)
+
+    def test_route_marks_an_optional_skill(self):
+        project = self.project("angular-app")
+        code, out, err = self.engstd("route", "--project", project, "--type", "feature", "--size", "small")
+        self.assertEqual(0, code, err)
+        self.assertIn("  - test-engineer (facultative à cette taille : la rule tests en porte l'essentiel)\n", out)
 
     def test_route_json(self):
         project = self.project("angular-app")
@@ -366,6 +398,10 @@ class MutatedRoutingTest(IsolatedTestCase):
     def test_undeclared_skill(self):
         self.replace("small: [api-designer, test-engineer]", "small: [api-designer, test-writer]")
         self.assertError("test-writer absente de la liste")
+
+    def test_undeclared_optional_skill(self):
+        self.replace("    - skill: test-engineer\n      rule: tests\n", "    - skill: test-writer\n      rule: tests\n")
+        self.assertError("optional_skills (small) : skills test-writer absente de la liste")
 
     def test_duplicate_signal(self):
         self.replace("  - id: multi-tenant\n", "  - id: authentication\n")

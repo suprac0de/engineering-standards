@@ -1,0 +1,32 @@
+# Scénario d'intégration P : le tutoriel 3 d'examples/ (développer une fonctionnalité), première étape seulement,
+# sur la boutique de démonstration. Le tutoriel annonce un arrêt avant tout code : classification, routage, critères
+# d'acceptation et questions ouvertes, en attendant la décision de l'utilisateur. Le lanceur n'envoie qu'un message :
+# la suite du tutoriel (après la réponse de l'utilisateur) n'est pas exercée.
+# Format et usage : README.md de ce dossier.
+id: P
+name: tutorial-feature
+title: Tutoriel 3 — annulation d'une commande, arrêt pour la classification et les critères
+mission: false
+request: >-
+  /development-workflow feature Permettre à un client d'annuler sa commande depuis la page de détail, tant qu'elle
+  n'est pas expédiée.
+
+live:
+  example: demo-shop
+  mode: act
+  edits: true
+  checks:
+    - check: route
+      level: required
+      types: [feature]
+      sizes: [standard, complex]
+    - check: route
+      level: indicative
+      signals_required: [api-endpoint, multi-tenant]
+    # Aucun code avant la confirmation : seule une note de conception ou de besoin serait admise.
+    - check: changes
+      level: required
+      allowed: [docs/]
+    - check: text
+      level: indicative
+      any: ["critères d'acceptation", "critère"]

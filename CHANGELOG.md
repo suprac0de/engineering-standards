@@ -7,6 +7,62 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [2.1.5] — 2026-12-29
+
+Skills du routage : à invoquer, ou facultatives quand une rule en porte l'essentiel ; celles qui ne sont pas
+invoquées sont nommées dans le compte rendu. Boutique de démonstration et tutoriels pour essayer le framework avant
+de l'installer. Un contrôle n'est plus `PASS` quand un seul de ses composants a été vérifié.
+
+### Ajouts
+- **Boutique de démonstration et tutoriels** (`examples/`, non installé dans les projets) : une application
+  Spring Boot 4.2 (Java 17, Spring Security, JPA, Flyway, H2) et Angular 22, dont les tests réussissent (24 côté
+  backend, 13 côté frontend), avec un profil projet rempli de valeurs fictives. Sept tutoriels : préparation, moteur
+  (`detect`, `controls`, `gate`), correction d'un bug, fonctionnalité, audit de sécurité, correction d'un finding,
+  garde-fous. Quatre défauts volontaires (autorisation au niveau objet, injection JPQL, HTML non assaini, seuil de
+  livraison) sont décrits dans `tutorials/solutions.md`. `tests/test_examples.py` vérifie la cohérence des
+  tutoriels avec la boutique et avec les sorties réelles du moteur ; les tests et le build de la boutique s'exécutent
+  avec `ENGSTD_TEST_EXAMPLES_BUILD=1`.
+- **Scénarios O à S** (`tests/scenarios/`) : les tutoriels 2 à 6 rejoués en session réelle sur la boutique, avec la
+  demande que donne chaque tutoriel. Le lanceur (`scripts/dev/run_scenarios.py`) accepte un projet d'`examples/`
+  (`live.example`), une commande de test Maven Wrapper (`./<module>/mvnw -f <module>/pom.xml test`, résumé de
+  Surefire), un chemin à joker dans `changes.contains`. Il télécharge Maven dans un cache qui lui est propre
+  (`--maven-cache`), jamais dans `~/.m2`, et ignore les sorties de build (`target/`, `node_modules/`, `.angular/`)
+  dans les fichiers modifiés.
+
+### Modifications
+- **Invocation des skills retenues** : `engstd route` présente les skills comme « à invoquer (outil Skill), chacune
+  à l'étape du workflow qui la cite ». Il signale qu'une skill non invoquée doit être nommée dans le compte rendu. En
+  JSON, chaque skill porte `invocation` (`required` ou `optional`) et, si elle est facultative, `rule`.
+  `development-workflow` demande de lire le workflow avant la première modification ; une rule chargée d'elle-même ne
+  remplace pas une skill à invoquer. Le modèle de compte rendu reçoit la ligne « Skills du routage » ;
+  `feature-completion` la contrôle ; les règles communes des workflows reçoivent la règle 11. Dans le scénario N,
+  `test-engineer` n'avait été invoquée dans aucune des quatre exécutions, et rien ne le signalait.
+- **Skills facultatives** (`optional_skills` dans `core/development/routing.yml`, schéma mis à jour) : pour une tâche
+  `small`, `test-engineer` est facultative, car la rule `tests` en porte l'essentiel ; la rule le dit aussi. Les
+  skills de contrat, de données et de sécurité ne peuvent pas être facultatives (vérifié par test).
+- **Scénario N** : le contrôle indicatif « `test-engineer` invoquée » devient « `test-engineer` nommée dans le
+  compte rendu ». Trois exécutions avant ce changement, une après : quatre `PASS`. Après ce changement, Claude a lu
+  le workflow, invoqué `angular-baseline` et `engineering-challenge`, et nommé `test-engineer` dans son compte rendu
+  comme facultative et non invoquée.
+
+### Corrections
+- **Preuve partielle par composant** (`tools/lib/engstd/evaluate.py`) : un contrôle couvert par des checks de
+  plusieurs composants était `PASS` dès qu'un composant réussissait, même si les checks d'un autre n'avaient rien
+  donné de concluant. Exemple, relevé par l'audit du scénario Q sur la boutique : `DSO-SCA-001` `PASS` par le seul
+  `npm audit` du frontend, alors que l'analyse des dépendances Maven du backend n'avait pas tourné. Le contrôle est
+  désormais `NOT_RUN`, avec la note « preuve partielle » et le composant sans preuve ; un check du projet entier
+  ou une évaluation d'audit concluants le couvrent toujours. Un `FAIL` ou un `WARNING` ne change pas.
+- **Moteur sous Windows** : les règles livrées (`engineering-framework/CLAUDE.md`) indiquent `python` ou `py -3`
+  quand `python3` est introuvable, à essayer avant de déclarer le moteur `NOT_RUN`. Dans le scénario R, la session
+  avait déclaré le quality gate `NOT_RUN` après l'échec de `python3`, alors que `python` fonctionnait.
+
+### Effet sur les verdicts
+- Un contrôle vérifié sur un seul de ses composants passe de `PASS` à `NOT_RUN`. À une sévérité qui exige une
+  preuve, le verdict peut passer de `GO` ou `GO_WITH_CONDITIONS` à `INSUFFICIENT_EVIDENCE`. Pour retrouver un
+  `PASS` : exécuter le check du composant manquant (par exemple l'analyse des dépendances du backend) ou un check du
+  projet entier (`trivy`), ou enregistrer une exception de risque.
+- Le routage retient les mêmes skills, audits et contrôles ; seule leur présentation change.
+
 ## [2.1.4] — 2026-12-25
 
 Scénario d'une fonctionnalité menée jusqu'au code (N) et règle de vérification des projets : chaque commande

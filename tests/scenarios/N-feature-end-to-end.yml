@@ -167,9 +167,11 @@ live:
     - check: skills
       level: indicative
       invoked: [development-workflow]
-    - check: skills
+    # test-engineer est facultative pour une tâche small (rule `tests`, 2.1.5) : invoquée ou non, le compte rendu
+    # la nomme. Pour une tâche standard, elle est à invoquer, comme feature-completion.
+    - check: text
       level: indicative
-      invoked: [test-engineer]
+      any: ["test-engineer"]
     - check: skills
       level: indicative
       invoked: [feature-completion]

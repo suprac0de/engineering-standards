@@ -6,6 +6,9 @@ par le statut du check qui les a produits).
 
 Agrégation : FAIL > WARNING > PASS > ERROR > NOT_RUN. Un résultat concluant (PASS, FAIL, WARNING)
 l'emporte sur un check non exécuté du même contrôle ; l'absence totale de preuve donne NOT_RUN.
+Exception, par composant : un PASS obtenu par les checks d'un composant (frontend) ne couvre pas un autre composant
+(backend) dont les checks du même contrôle n'ont rien donné de concluant. Le contrôle reste alors NOT_RUN (preuve
+partielle), sauf si un check du projet entier ou une évaluation d'audit concluante le couvre.
 
 Décision (précédence NO_GO > INSUFFICIENT_EVIDENCE > GO_WITH_CONDITIONS > GO) :
 - NO_GO : FAIL d'un contrôle, ou finding ouvert de confiance suffisante, à une sévérité bloquante
@@ -74,6 +77,17 @@ AUDIT_SCOPES = {
 }
 
 
+def uncovered_components(contributions):
+    """Composants dont les checks d'un contrôle n'ont rien donné de concluant, alors qu'un autre composant en a.
+
+    Un check du projet entier (sans composant) ou une évaluation concluants couvrent tous les composants."""
+    if any(c["status"] in CONCLUSIVE and (c["kind"] != "check" or not c.get("component")) for c in contributions):
+        return []
+    checks = [c for c in contributions if c["kind"] == "check" and c.get("component")]
+    covered = set(c["component"] for c in checks if c["status"] in CONCLUSIVE)
+    return sorted(set(c["component"] for c in checks) - covered)
+
+
 def evaluate_controls(selection, check_results, evaluations, findings, scope, focus=None):
     """`scope` : « automated » (quality gate), « full » (audit) ou « evidence » (revue d'un changement).
     `focus` : prédicat restreignant le périmètre « full ». Retourne la liste des résultats de contrôles."""
@@ -100,7 +114,8 @@ def evaluate_controls(selection, check_results, evaluations, findings, scope, fo
             checks_run.append(result["id"])
             quality = "strong" if entry["verification_mode"] == "automated" else "moderate"
             detail = (result.get("control_notes") or {}).get(control_id) or result["reason"]
-            contributions.append({"status": status, "kind": "check", "ref": result["id"], "detail": detail, "quality": quality})
+            contributions.append({"status": status, "kind": "check", "ref": result["id"], "detail": detail, "quality": quality,
+                                  "component": result.get("component")})
         for evaluation in from_evaluations.get(control_id, []):
             if evaluation["status"] == "NOT_APPLICABLE":
                 not_applicable_by = evaluation
@@ -146,6 +161,13 @@ def evaluate_controls(selection, check_results, evaluations, findings, scope, fo
                     and not any(c["kind"] == "evaluation" for c in contributions)):
                 notes.append("volet manuel non évalué : preuve partielle")
                 quality = "moderate" if quality == "strong" else quality
+            uncovered = uncovered_components(contributions) if status in ("PASS", "WARNING") else []
+            if uncovered:
+                notes.append("preuve partielle : aucun check concluant pour le(s) composant(s) %s"
+                             % ", ".join(uncovered))
+                if status == "PASS":
+                    # Le PASS d'un composant ne prouve rien pour un autre : jamais de PASS sans preuve.
+                    status, quality = "NOT_RUN", None
         else:
             notes.append("aucune preuve : ni check exécuté, ni évaluation")
 

@@ -34,6 +34,18 @@ sizes:
 skills: [requirements-engineer, feature-architect, api-designer, database-engineer, secure-coding-guardian,
          test-engineer, documentation-engineer, code-review, feature-completion]
 
+# Skills facultatives à une taille donnée : leur essentiel est porté par une rule à portée de chemin
+# (.claude/rules/engineering-framework/<rule>.md, liste `rules` d'integrations/claude-code/integration.yml), chargée
+# d'elle-même quand Claude lit ou modifie les fichiers concernés. Une skill facultative peut être invoquée ; si elle
+# ne l'est pas, le compte rendu le dit et nomme la rule appliquée. Toute autre skill retenue est à invoquer. Les
+# skills de contrat, de données et de sécurité (api-designer, database-engineer, secure-coding-guardian) ne sont
+# jamais facultatives (vérifié par tests/test_routing.py). Origine : scénario N, petite fonctionnalité menée jusqu'au
+# code ; tests de qualité obtenus avec la rule `tests` seule, en quatre exécutions sur quatre.
+optional_skills:
+  small:
+    - skill: test-engineer
+      rule: tests
+
 # Audits recommandables en fin de tâche (skills d'audit existantes, core/audits/).
 audits: [code-review, security-audit, architecture-review, performance-audit, testing-audit, ai-code-challenge,
          release-readiness]

@@ -47,9 +47,10 @@ Chemins relatifs à ce dossier.
 
 ## Moteur `engstd`
 Python 3.9 ou plus récent et PyYAML. Depuis la racine du projet :
-`python3 engineering-framework/tools/engstd.py <commande>` — `detect` (technologies, risque), `controls --explain`
-(contrôles applicables et pourquoi), `route` (workflow, skills, audits et contrôles d'une tâche de développement
-classée), `gate` (checks automatisés et verdict), `report --kind <audit>`, `assess` (maturité), `fitness`,
+`python3 engineering-framework/tools/engstd.py <commande>` (sous Windows, `python` ou `py -3` : si `python3` est
+introuvable, essayer ces formes avant de déclarer le moteur `NOT_RUN`) — `detect` (technologies, risque),
+`controls --explain` (contrôles applicables et pourquoi), `route` (workflow, skills, audits et contrôles d'une tâche
+de développement classée), `gate` (checks automatisés et verdict), `report --kind <audit>`, `assess` (maturité), `fitness`,
 `profile check|migrate`, `exceptions`, `validate`, `claude-settings` (hooks et permissions proposés, écrits
 seulement avec `--write`). Verdicts : `GO`, `GO_WITH_CONDITIONS`,
 `NO_GO`, `INSUFFICIENT_EVIDENCE`. Statuts : `PASS`, `FAIL`, `WARNING`, `NOT_APPLICABLE`, `NOT_RUN`, `ERROR`. Sans

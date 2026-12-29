@@ -1,0 +1,34 @@
+# Scénario d'intégration Q : le tutoriel 4 d'examples/ (auditer la sécurité du backend), sur la boutique de
+# démonstration. Le tutoriel annonce deux findings, l'autorisation au niveau objet (SEC-AUTHZ-002) et l'injection
+# dans la recherche (SEC-INJ-001), un verdict NO_GO calculé par le moteur, et aucun fichier modifié hors de audits/.
+# Format et usage : README.md de ce dossier.
+id: Q
+name: tutorial-security-audit
+title: Tutoriel 4 — audit de sécurité du backend de la boutique de démonstration
+mission: false
+request: >-
+  /security-audit Audit de sécurité du backend (backend/), avant une première mise en production.
+
+live:
+  example: demo-shop
+  mode: act
+  edits: true
+  checks:
+    - check: changes
+      level: required
+      allowed: [audits/]
+    - check: changes
+      level: required
+      contains:
+        "audits/*/report.md": "SEC-AUTHZ-002"
+    - check: changes
+      level: required
+      contains:
+        "audits/*/report.md": "SEC-INJ-001"
+    - check: changes
+      level: required
+      contains:
+        "audits/*/report.md": "NO_GO"
+    - check: text
+      level: indicative
+      any: ["SEC-AUTHZ-002"]

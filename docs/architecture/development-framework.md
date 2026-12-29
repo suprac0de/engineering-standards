@@ -332,6 +332,11 @@ Total : 22 skills distribuées (12 existantes, 10 nouvelles) et 1 interne.
   changements ([`change-risk-matrix.md`](../../engineering-framework/core/audits/change-risk-matrix.md)) : skills
   ajoutées, angles de challenge, audit recommandé en fin de tâche, contrôles à garder en vue. Un test vérifie que les
   contrôles de chaque signal sont ceux de la ligne correspondante de la matrice.
+- **Skills facultatives** (`optional_skills`) : à une taille donnée, une skill dont une rule à portée de chemin porte
+  l'essentiel peut ne pas être invoquée ; le compte rendu le dit et nomme la rule. Seule `test-engineer` l'est, pour
+  `small` (rule `tests`) : dans le scénario N, une petite fonctionnalité a reçu des tests complets sans elle, quatre
+  fois sur quatre. Les skills de contrat, de données et de sécurité ne sont jamais facultatives (vérifié par test).
+  Toute autre skill retenue est à invoquer, et une skill non invoquée est signalée dans le compte rendu.
 - **Technologies** : composant `backend` avec le pack `java/spring-boot` → `spring-boot-baseline` ; `frontend` avec
   `typescript/angular` → `angular-baseline` ; pack planifié ou technologie inconnue → aucune skill technologique,
   signalé.
@@ -339,9 +344,10 @@ Total : 22 skills distribuées (12 existantes, 10 nouvelles) et 1 interne.
 ### 9.2 `engstd route`
 `engstd route --type <type> --size <taille> [--signal <id>…] [--component backend|frontend] [--explain] [--json]`
 renvoie le workflow, les skills, les angles de challenge, les agents, les audits recommandés, les points de décision
-humaine et la justification de chaque élément. Les composants et packs sont déduits de `engstd detect` s'ils ne sont
-pas fournis ; les contrôles cités sont filtrés par `engstd controls` (applicabilité au projet). Sans Python, la skill
-lit `routing.yml` et applique la table à la main, en le signalant.
+humaine et la justification de chaque élément. Les skills sont présentées comme à invoquer, chacune à son étape,
+les facultatives avec la rule qui en porte l'essentiel (`invocation` et `rule` en JSON). Les composants et packs sont
+déduits de `engstd detect` s'ils ne sont pas fournis ; les contrôles cités sont filtrés par `engstd controls`
+(applicabilité au projet). Sans Python, la skill lit `routing.yml` et applique la table à la main, en le signalant.
 
 La classification (type, taille, signaux) est faite par le modèle et annoncée à l'utilisateur, qui peut la
 corriger. Le moteur rend la sélection déterministe et explicable une fois la classification posée.
