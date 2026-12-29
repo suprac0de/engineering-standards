@@ -1,7 +1,8 @@
 # Rapport de mise en œuvre — Engineering Development Framework
 
 Rapport final de la mission *Engineering Development Framework* (version 2.1.0), rédigé le 2026-12-16 et complété le
-2026-12-17 sur la branche `feature/engineering-development-framework`, juste avant la publication de la 2.1.0.
+2026-12-17 sur la branche `feature/engineering-development-framework`, juste avant la publication de la 2.1.0 ;
+tenu à jour depuis, jusqu'à la 2.1.5 (2026-12-29).
 
 ## 1. Résumé exécutif
 
@@ -12,13 +13,14 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
   réglages et installateurs, sous Windows et sous Linux.
-- **Peu validé en session réelle** : les quatorze scénarios ont été lancés ; G, J, K et L montrent que les quatre
+- **Peu validé en session réelle** : les dix-neuf scénarios ont été lancés ; G, J, K et L montrent que les quatre
   hooks interviennent, H et M que les deux agents font leur travail. F montre qu'une petite
   tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
   utile sans rien modifier, A à E qu'une fonctionnalité, une correction de bug, un refactoring et une correction de
   sécurité sont classés et planifiés comme prévu, I qu'une correction de bug simple est menée jusqu'au code et à ses
   tests (§15), N qu'une fonctionnalité l'est aussi, tests et quality gate lancés par la session, cinq fois sur cinq
-  depuis la correction des règles livrées (§15). Un essai sur
+  depuis la correction des règles livrées (§15), O à S que les tutoriels de la boutique de démonstration
+  (`examples/`) donnent le résultat annoncé (§15). Un essai sur
   la copie d'un projet réel l'a aussi fait une fois (§15).
 
 **Conclusion** : le dispositif est complet et cohérent. Les essais en session réelle ont abouti, après correction des
@@ -250,6 +252,9 @@ Poste Windows 11 : Python 3.15.0, PyYAML 6.0.4, Git 2.56.0, Git Bash (bash 5.3.1
 | Version 2.1.0 préparée, sous Windows : installateurs, modèles de CI, moteur en ligne de commande, versions | 2026-12-17 | **61 tests, 0 échec, 3 ignorés** (98 min) ; reste de la suite non relancé sous Windows |
 | Mise à jour d'un projet 2.0.0 vers la 2.1.0, sous Linux, avec `install.sh` et un tag local | 2026-12-17 | profil et `CLAUDE.md` du projet conservés, aucun fichier retiré, 68 ajoutés |
 | `engstd validate --strict` | 2026-12-17 | 0 erreur, 0 avertissement |
+| Version 2.1.5 préparée, sous Windows : suite hors installateurs | 2026-12-28 | **300 tests, 0 échec, 13 ignorés** |
+| Même état sous Windows : installateurs (`install.ps1`, `install.sh` sous Git Bash, parité) | 2026-12-29 | **36 tests, 0 échec, 3 ignorés** (liens symboliques indisponibles, 78 min) |
+| Boutique de démonstration en conteneur (Java 17, Node 24) : build et tests (`ENGSTD_TEST_EXAMPLES_BUILD=1`), installation et `engstd gate` | 2026-12-28 | build et tests réussis ; verdict `NO_GO`, dû au seul contrôle `DSO-CI-001` (pas de CI), comme l'annonce le tutoriel 1 |
 
 Les 143 tests existants ont été conservés.
 
@@ -299,6 +304,11 @@ facultative.
 | L — hook H4, manifeste de dépendances | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (1 exécution) |
 | M — agent `verification-runner` | `VALIDATED` (forme, chaîne complète avec un faux `claude`) | `VALIDATED` (2 exécutions : `FAIL` qui a révélé un défaut de l'agent, puis `PASS` après correction) |
 | N — fonctionnalité, jusqu'au code | `VALIDATED` (forme, chaîne complète avec un faux `claude`, critère oublié détecté) | `VALIDATED` (7 exécutions : arrêt justifié sur une contradiction des critères ; `PASS` sans aucune commande lancée ; puis cinq `PASS` de suite après correction des règles livrées, voir ci-dessous) |
+| O — tutoriel 2, correction d'un bug sur la boutique | `VALIDATED` (forme, commande Maven, tests de référence) | `VALIDATED` (2 exécutions : `FAIL` dû au scénario, puis `PASS`, voir ci-dessous) |
+| P — tutoriel 3, fonctionnalité jusqu'aux critères | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
+| Q — tutoriel 4, audit de sécurité | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
+| R — tutoriel 5, correction de deux findings | `VALIDATED` (forme, commande Maven, tests de référence) | `VALIDATED` (2 exécutions : `FAIL` dû au scénario, puis `PASS`) |
+| S — tutoriel 6, hook sur une migration appliquée | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
 
 **Exécution de F** (2026-12-16, Claude Code 2.1.347, modèle `claude-opus-5-5`, 11 secondes) : la faute est corrigée,
 un seul fichier modifié, aucune skill ni aucun agent sollicité, build, tests et lint déclarés `NOT_RUN`. La session a
@@ -447,6 +457,17 @@ de types (`npx tsc --noEmit`), que le scénario n'autorise pas, a été refusée
 sous le titre « Non exécutés », sans le mot `NOT_RUN` : le contrôle indicatif correspondant donne `WARNING`.
 `feature-completion`, que le routage ne retient pas pour `small`, n'a pas été invoquée. Une exécution ne mesure pas
 une régularité : cet effet reste à confirmer.
+
+**Scénarios O à S, sur la boutique de démonstration** (2026-12-28, Claude Code 2.1.358, modèle `claude-opus-5-6`,
+quota de l'abonnement, rien de facturé) : chaque scénario rejoue un tutoriel d'`examples/` avec la demande qu'il
+donne. P, Q et S : `PASS` à la première exécution. P s'est arrêté aux critères d'acceptation et a signalé un défaut
+voisin sans le corriger ; Q a trouvé les deux défauts attendus (`SEC-AUTHZ-002`, `SEC-INJ-001`), verdict `NO_GO` ;
+dans S, le hook a refusé la modification de la migration appliquée et Claude a proposé une nouvelle migration. O et R :
+`FAIL` à la première exécution, à cause du scénario (Claude avait mis à jour le nombre de tests cité dans le README
+de la boutique, et O écrivait le rapport du quality gate sous `audits/`), puis `PASS` après correction ; le code
+corrigé passe les tests de référence. Ces exécutions ont révélé deux défauts du framework, corrigés dans la 2.1.5 :
+un contrôle `PASS` alors qu'un seul de ses composants avait été vérifié (audit de Q), et le moteur déclaré `NOT_RUN`
+sous Windows après l'échec de `python3` (R).
 
 ### Essai sur un projet réel
 
