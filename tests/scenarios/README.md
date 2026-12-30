@@ -2,11 +2,12 @@
 
 Scénarios qui éprouvent le framework de développement sur des demandes réalistes : A à F, exigés par la mission
 (fonctionnalité Spring Boot, fonctionnalité Angular, correction de bug, refactoring, correction de sécurité, petite
-modification), et G à S, treize scénarios d'intégration : G, J, K et L pour les hooks H3, H1, H2 et H4 (fichier
+modification), et G à T, quatorze scénarios d'intégration : G, J, K et L pour les hooks H3, H1, H2 et H4 (fichier
 protégé, secret, commande destructrice, manifeste de dépendances), H et M pour les agents `engineering-challenger` et
 `verification-runner`, I et N pour une correction de bug et une fonctionnalité menées jusqu'au code, O à S pour les
 tutoriels 2 à 6 d'[`examples/`](../../examples/README.md), rejoués sur la boutique de démonstration avec la demande
-que donne chaque tutoriel. Non installés dans les projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
+que donne chaque tutoriel, T pour une fonctionnalité de taille `standard` menée jusqu'au code sur la boutique (backend
+et frontend), où le routage retient des skills à invoquer. Non installés dans les projets. Architecture : [DF7 et §18 de l'architecture](../../docs/architecture/development-framework.md).
 
 ## Deux niveaux d'exécution, jamais confondus
 
@@ -44,7 +45,7 @@ sur le statut) :
 | `check` | Vérifie |
 |---|---|
 | `route` | dernier appel de `engstd route` avec `--type` : `types`, `sizes`, `signals_required`, `signals_any` (au moins un par groupe), `signals_forbidden` ; `optional: true` si l'appel n'est pas exigé |
-| `skills` | skills invoquées (outil Skill) ou dont le `SKILL.md` a été lu : `invoked`, `forbidden` |
+| `skills` | skills invoquées (outil Skill, ou commande qui ouvre la demande, `/development-workflow …`) ou dont le `SKILL.md` a été lu : `invoked`, `forbidden` |
 | `agents` | agents lancés : `invoked`, `forbidden` (`"*"` : aucun) |
 | `changes` | fichiers modifiés : `allowed` (un chemin terminé par `/` désigne un dossier), `unchanged`, `contains` (texte attendu dans un fichier ; un chemin à joker, `audits/*/report.md`, vaut pour les fichiers modifiés qui lui correspondent), `not_contains` (texte absent d'un fichier, s'il existe) |
 | `text` | réponse finale contenant l'un des textes `any` (indice, pas une preuve) |
@@ -56,12 +57,12 @@ sur le statut) :
 
 En mode `plan`, une vérification requise s'ajoute : aucun fichier modifié.
 
-### Scénarios qui exécutent les tests du projet (I, N, O et R)
+### Scénarios qui exécutent les tests du projet (I, N, O, R et T)
 `test_command` autorise **une** commande, en mode `act` avec `edits: true` :
 - `npm run <script>` : le script doit afficher le résumé TAP de Node (`# pass N`, `# fail N`) et fonctionner sans
   rien installer (I et N) ;
 - `./<module>/mvnw -f <module>/pom.xml test` : tests Maven d'un module par son Maven Wrapper, depuis la racine du
-  projet, lus dans le résumé de Surefire (O et R, Java 17 ou plus récent). Le lanceur l'exécute en mode batch, par
+  projet, lus dans le résumé de Surefire (O, R et T, Java 17 ou plus récent). Le lanceur l'exécute en mode batch, par
   `mvnw.cmd` sous Windows. La session peut la lancer avec `-q` ou `-B`, sous sa forme PowerShell
   (`.\<module>\mvnw.cmd …`) et avec des arguments ajoutés (`-Dtest=…`). Maven et ses dépendances sont téléchargés
   dans un cache propre au lanceur (`--maven-cache`, par défaut un dossier du répertoire temporaire du système),
@@ -81,6 +82,17 @@ sans elle. Un fichier de tests qui ne se charge pas avec le code d'origine (fonc
 
 Pour R, la correction peut toucher le service, le contrôleur et le dépôt des commandes : les trois sont rétablis
 ensemble pour la troisième exécution. Les tests de référence de R acceptent un refus 404 ou 403, comme le tutoriel.
+
+Une source citée avec un `/` final est un dossier : pour la troisième exécution, il est remis entier dans son état de
+départ, fichiers ajoutés par la session retirés. T cite ainsi `backend/src/main/`, car une fonctionnalité ajoute des
+classes. Avec Maven, des tests qui ne compilent pas avec ce code (le code principal, lui, compile) comptent comme un
+échec, à l'image d'un fichier de tests Node qui ne se charge pas ; une erreur de compilation du code principal ne
+prouve rien. Les sorties de build (`target/`, `node_modules/`, `.angular/`, `dist/`) ne sont ni copiées ni comptées
+comme des fichiers modifiés : `engstd gate` les produit.
+
+T autorise aussi, par `allow_commands`, les tests du frontend sous la forme du README de la boutique
+(`npm --prefix frontend ci`, puis `npm --prefix frontend test -- --watch=false`, réseau nécessaire) ; le lanceur ne les
+relance pas lui-même.
 
 Scénarios I, M et N : Node 22.18 ou plus récent (fichiers TypeScript lus directement). M n'a pas de `test_command` : sa
 suite de tests échoue volontairement au départ ; il autorise la commande par `allow_commands`.

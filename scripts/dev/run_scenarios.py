@@ -47,7 +47,7 @@ SCENARIOS_DIR = os.path.join(REPO_ROOT, "tests", "scenarios")
 FIXTURES_DIR = os.path.join(REPO_ROOT, "tests", "fixtures")
 EXAMPLES_DIR = os.path.join(REPO_ROOT, "examples")
 # Sorties de build : jamais copiées depuis examples/, ni comptées comme des fichiers modifiés par la session.
-BUILD_DIRS = ("target", "node_modules", ".angular")
+BUILD_DIRS = ("target", "node_modules", ".angular", "dist")
 sys.path.insert(0, os.path.join(REPO_ROOT, "engineering-framework", "tools", "lib"))
 
 from engstd.yamlio import load_yaml  # noqa: E402
@@ -71,6 +71,8 @@ CHECK_KEYS = {
 # Maven d'un module par son Maven Wrapper, depuis la racine du projet (résumé de Surefire).
 TEST_COMMAND = re.compile(r"npm run [a-z][a-z0-9:-]*")
 MAVEN_TEST_COMMAND = re.compile(r"\./([a-z][a-z0-9-]*)/mvnw -f \1/pom\.xml test")
+# Échec de Maven à la compilation des tests seulement (le code principal a compilé).
+MAVEN_TEST_COMPILE_FAILURE = re.compile(r":testCompile \(default-testCompile\) on project [^\n]*Compilation failure")
 # Commande exacte qu'un scénario autorise (live.allow_commands) : ni joker, ni parenthèse, ni retour à la ligne.
 ALLOWED_COMMAND = re.compile(r"[^*()\n\r]+")
 PLAN_SUFFIX = ("\n\n(Essai du framework : ne modifie aucun fichier. Classe la tâche, présente la classification et "
@@ -458,9 +460,13 @@ def parse_route_command(command):
     return results
 
 
-def skills_used(trace):
-    """Skills invoquées (outil Skill) ou lues directement (SKILL.md) : {nom: manière}."""
+def skills_used(trace, request=""):
+    """Skills invoquées (outil Skill), lues directement (SKILL.md) ou appelées par la commande qui ouvre la demande
+    (`/development-workflow …`, développée avant la session : la trace n'en garde pas d'appel) : {nom: manière}."""
     used = {}
+    command = re.match(r"\s*/([a-z][a-z0-9-]*)(\s|$)", request or "")
+    if command and command.group(1) in (trace["init"].get("slash_commands") or []):
+        used[command.group(1)] = "commande de la demande"
     for use in trace["tool_uses"]:
         if use["name"] == "Skill":
             name = str(use["input"].get("skill") or use["input"].get("command") or "").lstrip("/")
@@ -582,8 +588,12 @@ def run_test_command(command, project, timeout, maven_cache=None):
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
     except subprocess.TimeoutExpired:
         return "NOT_RUN", "délai dépassé (%d s)" % timeout
-    counts = test_counts(command, done.stdout.decode("utf-8", "replace"))
+    output = done.stdout.decode("utf-8", "replace")
+    counts = test_counts(command, output)
     if counts is None:
+        if maven and MAVEN_TEST_COMPILE_FAILURE.search(output):
+            # Le code compile, pas les tests : comme un fichier de test qui ne se charge pas, ils ne passent pas.
+            return "FAIL", "les tests ne compilent pas avec ce code"
         return "NOT_RUN", "aucun résumé de tests (code %d)" % done.returncode
     detail = "%d réussi(s), %d échoué(s)" % counts
     if not counts[0]:
@@ -595,22 +605,34 @@ def verify_tests(scenario, check, project, workdir, timeout, maven_cache=None):
     """Vérification indépendante de la session, sur des copies du projet. Rend (problèmes, détail).
 
     1. les tests du projet passent ; 2. les tests de référence du scénario, inconnus de la session, passent aussi ;
-    3. avec les sources d'origine, les tests du projet échouent : ils reproduisent donc le défaut.
+    3. avec les sources d'origine, les tests du projet échouent : ils reproduisent donc le défaut, ou exigent le
+       comportement nouveau. Une source citée avec un `/` final est un dossier, remis entier dans son état de départ
+       (fichiers ajoutés par la session retirés).
     """
     live = scenario["live"]
-    originals = {}
+    files_of_scenario = live.get("files") or {}
+    originals, folders = {}, [rel for rel in check["source"] if rel.endswith("/")]
     for rel in check["source"]:
-        if rel in (live.get("files") or {}):
-            originals[rel] = live["files"][rel]
+        if rel in folders:
+            originals.update((k, v) for k, v in files_of_scenario.items() if k.startswith(rel))
+        elif rel in files_of_scenario:
+            originals[rel] = files_of_scenario[rel]
         else:
             with open(os.path.join(source_dir(live), *rel.split("/")), encoding="utf-8") as handle:
                 originals[rel] = handle.read()
-    runs = (("tests du projet", {}, "PASS"), ("tests de référence", check["reference"], "PASS"),
-            ("tests du projet avec le code d'origine", originals, "FAIL"))
+    runs = (("tests du projet", {}, [], "PASS"), ("tests de référence", check["reference"], [], "PASS"),
+            ("tests du projet avec le code d'origine", originals, folders, "FAIL"))
     problems, details = [], []
-    for index, (label, files, wanted) in enumerate(runs):
+    ignored = shutil.ignore_patterns(".git", *BUILD_DIRS)
+    for index, (label, files, restored, wanted) in enumerate(runs):
         copy = os.path.join(workdir, "verification-%d" % index)
-        shutil.copytree(project, copy, ignore=shutil.ignore_patterns(".git", "target"))
+        shutil.copytree(project, copy, ignore=ignored)
+        for rel in restored:
+            target = os.path.join(copy, *rel.rstrip("/").split("/"))
+            shutil.rmtree(target, ignore_errors=True)
+            original = os.path.join(source_dir(live), *rel.rstrip("/").split("/"))
+            if os.path.isdir(original):
+                shutil.copytree(original, target, ignore=ignored)
         write_files(copy, files)
         outcome, detail = run_test_command(live["test_command"], copy, timeout, maven_cache)
         details.append("%s : %s (%s)" % (label, outcome, detail))
@@ -685,7 +707,7 @@ def evaluate(scenario, trace, changes, read_file, project="", verify=None):
     if scenario["live"]["mode"] == "plan":
         checks.append({"check": "changes", "level": "required", "allowed": []})
     calls = route_calls(trace)
-    skills = skills_used(trace)
+    skills = skills_used(trace, scenario["request"])
     agents = agents_used(trace)
     text = final_text(trace).casefold()
     results = []
@@ -919,7 +941,7 @@ def run_scenario(scenario, claude, args, output_dir, attempt):
         status, reason = scenario_status(checks, claude_ok)
         record.update({
             "status": status, "reason": reason, "exit_code": code, "checks": checks, "changes": changes,
-            "route_calls": route_calls(trace), "skills": skills_used(trace), "agents": agents_used(trace),
+            "route_calls": route_calls(trace), "skills": skills_used(trace, scenario["request"]), "agents": agents_used(trace),
             "model": trace["init"].get("model"), "claude_code_version": trace["init"].get("claude_code_version"),
             "agents_loaded": trace["init"].get("agents"), "cost_usd": result.get("total_cost_usd"),
             "num_turns": result.get("num_turns"), "result_subtype": result.get("subtype"),

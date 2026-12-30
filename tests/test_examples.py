@@ -79,6 +79,13 @@ class ExamplesStructureTest(unittest.TestCase):
         attributes = read(os.path.join(DEMO, ".gitattributes"))
         self.assertIn("backend/mvnw text eol=lf", attributes)
 
+    def test_line_endings_are_lf_in_every_working_copy(self):
+        # Sous Windows avec core.autocrlf=true, des copies en CRLF font échouer Prettier (check angular.format).
+        lines = read(os.path.join(DEMO, ".gitattributes")).splitlines()
+        self.assertIn("* text=auto eol=lf", lines)
+        self.assertIn("*.cmd text eol=crlf", lines)
+        self.assertLess(lines.index("* text=auto eol=lf"), lines.index("*.cmd text eol=crlf"))
+
     def test_no_build_output_is_versioned(self):
         for name in ("backend/target", "frontend/node_modules", "frontend/dist", "frontend/.angular"):
             self.assertFalse(os.path.exists(os.path.join(DEMO, *name.split("/"))), name)
