@@ -9,7 +9,20 @@ peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
 ## [Non publié]
 
+### Ajouts
+- **Mesure du déclenchement automatique des skills** (`scripts/dev/measure_skill_triggering.py`, corpus
+  `tests/triggering/cases.yml`, non installés dans les projets). Le corpus compte 31 demandes écrites sans commande
+  ni nom de skill : chaque skill distribuée est visée par au moins une demande, et quatre demandes n'en appellent
+  aucune. Chaque session réelle est en lecture seule et arrêtée dès la première skill sollicitée ; son choix est
+  comparé aux skills visées et aux choix acceptables. `tests/test_skill_triggering.py` vérifie que le corpus est
+  neutre et complet. Il vérifie aussi, avec un faux `claude`, la lecture de la trace et l'arrêt des sessions.
+  Mesure du 2026-12-30, trois exécutions par demande : 86 sur 93 pour la skill visée, 7 sur 93 pour un choix
+  acceptable (`development-workflow`), aucune autre skill, et aucune skill pour les questions et la modification
+  triviale.
+
 ### Modifications
+- **Lanceur de scénarios** : la reconnaissance d'une skill dans un appel d'outil est partagée avec la mesure du
+  déclenchement (`skill_of_use`), sans changement de comportement.
 - **Code de conduite** (`CODE_OF_CONDUCT.md`) : contact de signalement publié (bongouade@gmail.com).
 
 ## [2.1.6] — 2026-12-30

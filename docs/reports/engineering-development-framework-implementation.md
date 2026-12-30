@@ -23,6 +23,9 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
   (`examples/`) donnent le résultat annoncé, T qu'une fonctionnalité de taille `standard` est menée jusqu'au code,
   backend et frontend, avec les huit skills retenues par le routage invoquées, quatre fois sur quatre (§15). Un essai sur
   la copie d'un projet réel l'a aussi fait une fois (§15).
+- **Déclenchement automatique mesuré** : pour 31 demandes écrites sans commande ni nom de skill, trois exécutions
+  chacune, Claude Code a choisi 93 fois sur 93 la skill visée ou un choix acceptable, et aucune skill pour les
+  questions et la modification triviale (§15).
 
 **Conclusion** : le dispositif est complet et cohérent. Les essais en session réelle ont abouti, après correction des
 défauts qu'ils ont révélés, mais son efficacité dans la durée n'est pas démontrée. Restent un usage suivi sur des
@@ -92,7 +95,7 @@ avec les alternatives écartées : [architecture](../architecture/development-fr
 | `engineering-framework/technology-packs/*/*/development/` | guides Spring Boot et Angular |
 | `engineering-framework/integrations/claude-code/` | 2 scripts de hooks, `settings.fragment.json` |
 | `engineering-framework/tools/lib/engstd/` | `routing.py`, `claude_settings.py` |
-| `scripts/dev/` | `run_scenarios.py`, `framework_indicators.py` |
+| `scripts/dev/` | `run_scenarios.py`, `framework_indicators.py`, `measure_skill_triggering.py` (ajouté après la 2.1.6) |
 | `tests/` | 9 scénarios et leur `README.md`, 9 modules de tests |
 | `docs/` | architecture, état des lieux, étude, 7 guides d'utilisation, ce rapport |
 
@@ -115,7 +118,8 @@ avec les alternatives écartées : [architecture](../architecture/development-fr
 ## 6. Skills implémentées
 
 Les tests vérifient l'en-tête, la taille, les références et les listes de distribution. Ils ne mesurent ni le
-déclenchement automatique d'une skill, ni la qualité de ce qu'elle produit.
+déclenchement automatique d'une skill, ni la qualité de ce qu'elle produit. Le déclenchement est mesuré à part, en
+session réelle (§15, « Déclenchement automatique des skills »).
 
 | Skill | Implémentation | Tests | Session réelle |
 |---|---|---|---|
@@ -275,7 +279,7 @@ produire.
 
 | Indicateur | Présents et vérifiés | Session réelle |
 |---|---|---|
-| Skills distribuées | 22 / 22 | au moins 12 / 22 sollicitées (2026-12-29) |
+| Skills distribuées | 22 / 22 | 22 / 22 sollicitées (2026-12-30) : 20 choisies d'elles-mêmes, les deux skills technologiques par le routage (T) |
 | Workflows | 11 / 11 | — |
 | Comportements de hooks (H1 à H4 et lanceur) | 5 / 5 | 4 (H1 à H4) |
 | Agents | 2 / 2 | 2 / 2 |
@@ -504,6 +508,40 @@ propre code, puis l'a corrigé. Dans la troisième, la session a lancé le gate 
 rendu à sa fin : la trace porte deux résultats, et le lanceur ne gardait que les tours et refus du second ; corrigé
 (tours additionnés, refus cumulés). Trois exécutions ne mesurent pas une fréquence d'échec faible.
 
+### Déclenchement automatique des skills
+
+Mesure du 2026-12-30 avec `scripts/dev/measure_skill_triggering.py` (corpus et méthode :
+`tests/triggering/README.md`). Conditions :
+- Claude Code 2.1.358, modèle `claude-opus-5-6` ;
+- boutique de démonstration, framework installé ;
+- 31 demandes écrites sans commande ni nom de skill, trois exécutions chacune ;
+- session en lecture seule, arrêtée dès la première skill sollicitée ;
+- 93 sessions, 6 minutes 18 de sessions cumulées, quota de l'abonnement, rien de facturé.
+
+| Résultat | Exécutions |
+|---|---|
+| Skill visée | 86 / 93 |
+| Choix acceptable : `development-workflow`, qui route vers la skill visée | 7 / 93 |
+| Autre skill, ou aucune skill alors qu'une était visée | 0 / 93 |
+
+Résultats par type de demande :
+- **Tâches de développement** (bug, fonctionnalité, refactoring, correctif de sécurité, une demande en anglais) :
+  `development-workflow` 15 fois sur 15, au premier appel d'outil.
+- **Activités, challenge, revues et audits, correction d'un finding** : chacune des 18 skills visées a été choisie
+  directement, 3 fois sur 3. Seule exception : `database-engineer`, 2 fois sur 3, la troisième passant par
+  `development-workflow`.
+- **Questions et modification triviale** : aucune skill dans les 12 exécutions. Pour le changement d'un titre, la
+  session a tenté la modification directement, refusée par la lecture seule.
+- **`spring-boot-baseline` et `angular-baseline`** : jamais choisies en premier. Une demande d'implémentation passe
+  chaque fois par `development-workflow`, comme le prévoit le `CLAUDE.md` livré ; le routage les fait ensuite
+  invoquer (scénario T).
+
+Ce que la mesure ne dit pas :
+- le comportement avec d'autres formulations, un projet réel, ou les réglages et instructions personnelles de
+  l'utilisateur, non chargés ;
+- les skills sollicitées après la première, et la qualité de leur travail ;
+- une fréquence d'échec faible : trois exécutions par demande ne le permettent pas.
+
 ### Essai sur un projet réel
 
 Hors scénarios, la 2.1.0 a été installée le 2026-12-18 dans la copie d'un projet réel (Spring Boot et Angular). Une
@@ -542,13 +580,15 @@ que le parcours complet a fonctionné une fois, pas qu'il fonctionne en généra
 - **Personnalisation** : la table de routage n'a pas de surcharge par projet.
 - **Sources** : les guides des packs reflètent la documentation consultée le 2026-12-06.
 - **Isolation des scénarios** : les instructions personnelles de l'utilisateur peuvent influencer une exécution.
+- **Déclenchement** : mesuré sur un corpus de 31 demandes, trois fois chacune, avec une version de Claude Code et
+  un modèle ; une autre version, un autre modèle ou d'autres formulations peuvent donner un autre choix.
 
 ## 18. Éléments restant à développer
 
 | Élément | Statut |
 |---|---|
 | Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `VALIDATED` (scénario N, tâche `small` : cinq `PASS` sur cinq exécutions depuis la correction des règles livrées ; scénario T, tâche `standard`, backend et frontend : quatre exécutions conformes, dont la première après correction du lanceur, skills retenues toutes invoquées chaque fois, §15) |
-| Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
+| Mesure du déclenchement automatique des skills | `VALIDATED` (2026-12-30 : 93 exécutions sur 93 conformes, §15 ; corpus vérifié par les tests) |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
 
 ## 19. Recommandations pour la suite

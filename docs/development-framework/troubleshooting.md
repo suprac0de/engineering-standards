@@ -5,7 +5,7 @@
 | Symptôme | Cause probable | Solution |
 |---|---|---|
 | `/development-workflow` n'est pas proposé | version installée antérieure à 2.1, ou session ouverte avant l'installation | vérifier que le dossier `.claude/skills/development-workflow/` existe, puis ouvrir une nouvelle session |
-| Claude code directement, sans classer la tâche | le déclenchement automatique d'une skill n'est pas garanti | écrire `/development-workflow` au début de la demande |
+| Claude code directement, sans classer la tâche | le déclenchement automatique d'une skill n'est pas garanti (choisie dans toutes les exécutions mesurées, mais sur un corpus réduit : `tests/triggering/README.md`) | écrire `/development-workflow` au début de la demande |
 | Une skill retenue n'est pas invoquée | une rule chargée d'elle-même a paru suffire, ou le workflow n'a pas été lu | `engstd route` distingue les skills à invoquer des facultatives ; le compte rendu nomme celles qui ne l'ont pas été ; demander de l'invoquer (`/test-engineer`) |
 | Trop d'étapes pour une petite tâche | taille ou signal surestimé | corriger la classification (« c'est `small`, sans signal »), ou demander le changement directement |
 | La taille affichée dépasse celle demandée | le type ou un signal impose une taille minimale | voir la raison avec `--explain` ; retirer le signal s'il ne s'applique pas |

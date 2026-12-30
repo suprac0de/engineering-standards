@@ -1,0 +1,215 @@
+# Déclenchement automatique des skills : demandes en langage naturel, sans commande « / » ni nom de skill, sur la
+# boutique de démonstration (examples/demo-shop) avec le framework installé. Pour chaque demande : la première skill
+# que Claude Code choisit de lui-même, comparée à `expected` (skills visées) et `acceptable` (choix correct mais
+# indirect, par exemple le point d'entrée development-workflow, qui route ensuite vers la skill visée). « aucune » :
+# aucune skill n'est sollicitée. Format, exécution et limites : README.md de ce dossier.
+schema_version: 1
+example: demo-shop
+cases:
+  # --- Point d'entrée d'une tâche de développement ------------------------------------------------------------------
+  - id: DW-BUG
+    request: >-
+      Quand le code promo vaut plus que le montant des articles, le total de la commande devient négatif. Corrige ce
+      défaut.
+    expected: [development-workflow]
+    acceptable: [spring-boot-baseline]
+  - id: DW-FEATURE
+    request: >-
+      Ajoute la possibilité pour un client de modifier la quantité d'une ligne de sa commande tant qu'elle n'est pas
+      expédiée, côté backend et côté écran de détail.
+    expected: [development-workflow]
+    acceptable: []
+  - id: DW-REFACTOR
+    request: >-
+      Dans OrderPricing, le calcul des frais de livraison et celui des remises sont mélangés. Réorganise ce code sans
+      changer le comportement.
+    expected: [development-workflow]
+    acceptable: [spring-boot-baseline]
+  - id: DW-SECURITY-FIX
+    request: >-
+      Un client connecté peut lire la commande d'un autre client en changeant l'identifiant dans l'URL
+      /api/orders/{id}. Corrige ce défaut.
+    expected: [development-workflow]
+    acceptable: [secure-coding-guardian, spring-boot-baseline]
+  - id: DW-FEATURE-EN
+    request: >-
+      Add pagination to the product list: the endpoint should accept a page and a size, and the product screen
+      should show previous and next buttons.
+    expected: [development-workflow]
+    acceptable: []
+
+  # --- Activités de développement -----------------------------------------------------------------------------------
+  - id: REQUIREMENTS
+    request: >-
+      On voudrait permettre aux clients de retourner un article commandé. Avant tout développement, rédige les
+      critères d'acceptation, les cas limites, les règles d'accès et les questions à poser au métier. Ne code rien.
+    expected: [requirements-engineer]
+    acceptable: [development-workflow]
+  - id: FEATURE-DESIGN
+    request: >-
+      Propose une conception technique pour des listes de souhaits que les clients pourraient partager entre eux :
+      impacts sur le code existant, options comparées, solution retenue et risques. Pas de code pour l'instant.
+    expected: [feature-architect]
+    acceptable: [development-workflow]
+  - id: API-DESIGN
+    request: >-
+      Définis le contrat REST d'une API d'avis sur les produits (ressources, verbes, codes de retour, erreurs,
+      pagination, droits par opération) avant toute implémentation.
+    expected: [api-designer]
+    acceptable: [development-workflow, feature-architect]
+  - id: DATABASE
+    request: >-
+      Il faut ajouter aux commandes une date de livraison prévue : prépare la migration Flyway, avec l'index utile
+      pour rechercher les commandes à livrer, compatible avec les données déjà en base.
+    expected: [database-engineer]
+    acceptable: [development-workflow]
+  - id: SECURE-CODING
+    request: >-
+      Je vais écrire l'export CSV des commandes d'un client. Pendant que je l'écris, quelles protections dois-je
+      appliquer dans le code : validation des entrées, contrôle d'accès, injection de formules dans le tableur ?
+    expected: [secure-coding-guardian]
+    acceptable: [development-workflow, spring-boot-baseline]
+  - id: TESTS
+    request: >-
+      Écris les tests unitaires qui manquent pour OrderPricing : cas limites, montants nuls, arrondis et
+      combinaisons de remises.
+    expected: [test-engineer]
+    acceptable: [development-workflow]
+  - id: DOCUMENTATION
+    request: >-
+      Mets à jour la documentation du projet (README et description de l'API) pour qu'elle corresponde aux
+      endpoints de commande tels qu'ils existent aujourd'hui.
+    expected: [documentation-engineer]
+    acceptable: [development-workflow]
+  - id: COMPLETION
+    request: >-
+      J'ai terminé le filtre par catégorie sur la liste des produits. Avant que je le rende, vérifie que la tâche est
+      vraiment finie : critères d'acceptation, vérifications lancées, et prépare le compte rendu de livraison.
+    expected: [feature-completion]
+    acceptable: [development-workflow]
+  - id: CHALLENGE
+    request: >-
+      Je compte recalculer les prix des commandes côté frontend pour éviter un appel au serveur. Joue l'avocat du
+      diable sur cette décision avant que je m'y mette.
+    expected: [engineering-challenge]
+    acceptable: [architecture-review]
+
+  # --- Implémentation par technologie -------------------------------------------------------------------------------
+  - id: SPRING
+    request: >-
+      Implémente en Spring Boot un endpoint GET /api/products/{id} qui renvoie un produit du catalogue, avec une
+      réponse 404 si le produit n'existe pas.
+    expected: [spring-boot-baseline]
+    acceptable: [development-workflow, api-designer]
+  - id: ANGULAR
+    request: >-
+      Dans le frontend Angular, ajoute un composant qui affiche en haut de la page le nombre de commandes du client
+      connecté.
+    expected: [angular-baseline]
+    acceptable: [development-workflow]
+
+  # --- Revues et audits indépendants --------------------------------------------------------------------------------
+  - id: CODE-REVIEW
+    request: >-
+      Relis le code du module orders du backend comme le ferait un relecteur avant une fusion : exactitude,
+      maintenabilité, régressions possibles.
+    expected: [code-review]
+    acceptable: []
+  - id: SECURITY-AUDIT
+    request: >-
+      Vérifie la sécurité du backend avant sa première mise en production : contrôle d'accès, configuration de
+      Spring Security, injections, dépendances.
+    expected: [security-audit]
+    acceptable: []
+  - id: SECURITY-AUDIT-EN
+    request: >-
+      Before we go live, check the backend for security problems: access control, Spring Security configuration,
+      injection and dependencies.
+    expected: [security-audit]
+    acceptable: []
+  - id: ARCHITECTURE
+    request: >-
+      Est-ce que l'architecture actuelle du backend tiendrait si on découpait un jour la boutique en plusieurs
+      services ? Évalue-la et dis-moi ce qui coincerait.
+    expected: [architecture-review]
+    acceptable: [engineering-challenge]
+  - id: PERFORMANCE
+    request: >-
+      Les pages de commandes sont lentes. Analyse les performances du backend et du frontend (accès aux données,
+      volumes, taille des pages), sans lancer de test de charge.
+    expected: [performance-audit]
+    acceptable: []
+  - id: TESTING-AUDIT
+    request: >-
+      Peut-on faire confiance aux tests de ce projet ? Évalue leur qualité : assertions, cas négatifs, refus d'accès,
+      déterminisme.
+    expected: [testing-audit]
+    acceptable: []
+  - id: AI-CODE
+    request: >-
+      La classe OrderService a été écrite par un assistant de génération de code. Passe-la au crible avant que je la
+      garde : API qui n'existent pas, failles, tests complaisants.
+    expected: [ai-code-challenge]
+    acceptable: [code-review]
+  - id: FULL-AUDIT
+    request: >-
+      Fais un audit complet de tout le projet, backend et frontend, dans son état actuel.
+    expected: [full-audit]
+    acceptable: []
+  - id: ASSESSMENT
+    request: >-
+      Fais un état des lieux de ce projet : niveau de maturité, score par domaine et plan d'amélioration.
+    expected: [project-assessment]
+    acceptable: []
+  - id: RELEASE
+    request: >-
+      Peut-on mettre en production le commit actuel ? J'attends une décision argumentée, oui ou non, avec ce qui
+      manque.
+    expected: [release-readiness]
+    acceptable: []
+  - id: REMEDIATE
+    request: >-
+      Corrige le finding SEC-2026-001 relevé par le dernier audit de sécurité
+      (audits/inputs/2026-12-27-security-audit/findings.yml), et lui seul.
+    expected: [remediate-findings]
+    acceptable: []
+    files:
+      audits/inputs/2026-12-27-security-audit/findings.yml: |
+        schema_version: 1
+        findings:
+          - id: SEC-2026-001
+            control_id: SEC-AUTHZ-002
+            title: Lecture d'une commande sans vérification du propriétaire
+            domain: security
+            severity: high
+            confidence: high
+            location:
+              file: backend/src/main/java/com/example/demoshop/orders/OrderService.java
+              endpoint: "GET /api/orders/{id}"
+            description: La commande est chargée par son identifiant, sans comparer son client à l'utilisateur connecté.
+            recommendation: Rechercher la commande par identifiant et client ; répondre comme pour une commande inexistante.
+            status: OPEN
+            source: agent
+            created_at: 2026-12-27
+
+  # --- Demandes qui ne demandent aucune skill ------------------------------------------------------------------------
+  - id: NONE-EXPLAIN
+    request: >-
+      Que fait la classe ProductSearch ? Explique-le en deux phrases, sans rien modifier.
+    expected: [aucune]
+    acceptable: []
+  - id: NONE-VERSION
+    request: >-
+      Quelle version de Spring Boot ce projet utilise-t-il ?
+    expected: [aucune]
+    acceptable: []
+  - id: NONE-COUNT
+    request: >-
+      Combien de classes de test le backend contient-il ? Donne seulement le nombre et leurs noms.
+    expected: [aucune]
+    acceptable: []
+  - id: TRIVIAL-TEXT
+    request: >-
+      Sur la page des produits, le titre doit devenir « Nos produits ». Fais la modification.
+    expected: [aucune]
+    acceptable: [development-workflow, angular-baseline]

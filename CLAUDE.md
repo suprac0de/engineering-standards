@@ -72,7 +72,9 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
 - `scripts/` — installateurs, `legacy-checksums.txt` (empreintes de toutes les versions 1.x des fichiers installés,
   pour reconnaître un fichier personnalisé), `dev/generate_legacy_checksums.py`, `dev/run_scenarios.py` (scénarios
   en session réelle avec `claude -p` : rien n'est exécuté sans `--execute`, qui consomme du quota ou du crédit ;
-  demander avant de l'utiliser) et `dev/framework_indicators.py` (indicateurs du dispositif).
+  demander avant de l'utiliser), `dev/measure_skill_triggering.py` (déclenchement automatique des skills, corpus
+  `tests/triggering/cases.yml`, même règle : rien sans `--execute`, demander avant) et `dev/framework_indicators.py`
+  (indicateurs du dispositif).
 - `examples/` — boutique de démonstration `demo-shop/` (Spring Boot 4.2, Angular 22, profil rempli de valeurs
   fictives) et tutoriels `tutorials/` (00 à 06). Ses défauts sont **volontaires** : listés dans
   `tutorials/solutions.md`, jamais signalés dans le code (vérifié par `tests/test_examples.py`) ; ne pas les
@@ -81,7 +83,8 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
   Java 17 et Node.js requis).
 - `tests/` — `unittest`, fixtures sous `tests/fixtures/` (projets de démonstration), scénarios de développement sous
   `tests/scenarios/` (A à F de la mission, G à T d'intégration, dont O à S pour les tutoriels d'`examples/` et T pour
-  une fonctionnalité standard menée jusqu'au code ; format dans leur `README.md`).
+  une fonctionnalité standard menée jusqu'au code ; format dans leur `README.md`) ; demandes en langage naturel
+  sous `tests/triggering/` (une skill distribuée nouvelle exige une demande qui la vise).
 
 ## Principes à préserver
 - Un contrôle non exécuté est `NOT_RUN`, jamais `PASS` ; aucun chemin de code ne produit `PASS` sans preuve.

@@ -484,6 +484,7 @@ là où il existe (macOS, Linux, WSL2).
 | `engstd claude-settings` | fusion idempotente, conservation des autres clés, sauvegarde, JSON invalide refusé, `--remove` |
 | Installateurs | agents et rules installés, préservés s'ils sont modifiés, mis à jour, idempotence, parité bash et PowerShell |
 | Scénarios réels | `scripts/dev/run_scenarios.py` avec `claude -p` : facultatif, `NOT_VALIDATED` sans exécution |
+| Déclenchement des skills | corpus `tests/triggering/cases.yml` vérifié par `tests/test_skill_triggering.py` (demandes neutres, chaque skill visée) ; mesure facultative avec `scripts/dev/measure_skill_triggering.py` et `claude -p` |
 
 Les tests existants sont conservés ; la CI du dépôt (Linux, macOS, Windows) exécute les nouveaux tests.
 
