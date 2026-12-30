@@ -2,7 +2,7 @@
 
 Rapport final de la mission *Engineering Development Framework* (version 2.1.0), rédigé le 2026-12-16 et complété le
 2026-12-17 sur la branche `feature/engineering-development-framework`, juste avant la publication de la 2.1.0 ;
-tenu à jour depuis, jusqu'à la 2.1.5 (2026-12-29).
+tenu à jour depuis, jusqu'à la 2.1.6 (2026-12-30).
 
 ## 1. Résumé exécutif
 
