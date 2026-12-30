@@ -7,7 +7,9 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
-## [Non publié]
+## [2.1.7] — 2026-12-30
+
+Mesure du déclenchement automatique des skills ; contact de signalement du code de conduite.
 
 ### Ajouts
 - **Mesure du déclenchement automatique des skills** (`scripts/dev/measure_skill_triggering.py`, corpus
