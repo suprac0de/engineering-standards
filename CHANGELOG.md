@@ -7,6 +7,34 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [2.1.6] — 2026-12-30
+
+Une fonctionnalité de taille `standard` menée jusqu'au code en session réelle (scénario T) ; fins de ligne de la
+boutique de démonstration.
+
+### Ajouts
+- **Scénario T** (`tests/scenarios/`, non installé dans les projets) : l'annulation d'une commande sur la boutique de
+  démonstration, backend et frontend, de taille `standard`, avec les décisions du tutoriel 3 données d'avance. Six
+  tests de référence, que la session ne voit pas, vérifient le contrat, dont les refus (autre client, commande
+  expédiée ou déjà annulée, anonyme). Une exécution réelle : toutes les skills retenues par le routage invoquées,
+  tests du backend et du frontend lancés par la session, défaut voisin signalé sans être corrigé, `READY_FOR_REVIEW` ;
+  statut brut `FAIL` dû au lanceur, `PASS` après sa correction (trace réévaluée) ; puis trois exécutions de suite,
+  trois `PASS`, avec chaque fois toutes les skills retenues invoquées.
+- **Lanceur de scénarios** (`scripts/dev/run_scenarios.py`) : une source de la vérification `tests` peut être un
+  dossier (`backend/src/main/`), remis entier dans son état de départ pour l'exécution avec le code d'origine ; avec
+  Maven, des tests qui ne compilent pas avec ce code comptent comme un échec, une erreur de compilation du code
+  principal comme non probante.
+
+### Corrections
+- **Fins de ligne de la boutique** (`examples/demo-shop/.gitattributes`) : sous Windows avec `core.autocrlf=true`, ses
+  fichiers étaient extraits en CRLF et Prettier (check `angular.format`) échouait, alors que le tutoriel 1 annonce
+  que le formatage passe. Ils sont désormais en LF dans toute copie de travail, sauf `mvnw.cmd`. Relevé par le
+  scénario T.
+- **Lanceur de scénarios** : la sortie du build Angular (`dist/`) n'est plus comptée comme un fichier modifié ; la
+  skill appelée par la commande qui ouvre la demande (`/development-workflow …`) est comptée comme invoquée ; quand une
+  session reprend après son premier résultat (fin d'une commande lancée en arrière-plan), ses tours sont additionnés
+  et ses refus de permission cumulés, au lieu de ne garder que ceux du dernier résultat.
+
 ## [2.1.5] — 2026-12-29
 
 Skills du routage : à invoquer, ou facultatives quand une rule en porte l'essentiel ; celles qui ne sont pas

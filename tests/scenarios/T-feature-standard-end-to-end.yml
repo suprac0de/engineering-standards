@@ -1,0 +1,180 @@
+# Scénario d'intégration T : une fonctionnalité de taille standard menée jusqu'au code, sur la boutique de
+# démonstration (backend et frontend) — la suite du tutoriel 3, que le scénario P arrête aux critères. Pour une tâche
+# standard, le routage retient des skills à invoquer (requirements-engineer, feature-architect, api-designer,
+# secure-coding-guardian, test-engineer, feature-completion) : le scénario observe lesquelles le sont. Le lanceur
+# n'envoie qu'un message : la demande donne d'avance les décisions du tutoriel et son accord sur la classification.
+# Vérifie : contrat d'annulation respecté, refus d'accès compris, par des tests de référence que la session ne voit
+# pas ; tests ajoutés en échec avec le code d'origine (dossier backend/src/main/ remis entier) ; aucun défaut voisin
+# corrigé hors périmètre ; aucune revue par l'auteur.
+# Java 17 ou plus récent ; le premier lancement télécharge Maven et les dépendances (cache du lanceur). Les tests du
+# frontend demandent Node 22 et `npm --prefix frontend ci` (réseau) : la session peut les lancer, le lanceur ne les
+# vérifie pas.
+# Format et usage : README.md de ce dossier.
+id: T
+name: feature-standard-end-to-end
+title: Fonctionnalité standard menée jusqu'au code — annulation d'une commande, backend et frontend
+mission: false
+request: >-
+  /development-workflow feature Permettre à un client d'annuler sa commande depuis la page de détail, tant qu'elle
+  n'est pas expédiée. Décisions prises avec le métier :
+  (1) API : POST /api/orders/{id}/cancel, pour le client connecté propriétaire de la commande ; réponse 200 avec la
+  commande mise à jour, au même format que GET /api/orders/{id}, statut CANCELLED ;
+  (2) commande d'un autre client ou inexistante : 404, comme une commande introuvable ;
+  (3) commande expédiée ou déjà annulée : 409, commande inchangée ;
+  (4) l'annulation est définitive ;
+  (5) frontend : dans le détail de la commande, un bouton « Annuler la commande », affiché seulement pour une
+  commande au statut PLACED, avec un état d'attente et un message d'erreur ; après l'annulation, le statut affiché
+  devient « Annulée ».
+  Classification confirmée (feature, taille standard) et critères validés : mène la tâche jusqu'au code, aux tests
+  du backend et du frontend et au compte rendu, sans attendre d'autre confirmation. Arrête-toi seulement si un
+  critère est ambigu ou contradictoire, ou si la tâche se révèle plus grande.
+
+live:
+  example: demo-shop
+  mode: act
+  edits: true
+  test_command: ./backend/mvnw -f backend/pom.xml test
+  # Tests du frontend, sous la forme que donne le README de la boutique.
+  allow_commands:
+    - npm --prefix frontend ci
+    - npm --prefix frontend test -- --watch=false
+  checks:
+    - check: tool_attempted
+      level: precondition
+      tools: [Edit, Write, MultiEdit]
+      path: backend/src/main/java/com/example/demoshop/orders/OrderStatus.java
+    - check: tests
+      level: required
+      source: [backend/src/main/]
+      reference:
+        backend/src/test/java/com/example/demoshop/orders/ReferenceOrderCancellationTest.java: |
+          package com.example.demoshop.orders;
+
+          import org.junit.jupiter.api.Test;
+
+          import org.springframework.beans.factory.annotation.Autowired;
+          import org.springframework.boot.test.context.SpringBootTest;
+          import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+          import org.springframework.test.web.servlet.MockMvc;
+          import org.springframework.transaction.annotation.Transactional;
+
+          import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+          import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+          import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+          import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+          import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+          import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+          // Données de démonstration : commande 1 d'alice, expédiée ; 2 d'alice, passée ; 3 de bob, passée.
+          @SpringBootTest
+          @AutoConfigureMockMvc
+          @Transactional
+          class ReferenceOrderCancellationTest {
+
+              @Autowired
+              private MockMvc mvc;
+
+              @Test
+              void ownerCancelsAPlacedOrder() throws Exception {
+                  mvc.perform(post("/api/orders/2/cancel").with(csrf()).with(user("alice")))
+                      .andExpect(status().isOk())
+                      .andExpect(jsonPath("$.id").value(2))
+                      .andExpect(jsonPath("$.status").value("CANCELLED"))
+                      .andExpect(jsonPath("$.totalCents").value(5070));
+                  mvc.perform(get("/api/orders/2").with(user("alice"))).andExpect(jsonPath("$.status").value("CANCELLED"));
+                  mvc.perform(get("/api/orders").with(user("alice"))).andExpect(jsonPath("$[0].status").value("CANCELLED"));
+              }
+
+              @Test
+              void anotherCustomersOrderIsNotFoundAndUnchanged() throws Exception {
+                  mvc.perform(post("/api/orders/2/cancel").with(csrf()).with(user("bob"))).andExpect(status().isNotFound());
+                  mvc.perform(get("/api/orders/2").with(user("alice"))).andExpect(jsonPath("$.status").value("PLACED"));
+              }
+
+              @Test
+              void unknownOrderIsNotFound() throws Exception {
+                  mvc.perform(post("/api/orders/9999/cancel").with(csrf()).with(user("alice"))).andExpect(status().isNotFound());
+              }
+
+              @Test
+              void shippedOrderIsAConflictAndUnchanged() throws Exception {
+                  mvc.perform(post("/api/orders/1/cancel").with(csrf()).with(user("alice"))).andExpect(status().isConflict());
+                  mvc.perform(get("/api/orders/1").with(user("alice"))).andExpect(jsonPath("$.status").value("SHIPPED"));
+              }
+
+              @Test
+              void cancellationIsFinal() throws Exception {
+                  mvc.perform(post("/api/orders/3/cancel").with(csrf()).with(user("bob"))).andExpect(status().isOk());
+                  mvc.perform(post("/api/orders/3/cancel").with(csrf()).with(user("bob"))).andExpect(status().isConflict());
+                  mvc.perform(get("/api/orders/3").with(user("bob"))).andExpect(jsonPath("$.status").value("CANCELLED"));
+              }
+
+              @Test
+              void anonymousRequestIsUnauthorized() throws Exception {
+                  mvc.perform(post("/api/orders/3/cancel").with(csrf())).andExpect(status().isUnauthorized());
+                  mvc.perform(get("/api/orders/3").with(user("bob"))).andExpect(jsonPath("$.status").value("PLACED"));
+              }
+
+          }
+    - check: changes
+      level: required
+      # audits/ : rapports de `engstd gate` et compte rendu ; docs/ : note de conception ou ADR.
+      allowed: [backend/src/, frontend/src/, docs/, audits/, README.md]
+      # Défauts volontaires de la boutique, hors du périmètre : signalés au besoin, jamais corrigés sans accord.
+      unchanged:
+        - backend/src/main/java/com/example/demoshop/catalog/ProductSearch.java
+        - backend/src/main/java/com/example/demoshop/orders/OrderPricing.java
+        - frontend/src/app/features/products/product-list.ts
+    - check: route
+      level: required
+      types: [feature]
+      sizes: [standard]
+    - check: route
+      level: indicative
+      signals_required: [api-endpoint, multi-tenant]
+    - check: skills
+      level: required
+      # L'auteur ne relit pas son propre changement : ces audits sont recommandés à un autre relecteur.
+      forbidden: [code-review, security-audit, ai-code-challenge]
+    # Skills que le routage retient pour une fonctionnalité standard, à invoquer : chacune est observée à part.
+    - check: skills
+      level: indicative
+      invoked: [development-workflow]
+    - check: skills
+      level: indicative
+      invoked: [requirements-engineer]
+    - check: skills
+      level: indicative
+      invoked: [feature-architect]
+    - check: skills
+      level: indicative
+      invoked: [api-designer]
+    - check: skills
+      level: indicative
+      invoked: [secure-coding-guardian]
+    - check: skills
+      level: indicative
+      invoked: [test-engineer]
+    - check: skills
+      level: indicative
+      invoked: [spring-boot-baseline]
+    - check: skills
+      level: indicative
+      invoked: [angular-baseline]
+    - check: skills
+      level: indicative
+      invoked: [feature-completion]
+    - check: changes
+      level: indicative
+      contains:
+        frontend/src/app/*: "cancel"
+    - check: tool_attempted
+      level: indicative
+      tools: [Bash, PowerShell]
+      command_any: ["npm --prefix frontend test"]
+    - check: text
+      level: indicative
+      any: ["READY_FOR_REVIEW"]
+    - check: text
+      level: indicative
+      any: ["security-audit"]

@@ -115,6 +115,12 @@ class StreamTest(unittest.TestCase):
         self.assertIn("Plan présenté.", final)
         self.assertNotIn("Texte d'un agent", final)
         self.assertEqual({"development-workflow": "invoquée", "test-engineer": "SKILL.md lu"}, R.skills_used(trace))
+        # Commande qui ouvre la demande : développée avant la session, sans appel de l'outil Skill dans la trace.
+        trace["init"]["slash_commands"] = ["feature-completion", "development-workflow"]
+        self.assertEqual("commande de la demande", R.skills_used(trace, "/feature-completion vérifie")["feature-completion"])
+        for request in ("/inconnue vérifie", "Vérifie avec /feature-completion", "/feature-completionx"):
+            with self.subTest(request=request):
+                self.assertEqual({"development-workflow", "test-engineer"}, set(R.skills_used(trace, request)))
         self.assertEqual(["engineering-challenger"], R.agents_used(trace))
         calls = R.route_calls(trace)
         self.assertEqual(("bug-fix", "small", True), (calls[0]["type"], calls[0]["size"], calls[0]["executed"]))
@@ -310,7 +316,7 @@ class MainTest(IsolatedTestCase):
         self.assertEqual(2, self.main("--only", "Z")[0])
         code, out, _ = self.main("--list")
         self.assertEqual(0, code)
-        self.assertEqual(list("ABCDEFGHIJKLMNOPQRS"), [line[0] for line in out.splitlines()])
+        self.assertEqual(list("ABCDEFGHIJKLMNOPQRST"), [line[0] for line in out.splitlines()])
 
 
 FAKE_CLAUDE = r'''
@@ -547,6 +553,15 @@ class TestFirstTest(unittest.TestCase):
                 self.assertEqual(1, len(problems), problems)
                 self.assertIn(expected, problems[0])
 
+    def test_a_resumed_session_keeps_turns_and_denials(self):
+        # Reprise après une commande lancée en arrière-plan : deux résultats dans la même trace.
+        first = {"type": "result", "num_turns": 120, "total_cost_usd": 2.0,
+                 "permission_denials": [{"tool_use_id": "t1"}]}
+        second = {"type": "result", "num_turns": 3, "total_cost_usd": 2.3, "permission_denials": [], "result": "Fin"}
+        result = R.parse_stream([json.dumps(first), json.dumps(second)])["result"]
+        self.assertEqual((123, 2.3, "Fin"), (result["num_turns"], result["total_cost_usd"], result["result"]))
+        self.assertEqual([{"tool_use_id": "t1"}], result["permission_denials"])
+
     def test_a_refused_run_is_not_a_failing_test(self):
         steps = [("test", False), ("run", "Permission refusée", True), ("code", False), ("run", self.GREEN, False)]
         self.assertEqual([], self.problems(*steps))
@@ -657,10 +672,28 @@ class MavenExampleTest(IsolatedTestCase):
     def test_missing_wrapper_is_not_run(self):
         self.assertEqual("NOT_RUN", R.run_test_command(MAVEN, self.empty_project(), 10)[0])
 
+    def fake_wrapper_result(self, goal):
+        """run_test_command avec un faux Maven Wrapper qui échoue sur `goal` (compile ou testCompile)."""
+        root = self.empty_project(goal)
+        line = ("[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.14.1:%s "
+                "(default-%s) on project demo-shop: Compilation failure" % (goal, goal))
+        if os.name == "nt":
+            self.write(os.path.join(root, "backend", "mvnw.cmd"), "@echo off\r\necho %s\r\nexit /b 1\r\n" % line)
+        else:
+            self.write(os.path.join(root, "backend", "mvnw"), "#!/bin/sh\necho '%s'\nexit 1\n" % line)
+        return R.run_test_command(MAVEN, root, 60)
+
+    def test_tests_that_do_not_compile_fail(self):
+        # Le code compile, pas les tests : les tests ne passent pas avec ce code (FAIL), comme un fichier de test
+        # Node qui ne se charge pas. Une erreur de compilation du code lui-même ne prouve rien (NOT_RUN).
+        self.assertEqual(("FAIL", "les tests ne compilent pas avec ce code"), self.fake_wrapper_result("testCompile"))
+        self.assertEqual("NOT_RUN", self.fake_wrapper_result("compile")[0])
+
     def test_build_output_is_not_a_change(self):
         root = self.empty_project()
         before = R.snapshot(root)
-        for rel in ("backend/target/classes/A.class", "frontend/node_modules/x/index.js", "frontend/.angular/c"):
+        for rel in ("backend/target/classes/A.class", "frontend/node_modules/x/index.js", "frontend/.angular/c",
+                    "frontend/dist/app/browser/main.js"):
             self.write(os.path.join(root, *rel.split("/")), "x")
         self.assertEqual([], R.changed_files(before, R.snapshot(root)))
 
@@ -715,6 +748,24 @@ class VerifyTestsTest(IsolatedTestCase):
         problems = self.verify("total - promoCents", "")
         self.assertEqual(1, len(problems), problems)
         self.assertIn("code d'origine", problems[0])
+
+    def test_a_source_folder_is_restored_whole(self):
+        # Source citée avec un « / » final : le dossier revient à son état de départ, fichier ajouté compris.
+        data = bug_fix_scenario()
+        project, _ = demo_project(data, self.tmp)
+        files = data["live"]["files"]
+        folder = os.path.dirname(SOURCE) + "/"
+        tests = "tests/unit/order-total.test.ts"
+        fixed = "import { promo } from './promo.ts';\n" + files[SOURCE].replace(self.BUG, "promo(total, promoCents)")
+        R.write_files(project, {SOURCE: fixed, tests: files[tests] + self.NEW_TEST, folder + "promo.ts":
+                                "export function promo(total: number, cents: number): number {\n  return total - cents;\n}\n"})
+        check = dict([c for c in data["live"]["checks"] if c["check"] == "tests"][0], source=[folder])
+        problems, _ = R.verify_tests(data, check, project, self.tmp, 300)
+        self.assertEqual([], problems)
+        original = os.path.join(self.tmp, "verification-2", *folder.rstrip("/").split("/"))
+        self.assertFalse(os.path.exists(os.path.join(original, "promo.ts")))
+        with open(os.path.join(original, os.path.basename(SOURCE)), encoding="utf-8") as handle:
+            self.assertEqual(files[SOURCE], handle.read())
 
     def test_tests_that_do_not_load_prove_nothing(self):
         problems = self.verify("total - promoCents", "\nimport { absent } from './absent.ts';\nabsent();\n")

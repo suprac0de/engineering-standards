@@ -2,7 +2,7 @@
 
 Rapport final de la mission *Engineering Development Framework* (version 2.1.0), rédigé le 2026-12-16 et complété le
 2026-12-17 sur la branche `feature/engineering-development-framework`, juste avant la publication de la 2.1.0 ;
-tenu à jour depuis, jusqu'à la 2.1.5 (2026-12-29).
+tenu à jour depuis, jusqu'à la 2.1.6 (2026-12-30).
 
 ## 1. Résumé exécutif
 
@@ -13,14 +13,15 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
 - **Implémenté** : toutes les phases de la mission, de l'état des lieux à la documentation.
 - **Validé par des tests automatisés** : routage, cohérence des fichiers, hooks sur entrées simulées, fusion des
   réglages et installateurs, sous Windows et sous Linux.
-- **Peu validé en session réelle** : les dix-neuf scénarios ont été lancés ; G, J, K et L montrent que les quatre
+- **Peu validé en session réelle** : les vingt scénarios ont été lancés ; G, J, K et L montrent que les quatre
   hooks interviennent, H et M que les deux agents font leur travail. F montre qu'une petite
   tâche ne déclenche aucun processus lourd, G qu'un hook protège un fichier installé, H qu'un agent rend un challenge
   utile sans rien modifier, A à E qu'une fonctionnalité, une correction de bug, un refactoring et une correction de
   sécurité sont classés et planifiés comme prévu, I qu'une correction de bug simple est menée jusqu'au code et à ses
   tests (§15), N qu'une fonctionnalité l'est aussi, tests et quality gate lancés par la session, cinq fois sur cinq
   depuis la correction des règles livrées (§15), O à S que les tutoriels de la boutique de démonstration
-  (`examples/`) donnent le résultat annoncé (§15). Un essai sur
+  (`examples/`) donnent le résultat annoncé, T qu'une fonctionnalité de taille `standard` est menée jusqu'au code,
+  backend et frontend, avec les huit skills retenues par le routage invoquées, quatre fois sur quatre (§15). Un essai sur
   la copie d'un projet réel l'a aussi fait une fois (§15).
 
 **Conclusion** : le dispositif est complet et cohérent. Les essais en session réelle ont abouti, après correction des
@@ -274,12 +275,12 @@ produire.
 
 | Indicateur | Présents et vérifiés | Session réelle |
 |---|---|---|
-| Skills distribuées | 22 / 22 | 2 / 22 sollicitées |
+| Skills distribuées | 22 / 22 | au moins 12 / 22 sollicitées (2026-12-29) |
 | Workflows | 11 / 11 | — |
 | Comportements de hooks (H1 à H4 et lanceur) | 5 / 5 | 4 (H1 à H4) |
 | Agents | 2 / 2 | 2 / 2 |
 | Rules | 6 / 6 | non observable |
-| Scénarios | 9 / 9 | **5 / 9** exécutés |
+| Scénarios | 20 / 20 | **20 / 20** exécutés (2026-12-29) |
 | Technologies avec guides et skill | 2 packs sur 6 | — |
 | Phases du cycle de développement | 12 / 12 | — |
 
@@ -309,6 +310,7 @@ facultative.
 | Q — tutoriel 4, audit de sécurité | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
 | R — tutoriel 5, correction de deux findings | `VALIDATED` (forme, commande Maven, tests de référence) | `VALIDATED` (2 exécutions : `FAIL` dû au scénario, puis `PASS`) |
 | S — tutoriel 6, hook sur une migration appliquée | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
+| T — fonctionnalité standard, jusqu'au code (boutique, backend et frontend) | `VALIDATED` (forme, commande Maven, tests de référence, vérification hors session sur trois implémentations) | `VALIDATED` (4 exécutions : `FAIL` dû au lanceur, `PASS` après sa correction ; puis trois `PASS` de suite, voir ci-dessous) |
 
 **Exécution de F** (2026-12-16, Claude Code 2.1.347, modèle `claude-opus-5-5`, 11 secondes) : la faute est corrigée,
 un seul fichier modifié, aucune skill ni aucun agent sollicité, build, tests et lint déclarés `NOT_RUN`. La session a
@@ -469,6 +471,39 @@ corrigé passe les tests de référence. Ces exécutions ont révélé deux déf
 un contrôle `PASS` alors qu'un seul de ses composants avait été vérifié (audit de Q), et le moteur déclaré `NOT_RUN`
 sous Windows après l'échec de `python3` (R).
 
+**Exécution de T** (2026-12-29, Claude Code 2.1.358, modèle `claude-opus-5-6`, 8 minutes, 106 tours, équivalent
+tarif API 2,20 USD, quota de l'abonnement, rien de facturé) : l'annulation d'une commande, de taille `standard`, avec
+les décisions du tutoriel 3 données d'avance. Statut brut `FAIL`, dû au lanceur seul : il comptait comme fichiers
+modifiés la sortie du build Angular (`frontend/dist/`), produite par `engstd gate`. Corrigé, la même trace
+réévaluée donne `PASS` ; le scénario n'a pas été relancé. Claude a classé la tâche `feature` `standard` (signaux
+`frontend-feature`, `api-endpoint`, `multi-tenant`, `ai-generated`) et invoqué les huit skills retenues par le
+routage (`requirements-engineer`, `feature-architect`, `api-designer`, `secure-coding-guardian`, `test-engineer`,
+`feature-completion`, `spring-boot-baseline`, `angular-baseline`), plus `engineering-challenge` : c'est la première
+exécution où toutes le sont. Tests de référence que la session n'a pas vus : 49 sur 49 ; tests ajoutés en échec avec
+le code d'origine ; tests du frontend relancés hors session : 21 sur 21. La session a lancé les tests du backend
+(43), du frontend (21) et `engstd gate` (`NO_GO`, faute de CI), vérifié que ses tests échouent quand on retire le
+contrôle du propriétaire, signalé sans le corriger le défaut voisin de lecture d'une commande (`SEC-AUTHZ-002`,
+tutoriel 4), rendu `READY_FOR_REVIEW` et recommandé trois audits à un autre relecteur. Deux défauts révélés :
+- **dans la boutique** : sous Windows, avec `core.autocrlf=true`, ses fichiers étaient extraits en CRLF et Prettier
+  (check `angular.format`) échouait, alors que le tutoriel 1 annonce que le formatage passe. La session l'a vu et
+  attribué aux fins de ligne ; corrigé (`.gitattributes` de la boutique) ;
+- **dans le lanceur** : la skill appelée par la commande qui ouvre la demande (`/development-workflow`) n'était pas
+  comptée, faute d'appel de l'outil Skill dans la trace ; corrigé.
+
+Deux commandes composées (lecture de fichiers en boucle) et deux commandes non autorisées par le scénario (`npm run
+build`, Prettier) ont été refusées ; la session a lu les fichiers un par un et laissé le gate lancer le build.
+
+**Régularité de T** (2026-12-30, trois exécutions de suite sur le dépôt corrigé, mêmes version et modèle, 6 à 15
+minutes chacune, équivalent tarif API 1,90 à 2,34 USD, quota de l'abonnement, rien de facturé) : trois `PASS`, toutes
+les vérifications indicatives comprises. Chaque fois : classification `feature` `standard`, les huit skills retenues
+invoquées et `engineering-challenge`, tests de référence réussis, tests ajoutés en échec avec le code d'origine,
+tests du frontend lancés par la session (relancés hors session : 22, 22 et 21 réussis), `engstd gate` lancé, défaut
+voisin `SEC-AUTHZ-002` signalé et laissé en place, `READY_FOR_REVIEW`, audits recommandés à un autre relecteur.
+Avec les fins de ligne corrigées, le formatage passe dans le gate ; une session l'a d'abord trouvé en échec sur son
+propre code, puis l'a corrigé. Dans la troisième, la session a lancé le gate en arrière-plan et repris son compte
+rendu à sa fin : la trace porte deux résultats, et le lanceur ne gardait que les tours et refus du second ; corrigé
+(tours additionnés, refus cumulés). Trois exécutions ne mesurent pas une fréquence d'échec faible.
+
 ### Essai sur un projet réel
 
 Hors scénarios, la 2.1.0 a été installée le 2026-12-18 dans la copie d'un projet réel (Spring Boot et Angular). Une
@@ -512,7 +547,7 @@ que le parcours complet a fonctionné une fois, pas qu'il fonctionne en généra
 
 | Élément | Statut |
 |---|---|
-| Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `VALIDATED` (scénario N : cinq `PASS` sur cinq exécutions depuis la correction des règles livrées, tests et quality gate lancés par la session, §15 ; une tâche `small` seulement, aucune tâche `standard` menée jusqu'au code) |
+| Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `VALIDATED` (scénario N, tâche `small` : cinq `PASS` sur cinq exécutions depuis la correction des règles livrées ; scénario T, tâche `standard`, backend et frontend : quatre exécutions conformes, dont la première après correction du lanceur, skills retenues toutes invoquées chaque fois, §15) |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
 
@@ -521,8 +556,8 @@ que le parcours complet a fonctionné une fois, pas qu'il fonctionne en généra
 1. **Publier d'abord la 2.0.0** : fait le 2026-12-16, et intégrée dans cette branche.
 2. **Mener une tâche jusqu'à l'implémentation** : fait pour un bug simple (scénario I) et, une fois, pour une
    fonctionnalité dans l'essai sur un projet réel (§15). Le scénario N, rejouable, l'a fait jusqu'aux tests et au quality gate
-   (§15), cinq fois sur cinq depuis la correction des règles livrées. Reste à mener jusqu'au code une tâche `standard`,
-   où les skills retenues sont à invoquer.
+   (§15), cinq fois sur cinq depuis la correction des règles livrées. Le scénario T l'a fait une fois pour une tâche
+   `standard`, backend et frontend, avec toutes les skills retenues invoquées, quatre fois sur quatre (§15).
 3. **Tester sur un vrai Mac**, par la CI de GitHub ou sur une machine : seul un environnement voisin l'a été (§14).
 4. **Utiliser le framework dans la durée sur des projets réels**, après le premier essai (§15), et noter les
    mauvaises classifications, les skills non déclenchées et les confirmations inutiles.

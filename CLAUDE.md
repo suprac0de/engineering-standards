@@ -80,8 +80,8 @@ les skills citent depuis la racine du projet cible (`engineering-framework/core/
   solutions ; `ENGSTD_TEST_EXAMPLES_BUILD=1` exécute en plus les tests et le build de la boutique (plusieurs minutes,
   Java 17 et Node.js requis).
 - `tests/` — `unittest`, fixtures sous `tests/fixtures/` (projets de démonstration), scénarios de développement sous
-  `tests/scenarios/` (A à F de la mission, G à S d'intégration, dont O à S pour les tutoriels d'`examples/` ; format
-  dans leur `README.md`).
+  `tests/scenarios/` (A à F de la mission, G à T d'intégration, dont O à S pour les tutoriels d'`examples/` et T pour
+  une fonctionnalité standard menée jusqu'au code ; format dans leur `README.md`).
 
 ## Principes à préserver
 - Un contrôle non exécuté est `NOT_RUN`, jamais `PASS` ; aucun chemin de code ne produit `PASS` sans preuve.

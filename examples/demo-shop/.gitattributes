@@ -1,3 +1,6 @@
-# Le script du Maven Wrapper garde des fins de ligne LF (bash), le script Windows des fins de ligne CRLF.
+# Fins de ligne LF dans toute copie de travail, y compris sous Windows avec core.autocrlf=true : Prettier (check
+# angular.format du quality gate) et le script bash du Maven Wrapper les exigent. Seul le script Windows du Maven
+# Wrapper garde des fins de ligne CRLF.
+* text=auto eol=lf
 backend/mvnw text eol=lf
 *.cmd text eol=crlf
