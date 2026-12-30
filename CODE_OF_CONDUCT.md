@@ -15,8 +15,9 @@ attaques personnelles ; la publication d'informations privées d'autrui sans son
 
 ## Signalement
 
-Aucun contact dédié n'est encore publié ; il sera ajouté ici. D'ici là, un contenu inacceptable publié sur GitHub peut
-être signalé à GitHub avec la commande « Report content » du commentaire concerné.
+Un comportement contraire à ce code se signale par courriel aux mainteneurs : **bongouade@gmail.com**. Un contenu
+inacceptable publié sur GitHub peut aussi être signalé à GitHub avec la commande « Report content » du commentaire
+concerné. Une vulnérabilité ne se signale pas ici : voir [`SECURITY.md`](SECURITY.md).
 
 Les signalements reçus par les mainteneurs sont traités avec discrétion ; les mesures possibles vont du rappel à
 l'exclusion du projet, selon les lignes directrices du Contributor Covenant.

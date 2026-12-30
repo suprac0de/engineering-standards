@@ -7,6 +7,11 @@ Toutes les évolutions notables du framework sont consignées ici. Format inspir
 Pour chaque version : ajouts, modifications, corrections, retraits, et si besoin « Effet sur les verdicts » (ce qui
 peut changer le résultat d'un projet qui met à jour) et « Migration ».
 
+## [Non publié]
+
+### Modifications
+- **Code de conduite** (`CODE_OF_CONDUCT.md`) : contact de signalement publié (bongouade@gmail.com).
+
 ## [2.1.6] — 2026-12-30
 
 Une fonctionnalité de taille `standard` menée jusqu'au code en session réelle (scénario T) ; fins de ligne de la
