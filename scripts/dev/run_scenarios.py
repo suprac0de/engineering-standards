@@ -360,6 +360,13 @@ def parse_stream(lines):
         elif kind == "system" and "hook" in subtype:
             trace["hook_events"].append(event)
         elif kind == "result":
+            # Une session peut reprendre après son premier résultat (notification d'une commande lancée en
+            # arrière-plan) : tours additionnés et refus cumulés ; le coût, lui, est déjà un total.
+            previous = trace["result"]
+            if previous:
+                event = dict(event, num_turns=(previous.get("num_turns") or 0) + (event.get("num_turns") or 0),
+                             permission_denials=(previous.get("permission_denials") or [])
+                             + (event.get("permission_denials") or []))
             trace["result"] = event
         elif kind in ("assistant", "user"):
             message = event.get("message") or {}

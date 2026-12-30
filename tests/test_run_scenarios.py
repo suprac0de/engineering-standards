@@ -553,6 +553,15 @@ class TestFirstTest(unittest.TestCase):
                 self.assertEqual(1, len(problems), problems)
                 self.assertIn(expected, problems[0])
 
+    def test_a_resumed_session_keeps_turns_and_denials(self):
+        # Reprise après une commande lancée en arrière-plan : deux résultats dans la même trace.
+        first = {"type": "result", "num_turns": 120, "total_cost_usd": 2.0,
+                 "permission_denials": [{"tool_use_id": "t1"}]}
+        second = {"type": "result", "num_turns": 3, "total_cost_usd": 2.3, "permission_denials": [], "result": "Fin"}
+        result = R.parse_stream([json.dumps(first), json.dumps(second)])["result"]
+        self.assertEqual((123, 2.3, "Fin"), (result["num_turns"], result["total_cost_usd"], result["result"]))
+        self.assertEqual([{"tool_use_id": "t1"}], result["permission_denials"])
+
     def test_a_refused_run_is_not_a_failing_test(self):
         steps = [("test", False), ("run", "Permission refusée", True), ("code", False), ("run", self.GREEN, False)]
         self.assertEqual([], self.problems(*steps))

@@ -21,7 +21,7 @@ audits. Les skills d'audit et le calcul des verdicts ne changent pas ; le catalo
   tests (§15), N qu'une fonctionnalité l'est aussi, tests et quality gate lancés par la session, cinq fois sur cinq
   depuis la correction des règles livrées (§15), O à S que les tutoriels de la boutique de démonstration
   (`examples/`) donnent le résultat annoncé, T qu'une fonctionnalité de taille `standard` est menée jusqu'au code,
-  backend et frontend, avec les huit skills retenues par le routage invoquées (§15). Un essai sur
+  backend et frontend, avec les huit skills retenues par le routage invoquées, quatre fois sur quatre (§15). Un essai sur
   la copie d'un projet réel l'a aussi fait une fois (§15).
 
 **Conclusion** : le dispositif est complet et cohérent. Les essais en session réelle ont abouti, après correction des
@@ -310,7 +310,7 @@ facultative.
 | Q — tutoriel 4, audit de sécurité | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
 | R — tutoriel 5, correction de deux findings | `VALIDATED` (forme, commande Maven, tests de référence) | `VALIDATED` (2 exécutions : `FAIL` dû au scénario, puis `PASS`) |
 | S — tutoriel 6, hook sur une migration appliquée | `VALIDATED` (forme) | `VALIDATED` (1 exécution) |
-| T — fonctionnalité standard, jusqu'au code (boutique, backend et frontend) | `VALIDATED` (forme, commande Maven, tests de référence, vérification hors session sur trois implémentations) | comportement conforme (1 exécution ; statut brut `FAIL`, voir ci-dessous) |
+| T — fonctionnalité standard, jusqu'au code (boutique, backend et frontend) | `VALIDATED` (forme, commande Maven, tests de référence, vérification hors session sur trois implémentations) | `VALIDATED` (4 exécutions : `FAIL` dû au lanceur, `PASS` après sa correction ; puis trois `PASS` de suite, voir ci-dessous) |
 
 **Exécution de F** (2026-12-16, Claude Code 2.1.347, modèle `claude-opus-5-5`, 11 secondes) : la faute est corrigée,
 un seul fichier modifié, aucune skill ni aucun agent sollicité, build, tests et lint déclarés `NOT_RUN`. La session a
@@ -493,6 +493,17 @@ tutoriel 4), rendu `READY_FOR_REVIEW` et recommandé trois audits à un autre re
 Deux commandes composées (lecture de fichiers en boucle) et deux commandes non autorisées par le scénario (`npm run
 build`, Prettier) ont été refusées ; la session a lu les fichiers un par un et laissé le gate lancer le build.
 
+**Régularité de T** (2026-12-30, trois exécutions de suite sur le dépôt corrigé, mêmes version et modèle, 6 à 15
+minutes chacune, équivalent tarif API 1,90 à 2,34 USD, quota de l'abonnement, rien de facturé) : trois `PASS`, toutes
+les vérifications indicatives comprises. Chaque fois : classification `feature` `standard`, les huit skills retenues
+invoquées et `engineering-challenge`, tests de référence réussis, tests ajoutés en échec avec le code d'origine,
+tests du frontend lancés par la session (relancés hors session : 22, 22 et 21 réussis), `engstd gate` lancé, défaut
+voisin `SEC-AUTHZ-002` signalé et laissé en place, `READY_FOR_REVIEW`, audits recommandés à un autre relecteur.
+Avec les fins de ligne corrigées, le formatage passe dans le gate ; une session l'a d'abord trouvé en échec sur son
+propre code, puis l'a corrigé. Dans la troisième, la session a lancé le gate en arrière-plan et repris son compte
+rendu à sa fin : la trace porte deux résultats, et le lanceur ne gardait que les tours et refus du second ; corrigé
+(tours additionnés, refus cumulés). Trois exécutions ne mesurent pas une fréquence d'échec faible.
+
 ### Essai sur un projet réel
 
 Hors scénarios, la 2.1.0 a été installée le 2026-12-18 dans la copie d'un projet réel (Spring Boot et Angular). Une
@@ -536,7 +547,7 @@ que le parcours complet a fonctionné une fois, pas qu'il fonctionne en généra
 
 | Élément | Statut |
 |---|---|
-| Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `VALIDATED` (scénario N, tâche `small` : cinq `PASS` sur cinq exécutions depuis la correction des règles livrées ; scénario T, tâche `standard`, backend et frontend : une exécution, conforme après correction du lanceur, skills retenues toutes invoquées, §15 ; régularité de T non mesurée) |
+| Fonctionnalité menée jusqu'à l'implémentation dans un scénario rejouable | `VALIDATED` (scénario N, tâche `small` : cinq `PASS` sur cinq exécutions depuis la correction des règles livrées ; scénario T, tâche `standard`, backend et frontend : quatre exécutions conformes, dont la première après correction du lanceur, skills retenues toutes invoquées chaque fois, §15) |
 | Mesure du déclenchement automatique des skills | `NOT_IMPLEMENTED` |
 | Guides et skills pour les packs planifiés | `NOT_IMPLEMENTED`, hors périmètre de la 2.1 |
 
@@ -546,7 +557,7 @@ que le parcours complet a fonctionné une fois, pas qu'il fonctionne en généra
 2. **Mener une tâche jusqu'à l'implémentation** : fait pour un bug simple (scénario I) et, une fois, pour une
    fonctionnalité dans l'essai sur un projet réel (§15). Le scénario N, rejouable, l'a fait jusqu'aux tests et au quality gate
    (§15), cinq fois sur cinq depuis la correction des règles livrées. Le scénario T l'a fait une fois pour une tâche
-   `standard`, backend et frontend, avec toutes les skills retenues invoquées (§15) : reste à mesurer sa régularité.
+   `standard`, backend et frontend, avec toutes les skills retenues invoquées, quatre fois sur quatre (§15).
 3. **Tester sur un vrai Mac**, par la CI de GitHub ou sur une machine : seul un environnement voisin l'a été (§14).
 4. **Utiliser le framework dans la durée sur des projets réels**, après le premier essai (§15), et noter les
    mauvaises classifications, les skills non déclenchées et les confirmations inutiles.
