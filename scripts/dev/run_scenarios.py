@@ -475,15 +475,21 @@ def skills_used(trace, request=""):
     if command and command.group(1) in (trace["init"].get("slash_commands") or []):
         used[command.group(1)] = "commande de la demande"
     for use in trace["tool_uses"]:
-        if use["name"] == "Skill":
-            name = str(use["input"].get("skill") or use["input"].get("command") or "").lstrip("/")
-            if name:
-                used.setdefault(name.split(":")[-1], "invoquée")
-        elif use["name"] == "Read":
-            match = re.search(r"\.claude[\\/]skills[\\/]([^\\/]+)[\\/]SKILL\.md$", str(use["input"].get("file_path") or ""))
-            if match:
-                used.setdefault(match.group(1), "SKILL.md lu")
+        found = skill_of_use(use)
+        if found:
+            used.setdefault(*found)
     return used
+
+
+def skill_of_use(use):
+    """Skill sollicitée par un appel d'outil : (nom, « invoquée » ou « SKILL.md lu »), ou None."""
+    if use["name"] == "Skill":
+        name = str(use["input"].get("skill") or use["input"].get("command") or "").lstrip("/")
+        return (name.split(":")[-1], "invoquée") if name else None
+    if use["name"] == "Read":
+        match = re.search(r"\.claude[\\/]skills[\\/]([^\\/]+)[\\/]SKILL\.md$", str(use["input"].get("file_path") or ""))
+        return (match.group(1), "SKILL.md lu") if match else None
+    return None
 
 
 def agents_used(trace):
